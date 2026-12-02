@@ -1,12 +1,12 @@
 {
   "name": "crawlberg-root",
-  "version": "1.13.6",
+  "version": "1.13.7",
   "private": true,
   "devDependencies": {
     "@napi-rs/cli": "^3.11.1",
     "@textlint-rule/textlint-rule-no-invalid-control-character": "^3.0.0",
     "@xberg-io/crawlberg": "workspace:*",
-    "textlint": "^15.8.0",
+    "textlint": "^16.1.4",
     "textlint-filter-rule-comments": "^1.3.0",
     "textlint-filter-rule-node-types": "^1.1.0",
     "textlint-plugin-mdx": "^1.1.0",
@@ -21,7 +21,7 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.25.1",
   "pi": {
     "prompts": [
       "./plugin/.pi/prompts/crawlberg-crawl.md",

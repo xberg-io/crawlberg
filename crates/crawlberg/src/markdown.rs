@@ -1147,6 +1147,8 @@ mod tests {
     }
 
     /// Link markup inside a `<textarea>` is text, so its address stays as written (#102). ~keep
+    /// html-to-markdown-rs 3.24 treats textarea content as raw text and escapes the angle
+    /// brackets, which keeps the markup literal in Markdown instead of emitting an HTML link. ~keep
     #[tokio::test]
     async fn link_markup_inside_a_textarea_stays_as_written() {
         let md = markdown_at(
@@ -1154,7 +1156,7 @@ mod tests {
             "https://example.com/dir/page.html",
         )
         .await;
-        assert_eq!(md, "see <a href=\"x.html\">here</a>\n\nx\n");
+        assert_eq!(md, "see \\<a href=\"x.html\">here\\</a>\n\nx\n");
     }
 
     #[tokio::test]
@@ -1322,7 +1324,8 @@ mod tests {
             ),
             (
                 "<textarea><a href=\"https://example.com/x\" title=\"Icon\"><svg><path/></svg></a></textarea>",
-                "<a href=\"https://example.com/x\" title=\"Icon\"><svg><path/></svg></a>\n",
+                // ~keep html-to-markdown-rs 3.24 escapes textarea text; the markup stays literal.
+                "\\<a href=\"https://example.com/x\" title=\"Icon\">\\<svg>\\<path/>\\</svg>\\</a>\n",
             ),
             (
                 concat!(

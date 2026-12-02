@@ -22,7 +22,7 @@ wheels = [
 
 [[package]]
 name = "crawlberg"
-version = "1.13.6"
+version = "1.13.7"
 source = { directory = "../../packages/python" }
 
 [package.metadata]

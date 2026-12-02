@@ -10,7 +10,7 @@
     }
   ],
   "name": "@xberg-io/crawlberg-wasm",
-  "version": "1.13.6",
+  "version": "1.13.7",
   "private": false,
   "description": "High-performance web crawling engine",
   "license": "MIT",
@@ -61,5 +61,5 @@
     "@vitest/coverage-v8": "^5.1.2",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@12.23.0"
+  "packageManager": "pnpm@12.25.1"
 }

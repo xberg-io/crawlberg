@@ -6,7 +6,7 @@ name: crawlberg-mapping-urls
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:26e1d5c5cc2fa54b3f29ebabb1a466df0163c29ca984cb489d8d738e610bd584
-Source-Hash: blake3:bde67f48d83a3635f4af72920bc047ab84a2ee914b02d6cf44cb562037615b24
+Source-Hash: blake3:e9dc8cb322f40b43a9b46a8193e5a6e56b48b49e175df3607aa8454f223b58dc
 Schema-Version: v1
 -->
 

@@ -244,6 +244,7 @@ Content:
                     liter_llm::Message::System(liter_llm::SystemMessage {
                         content: "You are a data extraction assistant. Extract structured data from the provided content. Return valid JSON only.".into(),
                         name: None,
+                        cache_control: None,
                     }),
                     liter_llm::Message::User(liter_llm::UserMessage {
                         content: liter_llm::UserContent::Text(rendered),

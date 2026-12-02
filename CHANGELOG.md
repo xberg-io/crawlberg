@@ -4,6 +4,17 @@ All notable changes to crawlberg are documented here.
 
 ## [Unreleased]
 
+## [1.13.7] - 2026-12-02
+
+### Changed
+
+- Upgrade dependencies to their latest releases in Rust, Python, Node, Go, Ruby, PHP, Elixir, Java, C#, Kotlin and Zig: `liter-llm` 2.8.0, `html-to-markdown-rs` 3.24.0, `jiff` 1.1 and `textlint` 16, with refreshed Cargo, uv, pnpm, Composer, Go, Ruby, Maven, NuGet, Hex and Zig lockfiles.
+- Adopt `liter-llm` 2.8.0's prompt-cache field on system messages; `cache_control` is left unset, so request behavior is unchanged.
+
+### Fixed
+
+- Keep markup inside `<textarea>` literal in extracted Markdown: `html-to-markdown-rs` 3.24 escapes raw text, so angle brackets are escaped instead of being emitted as HTML.
+
 ## [1.13.6] - 2026-11-27
 
 ### Changed

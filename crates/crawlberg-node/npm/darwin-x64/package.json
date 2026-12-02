@@ -10,7 +10,7 @@
     }
   ],
   "name": "@xberg-io/crawlberg-darwin-x64",
-  "version": "1.13.6",
+  "version": "1.13.7",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -32,5 +32,5 @@
   "publishConfig": {
     "access": "public"
   },
-  "packageManager": "pnpm@12.23.0"
+  "packageManager": "pnpm@12.25.1"
 }
