@@ -4,6 +4,10 @@ All notable changes to crawlberg are documented here.
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** drop Intel macOS (`x86_64-apple-darwin`). Microsoft ships no x86_64 macOS ONNX Runtime past 1.23.2, so Apple Silicon (`aarch64-apple-darwin`) is the only macOS target. The release no longer builds or publishes Intel macOS Python wheels, Node (`@xberg-io/crawlberg-darwin-x64`), Ruby, CLI, FFI, Java, C#, Elixir or Dart artifacts, and the CLI proxy and `install.sh` now fail with an explicit error on Intel Macs.
+
 ## [1.13.7] - 2026-12-02
 
 ### Changed

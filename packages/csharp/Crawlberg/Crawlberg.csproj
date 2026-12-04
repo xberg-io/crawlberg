@@ -27,7 +27,7 @@
          meta-package and then find no native payload. Declaring the RID here while the
          pack loop iterates runtime.json is what failed `dotnet pack` for v1.6.1
          ("No native assets under runtimes/win-arm64/native/"). Re-add both together. -->
-    <RuntimeIdentifiers>win-x64;linux-x64;linux-arm64;osx-x64;osx-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifiers>win-x64;linux-x64;linux-arm64;osx-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>

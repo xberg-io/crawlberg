@@ -24,6 +24,9 @@ languages = [
   "zig",
 ]
 
+[workspace.targets]
+mac_intel = false
+
 [workspace.ownership]
 # ~keep These reviewed toolchain and harness settings extend Alef's create-once seeds.
 # ~keep scripts/sync_consumer_versions.py maintains and checks the harness release pins.
@@ -1051,7 +1054,6 @@ nif_targets = [
   "x86_64-unknown-linux-musl",
   "aarch64-unknown-linux-musl",
   "aarch64-apple-darwin",
-  "x86_64-apple-darwin",
   "x86_64-pc-windows-msvc",
 ]
 

@@ -210,7 +210,6 @@ class RubyNativePublicationTests(unittest.TestCase):
             "x86_64-linux",
             "aarch64-linux",
             "arm64-darwin",
-            "x86_64-darwin",
             "x64-mingw-ucrt",
         }
         packaging = [s for s in job["steps"] if "package-ruby-native.rb" in s.get("run", "")]

@@ -78,3 +78,18 @@ def test_should_refuse_an_archive_with_no_checksum_entry(tmp_path: Path) -> None
     archive.write_bytes(_PAYLOAD)
     with pytest.raises(RuntimeError, match="no checksum entry"):
         downloader._verify_checksum(archive, _ARCHIVE_NAME, f"{_DIGEST}  other.tar.gz\n")
+
+
+def test_should_fail_closed_on_intel_macos(monkeypatch) -> None:
+    monkeypatch.setattr(downloader.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(downloader.platform, "machine", lambda: "x86_64")
+
+    with pytest.raises(RuntimeError, match=r"Intel macOS \(x86_64\) is not supported"):
+        downloader._target_triple()
+
+
+def test_should_map_apple_silicon_to_the_arm64_triple(monkeypatch) -> None:
+    monkeypatch.setattr(downloader.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(downloader.platform, "machine", lambda: "arm64")
+
+    assert downloader._target_triple() == "aarch64-apple-darwin"

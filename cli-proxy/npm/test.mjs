@@ -15,6 +15,7 @@ import {
   releaseTag,
   resolveBundledBinary,
   selectArchiveName,
+  targetTriple,
   verifyChecksum,
 } from "./install.js";
 
@@ -124,7 +125,13 @@ test("bundledPackageNames orders the host libc first on linux and is empty for u
   assert.deepEqual(bundledPackageNames("linux", "x64", true), [`${scope}-linux-x64-musl`, `${scope}-linux-x64-gnu`]);
   assert.deepEqual(bundledPackageNames("darwin", "arm64", false), [`${scope}-darwin-arm64`]);
   assert.deepEqual(bundledPackageNames("win32", "x64", false), [`${scope}-win32-x64`]);
+  assert.deepEqual(bundledPackageNames("darwin", "x64", false), []);
   assert.deepEqual(bundledPackageNames("freebsd", "x64", false), []);
+});
+
+test("targetTriple maps Apple Silicon and fails closed on Intel macOS", () => {
+  assert.equal(targetTriple("Darwin", "arm64"), "aarch64-apple-darwin");
+  assert.throws(() => targetTriple("Darwin", "x64"), /Intel macOS \(x86_64\) is not supported/);
 });
 
 test("isMusl reads the glibc runtime from the process report", () => {
