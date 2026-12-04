@@ -6,7 +6,7 @@ name: crawlberg-headless-fallback
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:96b8fc624830e81d41d770e07bed8f15671042d9d84c5a4cee43604f06b23316
-Source-Hash: blake3:e9dc8cb322f40b43a9b46a8193e5a6e56b48b49e175df3607aa8454f223b58dc
+Source-Hash: blake3:9e1c271e55ce0abd4814805c609fc8f2c81250ccda3b14b174043c3cc7a30fba
 Schema-Version: v1
 -->
 
