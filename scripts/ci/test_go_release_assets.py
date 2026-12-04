@@ -22,7 +22,7 @@ class GoReleaseAssetsTests(unittest.TestCase):
         checksum = next(step for step in job["steps"] if step.get("name") == "Write native archive checksum")
         upload = next(step for step in job["steps"] if "actions/upload-artifact@" in step.get("uses", ""))
         platforms = [entry["platform"] for entry in job["strategy"]["matrix"]["include"]]
-        assert len(platforms) == 5
+        assert len(platforms) == 4
         assert checksum["env"] == {
             "RELEASE_VERSION": "${{ needs.prepare.outputs.version }}",
             "RELEASE_PLATFORM": "${{ matrix.platform }}",

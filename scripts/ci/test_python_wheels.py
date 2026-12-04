@@ -12,11 +12,11 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/publish.yaml"
 
 # ~keep An allowlist rather than a regex on "intel"/"arm": GitHub's runner labels carry no
-# ~keep consistent architecture marker (`macos-26` is arm64, `macos-26-intel` is x86_64), so a
-# ~keep rename must force a conscious update here instead of silently passing.
+# ~keep consistent architecture marker (`macos-26` is arm64, `macos-26-intel` was x86_64), so a
+# ~keep rename must force a conscious update here instead of silently passing. Intel macOS is
+# ~keep unsupported, so only the arm64 runner is allowed.
 MACOS_RUNNER_ARCH = {
     "macos-26": "arm64",
-    "macos-26-intel": "x86_64",
 }
 
 
@@ -32,17 +32,15 @@ def _build_step(job: dict) -> dict:
 
 
 class PythonWheelMatrixTests(unittest.TestCase):
-    def test_matrix_covers_both_macos_architectures(self) -> None:
+    def test_matrix_covers_only_apple_silicon_on_macos(self) -> None:
         runners = _python_wheels_job()["strategy"]["matrix"]["os"]
         macos = [r for r in runners if r.startswith("macos")]
         assert macos, f"no macOS runner in the python-wheels matrix: {runners}"
         unknown = [r for r in macos if r not in MACOS_RUNNER_ARCH]
         assert not unknown, f"unrecognised macOS runner label(s) {unknown}; add them to MACOS_RUNNER_ARCH"
         covered = {MACOS_RUNNER_ARCH[r] for r in macos}
-        assert covered == {"arm64", "x86_64"}, (
-            f"python-wheels must publish a wheel for each macOS architecture; got {sorted(covered)} from {macos}. "
-            "An Intel Mac otherwise falls back to the sdist, which needs a Rust toolchain."
-        )
+        assert covered == {"arm64"}, f"python-wheels must publish an arm64 macOS wheel only; got {sorted(covered)}"
+        assert not [r for r in runners if "intel" in r or r == "macos-13"], f"Intel macOS runner in matrix: {runners}"
 
     def test_macos_wheels_target_the_public_macos_minimum(self) -> None:
         minimums = re.findall(r"\.macOS\(\.v([0-9]+)(?:_([0-9]+))?\)", (ROOT / "Package.swift").read_text())

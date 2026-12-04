@@ -36,7 +36,6 @@
   ],
   "optionalDependencies": {
     "@xberg-io/crawlberg-darwin-arm64": "1.13.7",
-    "@xberg-io/crawlberg-darwin-x64": "1.13.7",
     "@xberg-io/crawlberg-linux-arm64-gnu": "1.13.7",
     "@xberg-io/crawlberg-linux-x64-gnu": "1.13.7",
     "@xberg-io/crawlberg-win32-arm64-msvc": "1.13.7",
@@ -48,7 +47,6 @@
     "targets": [
       "x86_64-unknown-linux-gnu",
       "aarch64-unknown-linux-gnu",
-      "x86_64-apple-darwin",
       "aarch64-apple-darwin",
       "x86_64-pc-windows-msvc",
       "aarch64-pc-windows-msvc"

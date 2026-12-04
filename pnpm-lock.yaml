@@ -250,9 +250,6 @@ importers:
       '@xberg-io/crawlberg-darwin-arm64':
         specifier: 1.13.7
         version: link:npm/darwin-arm64
-      '@xberg-io/crawlberg-darwin-x64':
-        specifier: 1.13.7
-        version: link:npm/darwin-x64
       '@xberg-io/crawlberg-linux-arm64-gnu':
         specifier: 1.13.7
         version: link:npm/linux-arm64-gnu
@@ -267,8 +264,6 @@ importers:
         version: link:npm/win32-x64-msvc
 
   crates/crawlberg-node/npm/darwin-arm64: {}
-
-  crates/crawlberg-node/npm/darwin-x64: {}
 
   crates/crawlberg-node/npm/linux-arm64-gnu: {}
 

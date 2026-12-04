@@ -47,7 +47,7 @@ detect_target() {
   case "${os}-${arch}" in
   linux-x86_64) echo "x86_64-unknown-linux-musl" ;;
   linux-aarch64) echo "aarch64-unknown-linux-musl" ;;
-  darwin-x86_64) echo "aarch64-apple-darwin" ;;
+  darwin-x86_64) error "Intel macOS (x86_64) is not supported; xberg-io ships Apple Silicon (arm64) builds only" ;;
   darwin-aarch64) echo "aarch64-apple-darwin" ;;
   *) error "unsupported platform: ${os}-${arch}" ;;
   esac

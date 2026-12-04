@@ -25,11 +25,6 @@
         "XbergIo.Crawlberg.runtime.osx-arm64": "{{VERSION}}"
       }
     },
-    "osx-x64": {
-      "XbergIo.Crawlberg": {
-        "XbergIo.Crawlberg.runtime.osx-x64": "{{VERSION}}"
-      }
-    },
     "win-x64": {
       "XbergIo.Crawlberg": {
         "XbergIo.Crawlberg.runtime.win-x64": "{{VERSION}}"

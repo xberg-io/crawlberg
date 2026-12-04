@@ -95,7 +95,6 @@ download_install() {
   Darwin)
     case "$arch" in
     arm64 | aarch64) triple="aarch64-apple-darwin" ;;
-    x86_64) triple="x86_64-apple-darwin" ;;
     *)
       log "download: unsupported macOS architecture: $arch; falling through"
       return 1

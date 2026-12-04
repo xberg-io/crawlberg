@@ -75,7 +75,6 @@ package crawlberg
 
 // Platform-specific linker flags
 #cgo darwin,arm64 LDFLAGS: {{.DarwinArm64LDFLAGS}}
-#cgo darwin,amd64 LDFLAGS: {{.DarwinAmd64LDFLAGS}}
 #cgo linux,amd64 LDFLAGS: {{.LinuxAmd64LDFLAGS}}
 #cgo linux,arm64 LDFLAGS: {{.LinuxArm64LDFLAGS}}
 #cgo windows,amd64 LDFLAGS: {{.WindowsAmd64LDFLAGS}}
@@ -90,7 +89,6 @@ type cgoFlagsData struct {
 	InstallDir          string
 	IncludeDir          string
 	DarwinArm64LDFLAGS  string
-	DarwinAmd64LDFLAGS  string
 	LinuxAmd64LDFLAGS   string
 	LinuxArm64LDFLAGS   string
 	WindowsAmd64LDFLAGS string
@@ -401,8 +399,6 @@ func generateCgoFlags(installDir, outputDir string) error {
 		InstallDir: installDir,
 		IncludeDir: includeDir,
 		DarwinArm64LDFLAGS: fmt.Sprintf("%s/darwin_arm64/libcrawlberg_ffi.a -framework CoreFoundation -framework CoreServices -framework SystemConfiguration -framework Security -framework Foundation -lc++",
-			libDir),
-		DarwinAmd64LDFLAGS: fmt.Sprintf("%s/darwin_amd64/libcrawlberg_ffi.a -framework CoreFoundation -framework CoreServices -framework SystemConfiguration -framework Security -framework Foundation -lc++",
 			libDir),
 		LinuxAmd64LDFLAGS: fmt.Sprintf("-L%s/linux_amd64 -Wl,-Bstatic -lcrawlberg_ffi -Wl,-Bdynamic -lpthread -ldl -lm -lstdc++",
 			libDir),

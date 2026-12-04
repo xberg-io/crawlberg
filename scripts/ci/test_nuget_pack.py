@@ -73,7 +73,7 @@ class NugetPackWorkflowTests(unittest.TestCase):
         # ~keep after that removal. An exact set says which runtimes ship, so adding or losing
         # ~keep one fails here naming the difference. Re-add win-arm64 here, in
         # ~keep runtime.json.template and in Crawlberg.csproj together.
-        assert self.rids == ["linux-arm64", "linux-x64", "osx-arm64", "osx-x64", "win-x64"]
+        assert self.rids == ["linux-arm64", "linux-x64", "osx-arm64", "win-x64"]
 
     def test_runtime_pack_failure_stops_before_managed_package(self) -> None:
         result, calls = self.run_pack(self.rids[0])
