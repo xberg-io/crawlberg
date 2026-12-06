@@ -189,8 +189,8 @@ importers:
         specifier: ^26.6.6
         version: 26.6.6
       '@xberg-io/crawlberg':
-        specifier: ^1.13.5
-        version: 1.13.5
+        specifier: ^1.13.7
+        version: 1.13.7
       vitest:
         specifier: ^5.0.5
         version: 5.0.5(@types/node@26.6.6)(vite@8.3.5(@types/node@26.6.6))
@@ -335,46 +335,46 @@ packages:
   '@vitest/spy@5.0.5':
     resolution: {integrity: sha512-lwJRExuH417257Q5wv9QYugN9IMJkoxcrKrYxGPQkBzl7wlNpTUxD/5yNX4ESKVUIShKPgkGchYPFMWOOk0wzw==}
 
-  '@xberg-io/crawlberg-darwin-arm64@1.13.5':
-    resolution: {integrity: sha512-FkAk69vuwqUX/m7lqfG3CjDl1A78panZE90I2VoHABVLvagUB8b9YpS5rW6dPWoqWgrmNy3+P+NZbSWN6paMHg==}
+  '@xberg-io/crawlberg-darwin-arm64@1.13.7':
+    resolution: {integrity: sha512-6c7zDrXftxE7NhNPCUnX4wV2a4vC66sXTRHmrHZOvU2zKIOfBbGDu71+E6j38UtCqSNaqHZQXVIm7zKdyUe98w==}
     engines: {node: '>= 22'}
     cpu: [arm64]
     os: [darwin]
 
-  '@xberg-io/crawlberg-darwin-x64@1.13.5':
-    resolution: {integrity: sha512-fPibMW1NHJuq5vyKBxjKWvhZIZK3KVO73/NQEeU6/ZfO24Zvbku7/9bY92uIYhrYuf9hDX23i1TNylinbIdy/Q==}
+  '@xberg-io/crawlberg-darwin-x64@1.13.7':
+    resolution: {integrity: sha512-3/2Zdo+0SH8utRPNLmRXfU3Yh3cEeSMl5lgk0Lq2Jp0pbFEnDnSYZBy9nlBQcrOKisLNZADW2UyWDflzlDI6Ig==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [darwin]
 
-  '@xberg-io/crawlberg-linux-arm64-gnu@1.13.5':
-    resolution: {integrity: sha512-vWeMnwHrM3sTTHF0oHJbkOok5d8mc0lvV1gBhQjXkW3rmL8x2Ja689uTNZWAhOAKJytC0Q4Ni6PA/DspV81dRA==}
+  '@xberg-io/crawlberg-linux-arm64-gnu@1.13.7':
+    resolution: {integrity: sha512-JKGa7h71HDyHLXmfjNMYQd+WKWleInd1UD6ys6E52K42AXqQAOkUP6HUC29P97yYh2XxeNMv04M4bS2gnz8pEA==}
     engines: {node: '>= 22'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@xberg-io/crawlberg-linux-x64-gnu@1.13.5':
-    resolution: {integrity: sha512-SDspN+eKvxHBb5GoWcEDGwbjVTSUYWT1NxL1246oHTu8AtCDbdWcN+68yeTK0DnONLO7qCXfIh2CoMdFvvx1Ew==}
+  '@xberg-io/crawlberg-linux-x64-gnu@1.13.7':
+    resolution: {integrity: sha512-NqGZcMhpGk0J+jhRhd8ZFDqwq7I88r4zlzT2L77oDeHXNwAgiXgDOUNvMsvZTaQT3kyfOk0ESGezXMxttZ7rjA==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@xberg-io/crawlberg-win32-arm64-msvc@1.13.5':
-    resolution: {integrity: sha512-g7bBbl8ZBdyGUSDYX03uGUp9EzvAZTVCo+cKk4E/u3De+pLxEocZqlTVRN9Utcw1UbhsTJVYPhHoGcZbBas00A==}
+  '@xberg-io/crawlberg-win32-arm64-msvc@1.13.7':
+    resolution: {integrity: sha512-N436EQG2Zgoj9kvT3eiuCRoCqTi0HigUpbazgVM97FlNFtDDgh+/s+NTBtDcH0EW7f84lhzXAvF/fps3cNOGaw==}
     engines: {node: '>= 22'}
     cpu: [arm64]
     os: [win32]
 
-  '@xberg-io/crawlberg-win32-x64-msvc@1.13.5':
-    resolution: {integrity: sha512-cdau+l0P3+Alst+AAOVz9QadCSK/PhciteHCxhTYTDqNiusDIby/FrnoPS+TuYbAHshky3Xoswdsk/c7VpIVsQ==}
+  '@xberg-io/crawlberg-win32-x64-msvc@1.13.7':
+    resolution: {integrity: sha512-sJaTsuZVowAElhqAdMyciE+SBKWrOSHYJiodAPJG3QMKl4Zmc7iFEB0J3NvHu4rgaDpmHZiQRY81pC4/W09+LA==}
     engines: {node: '>= 22'}
     cpu: [x64]
     os: [win32]
 
-  '@xberg-io/crawlberg@1.13.5':
-    resolution: {integrity: sha512-vRiocI6km7dfLslOgNffTsu3JPI+2X871CWBYOUEvsYADLF5KFjw/uuvxdw7dQVD8Ea3XV3MWCX40NyW58eHQg==}
+  '@xberg-io/crawlberg@1.13.7':
+    resolution: {integrity: sha512-zdEX1lxWDWqm9UAQPw8w8oBXLKf2r+uImuilnjomfek8HrhgzhrliCgQckpI8OGva5h3NhncsTqJBAl2Xj2YTQ==}
     engines: {node: '>= 22'}
 
   assertion-error@2.0.1:
@@ -710,32 +710,32 @@ snapshots:
 
   '@vitest/spy@5.0.5': {}
 
-  '@xberg-io/crawlberg-darwin-arm64@1.13.5':
+  '@xberg-io/crawlberg-darwin-arm64@1.13.7':
     optional: true
 
-  '@xberg-io/crawlberg-darwin-x64@1.13.5':
+  '@xberg-io/crawlberg-darwin-x64@1.13.7':
     optional: true
 
-  '@xberg-io/crawlberg-linux-arm64-gnu@1.13.5':
+  '@xberg-io/crawlberg-linux-arm64-gnu@1.13.7':
     optional: true
 
-  '@xberg-io/crawlberg-linux-x64-gnu@1.13.5':
+  '@xberg-io/crawlberg-linux-x64-gnu@1.13.7':
     optional: true
 
-  '@xberg-io/crawlberg-win32-arm64-msvc@1.13.5':
+  '@xberg-io/crawlberg-win32-arm64-msvc@1.13.7':
     optional: true
 
-  '@xberg-io/crawlberg-win32-x64-msvc@1.13.5':
+  '@xberg-io/crawlberg-win32-x64-msvc@1.13.7':
     optional: true
 
-  '@xberg-io/crawlberg@1.13.5':
+  '@xberg-io/crawlberg@1.13.7':
     optionalDependencies:
-      '@xberg-io/crawlberg-darwin-arm64': 1.13.5
-      '@xberg-io/crawlberg-darwin-x64': 1.13.5
-      '@xberg-io/crawlberg-linux-arm64-gnu': 1.13.5
-      '@xberg-io/crawlberg-linux-x64-gnu': 1.13.5
-      '@xberg-io/crawlberg-win32-arm64-msvc': 1.13.5
-      '@xberg-io/crawlberg-win32-x64-msvc': 1.13.5
+      '@xberg-io/crawlberg-darwin-arm64': 1.13.7
+      '@xberg-io/crawlberg-darwin-x64': 1.13.7
+      '@xberg-io/crawlberg-linux-arm64-gnu': 1.13.7
+      '@xberg-io/crawlberg-linux-x64-gnu': 1.13.7
+      '@xberg-io/crawlberg-win32-arm64-msvc': 1.13.7
+      '@xberg-io/crawlberg-win32-x64-msvc': 1.13.7
 
   assertion-error@2.0.1: {}
 
