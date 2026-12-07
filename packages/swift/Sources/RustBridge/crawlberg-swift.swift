@@ -1254,7 +1254,7 @@ public class BatchScrapeResultsRef {
     }
 }
 extension BatchScrapeResultsRef {
-    public func __alef_owned_vec_results() -> RustVec<BatchScrapeResult> {
+    public func __alef_owned_vec_results() -> RustVec<RustString> {
         RustVec(ptr: __swift_bridge__$BatchScrapeResults$results(ptr))
     }
 
@@ -1525,11 +1525,11 @@ extension BrowserExtrasRef {
         { let val = __swift_bridge__$BrowserExtras$eval_result(ptr); if val != nil { return RustString(ptr: val!) } else { return nil } }()
     }
 
-    public func __alef_owned_vec_network_events() -> RustVec<ResponseMeta> {
+    public func __alef_owned_vec_network_events() -> RustVec<RustString> {
         RustVec(ptr: __swift_bridge__$BrowserExtras$network_events(ptr))
     }
 
-    public func __alef_owned_vec_cookies() -> RustVec<CookieInfo> {
+    public func __alef_owned_vec_cookies() -> RustVec<RustString> {
         RustVec(ptr: __swift_bridge__$BrowserExtras$cookies(ptr))
     }
 }
@@ -3571,7 +3571,7 @@ public class InteractionResultRef {
     }
 }
 extension InteractionResultRef {
-    public func __alef_owned_vec_action_results() -> RustVec<ActionResult> {
+    public func __alef_owned_vec_action_results() -> RustVec<RustString> {
         RustVec(ptr: __swift_bridge__$InteractionResult$action_results(ptr))
     }
 

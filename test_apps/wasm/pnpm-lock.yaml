@@ -186,8 +186,8 @@ importers:
   .:
     devDependencies:
       '@xberg-io/crawlberg-wasm':
-        specifier: ^1.13.5
-        version: 1.13.5
+        specifier: ^1.13.7
+        version: 1.13.7
       rollup:
         specifier: ^4.66.0
         version: 4.66.0
@@ -480,8 +480,8 @@ packages:
   '@vitest/spy@5.0.5':
     resolution: {integrity: sha512-lwJRExuH417257Q5wv9QYugN9IMJkoxcrKrYxGPQkBzl7wlNpTUxD/5yNX4ESKVUIShKPgkGchYPFMWOOk0wzw==}
 
-  '@xberg-io/crawlberg-wasm@1.13.5':
-    resolution: {integrity: sha512-Dvbe+Faq9sSbmdaGwGpWzYZZp/gfe/h8p3/jreejwBcOUFLf3I0AprE1IMvX1MrURNjq9KNK2ME1zS2b4ahEKg==}
+  '@xberg-io/crawlberg-wasm@1.13.7':
+    resolution: {integrity: sha512-sskL6fV2cn7OD9AZsHrcN2IgPgcQHbLAGUxYaaBdfNLTVOwteHyfxoxLz7JbpcssrSF/YDS8JYmTYbGAMdtlmA==}
     engines: {node: '>= 22'}
 
   assertion-error@2.0.1:
@@ -895,7 +895,7 @@ snapshots:
 
   '@vitest/spy@5.0.5': {}
 
-  '@xberg-io/crawlberg-wasm@1.13.5': {}
+  '@xberg-io/crawlberg-wasm@1.13.7': {}
 
   assertion-error@2.0.1: {}
 

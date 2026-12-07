@@ -107,7 +107,6 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
             if (abi == Abi.linuxX64) return 'linux-x64';
             if (abi == Abi.linuxArm64) return 'linux-arm64';
           } else if (os == 'macos') {
-            if (abi == Abi.macosX64) return 'macos-x64';
             if (abi == Abi.macosArm64) return 'macos-arm64';
           } else if (os == 'windows') {
             if (abi == Abi.windowsX64) return 'windows-x64';
@@ -219,7 +218,13 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
     // let flutter_rust_bridge attempt a doomed relative-path dlopen. Name the
     // exact release asset, the fetch command, and the env-var override so the
     // consumer can recover.
-    final rid = nativeComputeRid() ?? Platform.operatingSystem;
+    final rid = nativeComputeRid();
+    if (rid == null) {
+      throw UnsupportedError(
+        'Native library for crawlberg is unavailable on ${Platform.operatingSystem}/${Abi.current()}. '
+        'Intel macOS (x86_64) is not supported; only Apple Silicon (arm64) builds are published.',
+      );
+    }
     throw StateError(
       'Native library for crawlberg ($rid) was not found. '
       'Expected it in the versioned cache (${nativeCacheDir() ?? '<unresolved cache dir>'}) '
@@ -277,7 +282,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1300708407;
+  int get rustContentHash => 1471958669; // alef:dart-schema-salt original=1300708407
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
