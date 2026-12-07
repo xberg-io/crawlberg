@@ -25,12 +25,6 @@ url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_
 url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924893"
 provenance = "github-attestations"
 
-[tools.actionlint."platforms.macos-x64"]
-checksum = "sha256:5b44c3bc2255115c9b69e30efc0fecdf498fdb63c5d58e17084fd5f16324c644"
-url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924880"
-provenance = "github-attestations"
-
 [tools.actionlint."platforms.windows-x64"]
 checksum = "sha256:6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9"
 url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_windows_amd64.zip"
@@ -41,6 +35,7 @@ provenance = "github-attestations"
 version = "1.14.0"
 backend = "aqua:bats-core/bats-core"
 specifiers = ["1.14.0"]
+unsupported_platforms = ["windows-x64"]
 
 [tools.bats."platforms.linux-arm64"]
 checksum = "sha256:bb537b70b15b732f6d8827dd6578e3d8ce166636ce1f18ea9a074184fcce9177"
@@ -53,11 +48,6 @@ url = "https://github.com/bats-core/bats-core/archive/refs/tags/v1.14.0.tar.gz"
 url_api = "https://api.github.com/repos/bats-core/bats-core/tarball/v1.14.0"
 
 [tools.bats."platforms.macos-arm64"]
-checksum = "sha256:bb537b70b15b732f6d8827dd6578e3d8ce166636ce1f18ea9a074184fcce9177"
-url = "https://github.com/bats-core/bats-core/archive/refs/tags/v1.14.0.tar.gz"
-url_api = "https://api.github.com/repos/bats-core/bats-core/tarball/v1.14.0"
-
-[tools.bats."platforms.macos-x64"]
 checksum = "sha256:bb537b70b15b732f6d8827dd6578e3d8ce166636ce1f18ea9a074184fcce9177"
 url = "https://github.com/bats-core/bats-core/archive/refs/tags/v1.14.0.tar.gz"
 url_api = "https://api.github.com/repos/bats-core/bats-core/tarball/v1.14.0"
@@ -119,12 +109,6 @@ checksum_source = "mise-versions"
 url = "https://github.com/Goldziher/adrlint/releases/download/v0.5.2/adrlint-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/Goldziher/adrlint/releases/assets/755180685"
 
-[tools."github:Goldziher/adrlint"."platforms.macos-x64"]
-checksum = "sha256:9c3b2fbf146a3b8109124c2fda22c556804b7ae34fed48539e6a3912c5501edb"
-checksum_source = "mise-versions"
-url = "https://github.com/Goldziher/adrlint/releases/download/v0.5.2/adrlint-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/Goldziher/adrlint/releases/assets/755182714"
-
 [tools."github:Goldziher/adrlint"."platforms.windows-x64"]
 checksum = "sha256:eb602dc0f13b3d1f50009bbad3cf7b4dde54c26ab0e08c90bf2408f08714792b"
 checksum_source = "mise-versions"
@@ -153,12 +137,6 @@ checksum = "sha256:f79ef96f69ca3c3a9e0f9c1543d5278ec138648fda6032e19c5d5ebeb5b8f
 url = "https://github.com/Goldziher/poly/releases/download/v0.36.1/poly-0.36.1-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/Goldziher/poly/releases/assets/768081508"
 provenance = "github-attestations"
-
-[tools."github:Goldziher/poly"."platforms.macos-x64"]
-checksum = "sha256:dec8cc996f8e336feaf09e1bcb5d909e7f7e3d7cde80756ded94f2a505b353a2"
-checksum_source = "mise-versions"
-url = "https://github.com/Goldziher/poly/releases/download/v0.36.1/poly-plugins-v0.36.1.tar.gz"
-url_api = "https://api.github.com/repos/Goldziher/poly/releases/assets/768098883"
 
 [tools."github:Goldziher/poly"."platforms.windows-x64"]
 checksum = "sha256:716c0003a98ab8ef88d49bff610176b7b3e79ae548ccb92043461ed1bfbe8e6c"
@@ -189,12 +167,6 @@ checksum_source = "mise-versions"
 url = "https://github.com/bnjbvr/cargo-machete/releases/download/v0.10.1/cargo-machete-v0.10.1-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/bnjbvr/cargo-machete/releases/assets/752038849"
 
-[tools."github:bnjbvr/cargo-machete"."platforms.macos-x64"]
-checksum = "sha256:19c7384d636a27032ff0b4695b67e79b75a366e5c0573b220bd12bc71b59b435"
-checksum_source = "mise-versions"
-url = "https://github.com/bnjbvr/cargo-machete/releases/download/v0.10.1/cargo-machete-v0.10.1-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/bnjbvr/cargo-machete/releases/assets/752039360"
-
 [tools."github:bnjbvr/cargo-machete"."platforms.windows-x64"]
 checksum = "sha256:64bd4ceae7680af1d1468cc1edbe09c9bea6221f4f525231c8213666eb01fa5a"
 checksum_source = "mise-versions"
@@ -223,12 +195,6 @@ checksum = "sha256:e38d2a30aa8f4c27bf9e3ced266aae1f47e4dbd6be939852ec07d8662eec4
 checksum_source = "mise-versions"
 url = "https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.24.1/cargo-zigbuild-aarch64-apple-darwin.tar.xz"
 url_api = "https://api.github.com/repos/rust-cross/cargo-zigbuild/releases/assets/709674719"
-
-[tools."github:rust-cross/cargo-zigbuild"."platforms.macos-x64"]
-checksum = "sha256:9f047b1a0f97efbfef64919d7c25e33304a4448b832cde12f6588c4f11489877"
-checksum_source = "mise-versions"
-url = "https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.24.1/cargo-zigbuild-x86_64-apple-darwin.tar.xz"
-url_api = "https://api.github.com/repos/rust-cross/cargo-zigbuild/releases/assets/709674794"
 
 [tools."github:rust-cross/cargo-zigbuild"."platforms.windows-x64"]
 checksum = "sha256:7f660482f8dada6dfcd495bfc52a4c4f0cf6b2e01ac9740811855a1de7c4f60a"
@@ -259,12 +225,6 @@ url = "https://github.com/rustwasm/wasm-pack/releases/download/v0.15.1/wasm-pack
 url_api = "https://api.github.com/repos/rustwasm/wasm-pack/releases/assets/691077688"
 provenance = "github-attestations"
 
-[tools."github:rustwasm/wasm-pack"."platforms.macos-x64"]
-checksum = "sha256:9387715ad345a1fe58751d60c80f49d9139957540728bafd0668d005a37cef62"
-url = "https://github.com/rustwasm/wasm-pack/releases/download/v0.15.1/wasm-pack-v0.15.1-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/rustwasm/wasm-pack/releases/assets/691077649"
-provenance = "github-attestations"
-
 [tools."github:rustwasm/wasm-pack"."platforms.windows-x64"]
 checksum = "sha256:80afe1f95aaa3f7442917c4457c8316bd1a383c1f27eb0e40601ff3ee3217583"
 url = "https://github.com/rustwasm/wasm-pack/releases/download/v0.15.1/wasm-pack-v0.15.1-x86_64-pc-windows-msvc.tar.gz"
@@ -272,39 +232,33 @@ url_api = "https://api.github.com/repos/rustwasm/wasm-pack/releases/assets/69107
 provenance = "github-attestations"
 
 [[tools."github:xberg-io/alef"]]
-version = "0.132.8"
+version = "0.134.17"
 backend = "github:xberg-io/alef"
-specifiers = ["0.132.8"]
+specifiers = ["0.134.17"]
 
 [tools."github:xberg-io/alef"."platforms.linux-arm64"]
-checksum = "sha256:402465037c564e8d1ac0bc2463d40ae8230bdb56c6f160d2ba32e08b022acb1f"
+checksum = "sha256:dc1c195e5d30ff95d7d575c21880735dbf836aecd437e8ebb198aee5ab4a95bb"
 checksum_source = "mise-versions"
-url = "https://github.com/xberg-io/alef/releases/download/v0.132.8/alef-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/800853607"
+url = "https://github.com/xberg-io/alef/releases/download/v0.134.17/alef-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/842608445"
 
 [tools."github:xberg-io/alef"."platforms.linux-x64"]
-checksum = "sha256:167c2ebafaa5e886bf630f5085245a50585fef1df95262a158b7fb2c837118eb"
+checksum = "sha256:08a34425a871ca5003fd69dc64db0c708da5da18e64b9e22c7e0dd7d1c549b28"
 checksum_source = "mise-versions"
-url = "https://github.com/xberg-io/alef/releases/download/v0.132.8/alef-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/800853429"
+url = "https://github.com/xberg-io/alef/releases/download/v0.134.17/alef-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/842608238"
 
 [tools."github:xberg-io/alef"."platforms.macos-arm64"]
-checksum = "sha256:b349894742302e479d170e86dab9853296ecf81466679a1790ed6d7f4ee8cc8c"
+checksum = "sha256:775c529659d2ce239e56407905872781b4efc89c8ee1e601e777a1c21ba1e7a4"
 checksum_source = "mise-versions"
-url = "https://github.com/xberg-io/alef/releases/download/v0.132.8/alef-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/800854317"
-
-[tools."github:xberg-io/alef"."platforms.macos-x64"]
-checksum = "sha256:950a6a2e9c247fac266e5d50185cb11dc56dac28efc3b74329d8cff8a9c04c86"
-checksum_source = "mise-versions"
-url = "https://github.com/xberg-io/alef/releases/download/v0.132.8/alef-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/800854534"
+url = "https://github.com/xberg-io/alef/releases/download/v0.134.17/alef-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/842608826"
 
 [tools."github:xberg-io/alef"."platforms.windows-x64"]
-checksum = "sha256:ec4aa5fa2d9c9140be3feee6bf484631e2d00d101c7d0a6d6c18c707499fbd4f"
+checksum = "sha256:a53b4ed753218d162f98824eb4fe6148e9f69008a054d8c96b54e5944ab4c2f6"
 checksum_source = "mise-versions"
-url = "https://github.com/xberg-io/alef/releases/download/v0.132.8/alef-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/800854732"
+url = "https://github.com/xberg-io/alef/releases/download/v0.134.17/alef-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/842608985"
 
 [[tools.go]]
 version = "1.27.4"
@@ -322,10 +276,6 @@ url = "https://dl.google.com/go/go1.27.4.linux-amd64.tar.gz"
 [tools.go."platforms.macos-arm64"]
 checksum = "sha256:91a44a2b8a716600ad94a4f143e156116620db8828086a6e3602291be9bd0bb4"
 url = "https://dl.google.com/go/go1.27.4.darwin-arm64.tar.gz"
-
-[tools.go."platforms.macos-x64"]
-checksum = "sha256:2b799377704ef12db39bd254995d5c348c9cc8d86562ca817724390e56c38f43"
-url = "https://dl.google.com/go/go1.27.4.darwin-amd64.tar.gz"
 
 [tools.go."platforms.windows-x64"]
 checksum = "sha256:178ab98950ac69ab25069307dc6ade79f3816e414cce95b4da166a115cde1e7e"
@@ -347,10 +297,6 @@ url = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0
 [tools.java."platforms.macos-arm64"]
 checksum = "sha256:36dc14d797aaff6d89aab302cd053fdba6207dfdcf772052fa7b023a94b0e857"
 url = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5%2B8/OpenJDK25U-jdk_aarch64_mac_hotspot_25.0.5_8.tar.gz"
-
-[tools.java."platforms.macos-x64"]
-checksum = "sha256:32cd4d2151c91aa00d0fc911edfd05245ed40fa6b1aa894d5f35c928cd67a59d"
-url = "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5%2B8/OpenJDK25U-jdk_x64_mac_hotspot_25.0.5_8.tar.gz"
 
 [tools.java."platforms.windows-x64"]
 checksum = "sha256:636bdc13dc649ddc7d5921c5c7d23cca6e44fd19d662b45cc9c02135a6c96c42"
@@ -379,12 +325,6 @@ checksum_source = "mise-versions"
 url = "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/lycheeverse/lychee/releases/assets/409957951"
 
-[tools.lychee."platforms.macos-x64"]
-checksum = "sha256:887503a9cff667d322b8d0892b40bf49976eb9507af8483220a3706cdad55978"
-checksum_source = "mise-versions"
-url = "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/lycheeverse/lychee/releases/assets/409957687"
-
 [tools.lychee."platforms.windows-x64"]
 checksum = "sha256:32975d1493ee1a975d6bb41e4fb56fe419cb442ded628bb772ba2e614acfacad"
 checksum_source = "mise-versions"
@@ -408,10 +348,6 @@ url = "https://archive.apache.org/dist/maven/maven-3/3.10.1/binaries/apache-mave
 checksum = "sha512:8af2fcc48ee6b8f8fc0b21054226e14404b88500df6483cdeb3ae603408f6de27b1397ac591a9fb0d98fee64f4f624fee1383efd25b8998786cda1598fb9ea39"
 url = "https://archive.apache.org/dist/maven/maven-3/3.10.1/binaries/apache-maven-3.10.1-bin.tar.gz"
 
-[tools.maven."platforms.macos-x64"]
-checksum = "sha512:8af2fcc48ee6b8f8fc0b21054226e14404b88500df6483cdeb3ae603408f6de27b1397ac591a9fb0d98fee64f4f624fee1383efd25b8998786cda1598fb9ea39"
-url = "https://archive.apache.org/dist/maven/maven-3/3.10.1/binaries/apache-maven-3.10.1-bin.tar.gz"
-
 [tools.maven."platforms.windows-x64"]
 checksum = "sha512:8af2fcc48ee6b8f8fc0b21054226e14404b88500df6483cdeb3ae603408f6de27b1397ac591a9fb0d98fee64f4f624fee1383efd25b8998786cda1598fb9ea39"
 url = "https://archive.apache.org/dist/maven/maven-3/3.10.1/binaries/apache-maven-3.10.1-bin.tar.gz"
@@ -432,10 +368,6 @@ url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.gz"
 [tools.node."platforms.macos-arm64"]
 checksum = "sha256:aec2514ea1ceb2ba52455e9ec65986f6749a06dd759e5db2a72e6889668c9735"
 url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-darwin-arm64.tar.gz"
-
-[tools.node."platforms.macos-x64"]
-checksum = "sha256:82bb96078a24ca50b9c9a38f2379e6be6d87171fcd400fc14c8934b3bce96e2f"
-url = "https://nodejs.org/dist/v26.13.1/node-v26.13.1-darwin-x64.tar.gz"
 
 [tools.node."platforms.windows-x64"]
 checksum = "sha256:e2edda75bfb089654705cf65a13b58933bfd5f57148e8ebda916f58a2474f1f7"
@@ -464,12 +396,6 @@ url = "https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-darwin-arm64
 url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/779077158"
 provenance = "github-attestations"
 
-[tools.pnpm."platforms.macos-x64"]
-checksum = "sha256:9655877c63f33bbb64508871e443fc05a5e4a87641c1becd83a45717a4b15d90"
-url = "https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-darwin-x64.tar.gz"
-url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/779077167"
-provenance = "github-attestations"
-
 [tools.pnpm."platforms.windows-x64"]
 checksum = "sha256:1a954bdc1b15ff036294279391d01a09407b7d46ff972a59d81f23becce96c1c"
 url = "https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-win32-x64.zip"
@@ -494,11 +420,6 @@ provenance = "github-attestations"
 [tools.python."platforms.macos-arm64"]
 checksum = "sha256:1b1b03fca8aa351698403f3d100ee83db7a5d99748fc7707681ac31a6a846ad9"
 url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.15.2+20261026-aarch64-apple-darwin-install_only_stripped.tar.gz"
-provenance = "github-attestations"
-
-[tools.python."platforms.macos-x64"]
-checksum = "sha256:6ec04346b578656b5d5597144cbe0f4773acea6af6048cb8fe0cac3e92c702ac"
-url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.15.2+20261026-x86_64-apple-darwin-install_only_stripped.tar.gz"
 provenance = "github-attestations"
 
 [tools.python."platforms.windows-x64"]
@@ -532,10 +453,6 @@ checksum = "sha256:6eca5d2aaf6bb6c805daa31b4139a3c974526f41dae990ab0cef0ee3db8ea
 url = "https://github.com/jdx/ruby/releases/download/4.0.9-1/ruby-4.0.9.macos.tar.gz"
 provenance = "github-attestations"
 
-[tools.ruby."platforms.macos-x64"]
-checksum = "sha256:c35350682ff050b79702d57ade4516e7336063f510155d19fb2fb5b3f3909511"
-url = "https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.9.tar.gz"
-
 [[tools.ruby]]
 version = "4.0.9"
 backend = "core:ruby"
@@ -568,12 +485,6 @@ url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-appl
 url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788884643"
 provenance = "github-attestations"
 
-[tools.uv."platforms.macos-x64"]
-checksum = "sha256:153e03197588204c04fc4c81cc4bafbfa4280222a385e4ee36a87aeec0ae63b4"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788884988"
-provenance = "github-attestations"
-
 [tools.uv."platforms.windows-x64"]
 checksum = "sha256:297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683"
 url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip"
@@ -596,10 +507,6 @@ url = "https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz"
 [tools.zig."platforms.macos-arm64"]
 checksum = "sha256:75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d"
 url = "https://ziglang.org/download/0.17.1/zig-aarch64-macos-0.17.1.tar.xz"
-
-[tools.zig."platforms.macos-x64"]
-checksum = "sha256:9af07b20319fbd0c92ee46ad23e81d6a782b1aaea2cfb8dcbff35f1d2c7ddbb7"
-url = "https://ziglang.org/download/0.17.1/zig-x86_64-macos-0.17.1.tar.xz"
 
 [tools.zig."platforms.windows-x64"]
 checksum = "sha256:b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e"

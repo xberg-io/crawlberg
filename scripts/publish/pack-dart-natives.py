@@ -10,7 +10,6 @@ from pathlib import Path
 
 PLATFORMS = {
     "macos-arm64": ("macos-aarch64", "libcrawlberg_dart.dylib"),
-    "macos-x64": ("macos-x86_64", "libcrawlberg_dart.dylib"),
     "linux-x64": ("linux-x86_64", "libcrawlberg_dart.so"),
     "linux-arm64": ("linux-aarch64", "libcrawlberg_dart.so"),
     "windows-x64": ("windows-x86_64", "crawlberg_dart.dll"),

@@ -655,7 +655,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-26, macos-26-intel, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-26, windows-latest]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -731,7 +731,6 @@ jobs:
       matrix:
         include:
           - { os: macos-26, target: aarch64-apple-darwin, rust_target: "", use_napi_cross: false }
-          - { os: macos-26-intel, target: x86_64-apple-darwin, rust_target: "", use_napi_cross: false }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, rust_target: "", use_napi_cross: false }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, rust_target: "", use_napi_cross: false }
           - { os: windows-latest, target: x86_64-pc-windows-msvc, rust_target: "", use_napi_cross: false }
@@ -858,7 +857,6 @@ jobs:
           - { os: ubuntu-latest, label: linux, platform: x86_64-linux }
           - { os: ubuntu-24.04-arm, label: linux-aarch64, platform: aarch64-linux }
           - { os: macos-26, label: macos-arm64, platform: arm64-darwin }
-          - { os: macos-26-intel, label: macos-x86_64, platform: x86_64-darwin }
           # ~keep windows-x64 was dropped when rb-sys 0.9.127 could not resolve Ruby's
           # mingw headers (`ruby/defines.h:63:11: fatal error: 'sys/select.h' file not
           # found`) and the tracking issue oxidize-rb/rb-sys#268 sat open with no fix
@@ -900,17 +898,16 @@ jobs:
 
       # ~keep The CI profile locks Ruby 3.3 besides mise.toml's Ruby (mise.ci.toml).
       - uses: xberg-io/actions/setup-mise@v1
-        if: runner.os != 'Windows' && matrix.os != 'macos-26-intel'
+        if: runner.os != 'Windows'
         with:
           mise-env: ci
           tools: ruby=3.3
 
       # ~keep Ruby on Windows stays on setup-ruby (org lock-gap policy): the native gem build uses the
-      # MSYS2 devkit setup-ruby provisions with RubyInstaller. No precompiled macOS x86_64 Ruby for
-      # mise: its lock entry is the source tarball, so the Intel leg would compile Ruby. The version
-      # matches mise.ci.toml's 3.3 pin exactly.
+      # MSYS2 devkit setup-ruby provisions with RubyInstaller. The version matches mise.ci.toml's 3.3
+      # pin exactly.
       - uses: ruby/setup-ruby@v1
-        if: runner.os == 'Windows' || matrix.os == 'macos-26-intel'
+        if: runner.os == 'Windows'
         with:
           ruby-version: "3.3.13"
           bundler: "4.0.3"
@@ -943,7 +940,7 @@ jobs:
           for f in packages/ruby/pkg/*.gem; do
             base="$(basename "$f")"
             case "$base" in
-              *-x86_64-linux.gem|*-aarch64-linux.gem|*-arm64-darwin.gem|*-x86_64-darwin.gem|*-x64-mingw-ucrt.gem) ;;
+              *-x86_64-linux.gem|*-aarch64-linux.gem|*-arm64-darwin.gem|*-x64-mingw-ucrt.gem) ;;
               *) echo "Removing non-canonical source gem $base"; rm -f "$f" ;;
             esac
           done
@@ -1065,11 +1062,10 @@ jobs:
       build-musl: false
       checksums: true
       extra-cargo-args: --features all
-      # ~keep Best-effort: the scarce macOS x64 and Windows arm64 runners must not block a release.
+      # ~keep Best-effort: the scarce Windows arm64 runner must not block a release.
       # The npm CLI proxy bundles whichever of these archives exist and downloads the rest.
       extra-targets: >-
         [
-          {"os": "macos-26-intel", "target": "x86_64-apple-darwin"},
           {"os": "windows-11-arm", "target": "aarch64-pc-windows-msvc"}
         ]
       # ~keep Workflow env does not reach a reusable workflow; the CLI's macOS legs need the input.
@@ -1155,7 +1151,6 @@ jobs:
           - { os: ubuntu-latest, platform: linux-x86_64, target: x86_64-unknown-linux-gnu }
           - { os: ubuntu-24.04-arm, platform: linux-aarch64, target: aarch64-unknown-linux-gnu }
           - { os: macos-26, platform: macos-arm64, target: aarch64-apple-darwin }
-          - { os: macos-26-intel, platform: macos-x86_64, target: x86_64-apple-darwin }
           - { os: windows-latest, platform: windows-x86_64, target: x86_64-pc-windows-msvc }
     steps:
       - uses: actions/checkout@v7
@@ -1235,7 +1230,6 @@ jobs:
           - { os: ubuntu-latest, platform: linux-x86_64, target: x86_64-unknown-linux-gnu }
           - { os: ubuntu-24.04-arm, platform: linux-aarch64, target: aarch64-unknown-linux-gnu }
           - { os: macos-26, platform: macos-arm64, target: aarch64-apple-darwin }
-          - { os: macos-26-intel, platform: macos-x86_64, target: x86_64-apple-darwin }
           - { os: windows-latest, platform: windows-x86_64, target: x86_64-pc-windows-msvc }
     steps:
       - uses: actions/checkout@v7
@@ -1307,7 +1301,6 @@ jobs:
           - { os: ubuntu-latest, classifier: linux-x86_64, target: x86_64-unknown-linux-gnu }
           - { os: ubuntu-24.04-arm, classifier: linux-aarch64, target: aarch64-unknown-linux-gnu }
           - { os: macos-26, classifier: macos-arm64, target: aarch64-apple-darwin }
-          - { os: macos-26-intel, classifier: macos-x86_64, target: x86_64-apple-darwin }
           - { os: windows-latest, classifier: windows-x86_64, target: x86_64-pc-windows-msvc }
     steps:
       - uses: actions/checkout@v7
@@ -1399,7 +1392,6 @@ jobs:
           - { os: ubuntu-latest, rid: linux-x64, target: x86_64-unknown-linux-gnu }
           - { os: ubuntu-24.04-arm, rid: linux-arm64, target: aarch64-unknown-linux-gnu }
           - { os: macos-26, rid: osx-arm64, target: aarch64-apple-darwin }
-          - { os: macos-26-intel, rid: osx-x64, target: x86_64-apple-darwin }
           - { os: windows-latest, rid: win-x64, target: x86_64-pc-windows-msvc }
     steps:
       - uses: actions/checkout@v7
@@ -1491,8 +1483,6 @@ jobs:
           - { os: ubuntu-24.04-arm, label: linux-aarch64, target: aarch64-unknown-linux-gnu, nif: "2.17" }
           - { os: macos-26, label: macos-arm64, target: aarch64-apple-darwin, nif: "2.16" }
           - { os: macos-26, label: macos-arm64, target: aarch64-apple-darwin, nif: "2.17" }
-          - { os: macos-26-intel, label: macos-x86_64, target: x86_64-apple-darwin, nif: "2.16" }
-          - { os: macos-26-intel, label: macos-x86_64, target: x86_64-apple-darwin, nif: "2.17" }
           - { os: windows-latest, label: windows-x86_64, target: x86_64-pc-windows-msvc, nif: "2.16" }
           - { os: windows-latest, label: windows-x86_64, target: x86_64-pc-windows-msvc, nif: "2.17" }
     steps:
@@ -2521,7 +2511,7 @@ jobs:
           version: ${{ needs.prepare.outputs.version }}
           lib-name: crawlberg_nif
           nif-versions: "2.16,2.17"
-          targets: x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu,x86_64-unknown-linux-musl,aarch64-unknown-linux-musl,aarch64-apple-darwin,x86_64-apple-darwin,x86_64-pc-windows-msvc
+          targets: x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu,x86_64-unknown-linux-musl,aarch64-unknown-linux-musl,aarch64-apple-darwin,x86_64-pc-windows-msvc
           output-path: packages/elixir/checksum-Elixir.Crawlberg.Native.exs
           token: ${{ steps.app-token.outputs.token }}
 
@@ -2723,12 +2713,11 @@ jobs:
         run: |
           set -euo pipefail
           # RID convention is per the publish-zig action contract:
-          # linux-x64, linux-arm64, osx-arm64, osx-x64, win-x64.
+          # linux-x64, linux-arm64, osx-arm64, win-x64.
           declare -A RID_FOR=(
             ["x86_64-unknown-linux-gnu"]="linux-x64"
             ["aarch64-unknown-linux-gnu"]="linux-arm64"
             ["aarch64-apple-darwin"]="osx-arm64"
-            ["x86_64-apple-darwin"]="osx-x64"
             ["x86_64-pc-windows-msvc"]="win-x64"
           )
           out="ffi-artifacts"
@@ -3276,9 +3265,9 @@ jobs:
   # release publishes them like any other registry package; the old `cli-proxy-v*` release
   # lineage is gone. Both resolve or embed the binary of the release they are published from.
   #
-  # The wheels embed the archives from the release. macOS x86_64 is a best-effort CLI leg (it is
-  # not in `check-cli`'s required list), so it ships no wheel: those installs take the sdist,
-  # which downloads and checksum-verifies that archive from the same release.
+  # The wheels embed the archives from the release. Windows arm64 is a best-effort CLI leg (it is
+  # not in `check-cli`'s required list), so it ships no wheel unless its archive exists: those
+  # installs take the sdist, which downloads and checksum-verifies that archive from the same release.
 
   cli-proxy-wheels:
     name: Build CLI proxy wheel (${{ matrix.target }})

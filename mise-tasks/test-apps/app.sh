@@ -58,7 +58,6 @@ detect_jdk() {
 dart_native_dir() {
   case "$(uname -s)-$(uname -m)" in
   Darwin-arm64) printf '%s' "$root/packages/dart/lib/src/native/macos-arm64" ;;
-  Darwin-x86_64) printf '%s' "$root/packages/dart/lib/src/native/macos-x86_64" ;;
   Linux-x86_64 | Linux-amd64) printf '%s' "$root/packages/dart/lib/src/native/linux-x86_64" ;;
   Linux-aarch64 | Linux-arm64) printf '%s' "$root/packages/dart/lib/src/native/linux-arm64" ;;
   *) printf '' ;;

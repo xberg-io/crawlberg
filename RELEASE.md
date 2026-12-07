@@ -29,12 +29,12 @@ published, by design**. Both names are registered on npm and hold a `0.0.1` plac
 description reads "Placeholder to reserve …". Neither has ever carried a real release.
 
 This is not an OIDC or credentials problem. The `node-bindings` matrix in
-`.github/workflows/publish.yaml` builds six targets — `aarch64-apple-darwin`,
-`x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
+`.github/workflows/publish.yaml` builds five targets — `aarch64-apple-darwin`,
+`x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
 `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` — and **no musl target**. Nothing is built,
 so nothing is published. The publish step skips platform directories that have no `.node`
 binary rather than failing (`fd712707e`), which is why the release stays green while two of the
-eight declared platform packages never ship.
+seven declared platform packages never ship.
 
 **Do not "fix" this by adding a trusted publisher.** Adding one publishes nothing, because
 there is no artifact. Reversing the decision means adding the two musl targets to the

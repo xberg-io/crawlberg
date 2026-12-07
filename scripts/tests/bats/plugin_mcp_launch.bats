@@ -428,7 +428,7 @@ stub_release_download() {
 @test "mcp-launch should_refuse_a_download_whose_checksum_does_not_match" {
 	LAUNCH_MODE="download"
 	local triple lines=()
-	for triple in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu; do
+	for triple in aarch64-apple-darwin aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu; do
 		lines+=("'0000000000000000000000000000000000000000000000000000000000000000  crawlberg-cli-${triple}.tar.gz'")
 	done
 	stub_release_download "${lines[*]}"

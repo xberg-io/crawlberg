@@ -1,6 +1,6 @@
 {
   "schema_version": "v1",
-  "source_hash": "blake3:e9dc8cb322f40b43a9b46a8193e5a6e56b48b49e175df3607aa8454f223b58dc",
+  "source_hash": "blake3:9e1c271e55ce0abd4814805c609fc8f2c81250ccda3b14b174043c3cc7a30fba",
   "outputs": {
     ".claude-plugin/plugin.json": {
       "content_hash": "blake3:57fb2cf0f59f5b8398aeb2834a2a2be471d3307b7c279d955d5d0f0ff3b61301",
@@ -427,7 +427,7 @@
       "mode": "0644"
     },
     "scripts/mcp-launch.sh": {
-      "content_hash": "blake3:93649695516f881953d139fea6d9f89e37d9cf48412725caa8a78d51fafe0475",
+      "content_hash": "blake3:39511a29a8a12d9c2c05ad9be040661d36c15a474365f189fbec8361ed887ad5",
       "mode": "0755"
     },
     "skills/crawlberg-automating-the-browser/SKILL.md": {
