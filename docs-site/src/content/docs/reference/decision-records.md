@@ -24,3 +24,4 @@ This page is the index of that log. Decisions that apply to every xberg-io repos
 | [0005](https://github.com/xberg-io/crawlberg/blob/main/adrs/0005-ssrf-policy-on-by-default-in-the-http-layer.md) | SSRF policy on by default in the HTTP layer | Accepted | 2026-06-14 |
 | [0006](https://github.com/xberg-io/crawlberg/blob/main/adrs/0006-one-robots-txt-parser-crate-for-the-engine-and-the-browser.md) | One robots.txt parser crate for the engine and the browser | Accepted | 2026-09-29 |
 | [0007](https://github.com/xberg-io/crawlberg/blob/main/adrs/0007-use-a-protected-zip-extractor-for-optional-browser-downloads.md) | Use a protected ZIP extractor for optional browser downloads | Proposed | 2026-10-31 |
+| [0008](https://github.com/xberg-io/crawlberg/blob/main/adrs/0008-bound-the-2-0-0-breaking-set.md) | Bound the 2.0.0 breaking set | Accepted | 2026-12-07 |
