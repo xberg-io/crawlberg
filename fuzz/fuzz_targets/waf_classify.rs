@@ -13,16 +13,7 @@ fuzz_target!(|data: &[u8]| {
     let body = String::from_utf8_lossy(rest).into_owned();
     let body_bytes = rest.to_vec();
 
-    let response = HttpResponse {
-        status,
-        content_type: String::new(),
-        body,
-        body_bytes,
-        headers: std::collections::HashMap::new(),
-        browser_extras: None,
-        final_url: String::new(),
-        screenshot: None,
-    };
+    let response = HttpResponse::new(status, "", body).with_body_bytes(body_bytes);
 
     let classifier = TomlClassifier::builtin();
     let _ = classifier.classify(&response);

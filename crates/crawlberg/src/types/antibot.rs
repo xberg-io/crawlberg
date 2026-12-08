@@ -56,6 +56,7 @@ use crate::types::WafSignal;
 
 /// Errors from [`AntibotStrategy`] hook invocations.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum AntibotError {
     /// The `pre_request` hook failed.
     #[error("antibot pre-request hook failed: {0}")]
@@ -70,6 +71,7 @@ pub enum AntibotError {
 /// Returned by [`AntibotStrategy::post_response`]. The engine translates each
 /// variant into its internal `RetryDirective` before the retry-policy sees it.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum Decision {
     /// Continue normally — hand the response to the retry policy as usual.
     Accept,

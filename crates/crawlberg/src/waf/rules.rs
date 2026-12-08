@@ -100,6 +100,7 @@ pub struct Rules {
 
 /// Error returned when loading or validating a rules file.
 #[derive(Debug, Error)]
+#[non_exhaustive]
 pub enum RulesError {
     /// TOML parse failure.
     #[error("parse error: {0}")]

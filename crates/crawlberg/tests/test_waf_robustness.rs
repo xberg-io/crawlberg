@@ -6,8 +6,6 @@
 //!      land silently without these tests.
 //!   B. classify edge cases: empty body, non-UTF8 body bytes.
 
-use std::collections::HashMap;
-
 use crawlberg::http::HttpResponse;
 use crawlberg::{TomlClassifier, WafClassifier, WafRulesError, waf_rules_from_str};
 
@@ -16,16 +14,9 @@ const MAX_PATTERN_LEN: usize = 4_096;
 const MAX_SIGNALS_PER_FINGERPRINT: usize = 16;
 
 fn make_response(status: u16, body: &str, body_bytes: Vec<u8>) -> HttpResponse {
-    HttpResponse {
-        status,
-        content_type: "text/html".into(),
-        body: body.to_string(),
-        body_bytes,
-        headers: HashMap::new(),
-        browser_extras: None,
-        final_url: "https://example.com/".into(),
-        screenshot: None,
-    }
+    HttpResponse::new(status, "text/html", body)
+        .with_body_bytes(body_bytes)
+        .with_final_url("https://example.com/")
 }
 
 fn make_simple_response(status: u16, body: &str) -> HttpResponse {

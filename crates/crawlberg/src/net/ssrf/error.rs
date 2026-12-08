@@ -3,6 +3,7 @@
 /// SSRF validation error.
 #[derive(Debug, thiserror::Error)]
 #[cfg_attr(alef, alef(exception_base = "CrawlError"))]
+#[non_exhaustive]
 pub enum SsrfError {
     /// URL denied by SSRF policy: private IP, metadata IP, etc.
     #[error("denied by SSRF policy: {reason}")]

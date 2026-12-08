@@ -1,22 +1,11 @@
 use crawlberg::http::HttpResponse;
 use crawlberg::{TomlClassifier, WafClassifier};
 use criterion::{Criterion, criterion_group, criterion_main};
-use std::collections::HashMap;
 use std::hint::black_box;
 
 /// Create a minimal HttpResponse for testing.
 fn make_test_response(status: u16, body: String) -> HttpResponse {
-    let body_bytes = body.as_bytes().to_vec();
-    HttpResponse {
-        status,
-        content_type: "text/html; charset=utf-8".to_string(),
-        body,
-        body_bytes,
-        headers: HashMap::new(),
-        browser_extras: None,
-        final_url: String::new(),
-        screenshot: None,
-    }
+    HttpResponse::new(status, "text/html; charset=utf-8", body)
 }
 
 /// Generate clean HTML with no WAF fingerprint markers.
