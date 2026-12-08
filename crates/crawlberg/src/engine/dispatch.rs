@@ -207,7 +207,7 @@ impl CrawlEngine {
     #[cfg(all(not(target_arch = "wasm32"), feature = "browser"))]
     pub(super) fn browser_http_to_crawl(
         page: crate::browser::BrowserPage,
-    ) -> (crate::tower::CrawlResponse, Option<crate::http::BrowserExtras>) {
+    ) -> (crate::tower::CrawlResponse, Option<crate::types::BrowserExtras>) {
         let cookies = page.cookies;
         let result_cookies = page.result_cookies;
         let text = page.text;

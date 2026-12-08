@@ -16,6 +16,15 @@ fn default_engine() -> crawlberg::CrawlEngineHandle {
     engine_with_config(CrawlConfig::builder().allow_private_networks(true).build())
 }
 
+/// `crawl_stream` returns an opaque stream type that callers can poll, and it is `Send`, so
+/// a `tokio-stream` upgrade no longer changes the public signature.
+#[test]
+fn crawl_stream_returns_an_opaque_send_event_stream() {
+    fn assert_send_stream<S: tokio_stream::Stream<Item = CrawlEvent> + Send>() {}
+    assert_send_stream::<crawlberg::CrawlEventStream>();
+    let _: fn(&crawlberg::CrawlEngine, &str) -> crawlberg::CrawlEventStream = crawlberg::CrawlEngine::crawl_stream;
+}
+
 /// Create a mock server with N linked pages (chain: /page0 -> /page1 -> /page2 -> ...).
 async fn setup_mock_chain(n: usize) -> (MockServer, String) {
     let mock = MockServer::start().await;
@@ -318,10 +327,10 @@ async fn request_count(mock: &MockServer, path_prefix: &str) -> usize {
 
 /// Wait for the stream's first event and require it to be a page. A crawl that never yields one
 /// fails here after `limit` instead of hanging the test.
-async fn expect_first_page(
-    stream: &mut tokio_stream::wrappers::ReceiverStream<CrawlEvent>,
-    limit: std::time::Duration,
-) {
+async fn expect_first_page<S>(stream: &mut S, limit: std::time::Duration)
+where
+    S: tokio_stream::Stream<Item = CrawlEvent> + Unpin,
+{
     let event = tokio::time::timeout(limit, stream.next())
         .await
         .expect("the stream must yield its first event in time")

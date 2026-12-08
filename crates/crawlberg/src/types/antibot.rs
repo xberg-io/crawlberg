@@ -83,12 +83,6 @@ pub enum Decision {
         /// How long to wait before the retry.
         backoff: Duration,
     },
-    /// Rotate to a different proxy and retry the same tier.
-    ///
-    /// **Not yet implemented.** The engine logs a `tracing::warn!` and falls
-    /// through to `Accept` behaviour. A proxy-pool config surface is tracked as
-    /// a follow-up.
-    RotateProxy,
     /// Force escalation to the Browser tier, bypassing the retry policy.
     ///
     /// Translated to `RetryDirective::Escalate { reason: EscalationReason::AntibotEscalate }`.

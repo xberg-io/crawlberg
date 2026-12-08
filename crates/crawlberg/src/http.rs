@@ -45,21 +45,6 @@ pub(crate) use waf::{engine_waf_signal, record_waf_block, waf_2xx_error};
 #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
 pub(crate) const NO_DOCUMENT_STATUSES: [u16; 3] = [204, 205, 304];
 
-/// Browser-specific extras attached to an `HttpResponse` produced by the native
-/// browser backend. Populated when `browser_used` is true.
-///
-/// Exposed as `pub` because it is a field of the public [`HttpResponse`] struct.
-#[derive(Debug, Clone, Default)]
-#[allow(dead_code)]
-pub struct BrowserExtras {
-    /// Result of an in-page JavaScript evaluation, if any.
-    pub eval_result: Option<serde_json::Value>,
-    /// Network-level metadata for sub-resource requests recorded by the browser.
-    pub network_events: Vec<crate::types::ResponseMeta>,
-    /// Cookies present in the browser session after page load.
-    pub cookies: Vec<crate::types::CookieInfo>,
-}
-
 /// An HTTP response with status, headers, and body content.
 ///
 /// Exposed as `pub` so that [`crate::types::WafClassifier`] implementations —
@@ -80,7 +65,7 @@ pub struct HttpResponse {
     pub headers: std::collections::HashMap<String, Vec<String>>,
     /// Optional browser-specific extras (eval result, network events, cookies).
     #[allow(dead_code)]
-    pub browser_extras: Option<BrowserExtras>,
+    pub browser_extras: Option<crate::types::BrowserExtras>,
     /// The URL of the final response after any redirects.
     ///
     /// On native targets reqwest uses `Policy::none()` and `http_fetch` follows each

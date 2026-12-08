@@ -10,10 +10,10 @@ use crawlberg_browser::adapter::{
 use tracing::Instrument as _;
 
 use crate::error::CrawlError;
-use crate::http::{BrowserExtras, HttpResponse};
+use crate::http::HttpResponse;
 use crate::telemetry::attributes::{CRAWL_BROWSER_BACKEND, CRAWL_BROWSER_SESSION_ID, CRAWL_PAGES_RENDERED};
 use crate::telemetry::metrics::registry;
-use crate::types::{BrowserWait, CookieInfo, CrawlConfig, ResponseMeta};
+use crate::types::{BrowserExtras, BrowserWait, CookieInfo, CrawlConfig, ResponseMeta};
 
 /// Process-wide monotonic session counter for `crawl.browser.session_id`.
 static NATIVE_SESSION_COUNTER: AtomicU64 = AtomicU64::new(1);

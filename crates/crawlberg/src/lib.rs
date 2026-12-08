@@ -108,7 +108,10 @@ pub use defaults::{
 };
 #[cfg(feature = "ai")]
 pub use defaults::{InFlightBound, LlmExtractor, LlmExtractorConfig, LlmResponseCacheConfig};
+#[cfg(target_arch = "wasm32")]
 pub use engine::{CrawlEngine, CrawlEngineBuilder};
+#[cfg(not(target_arch = "wasm32"))]
+pub use engine::{CrawlEngine, CrawlEngineBuilder, CrawlEventStream};
 pub use error::CrawlError;
 pub use interact::{
     MAX_ACTIONS, MAX_SCRIPT_LEN, MAX_SCROLL_AMOUNT, MAX_SELECTOR_LEN, MAX_SINGLE_WAIT_MS, MAX_TEXT_LEN,
