@@ -36,7 +36,7 @@ graph LR
     D --> O
 ```
 
-The middleware stack between the engine and the network applies per-domain rate limiting, conditional caching, and User-Agent rotation, plus OpenTelemetry wiring when `otel` is enabled. WAF responses can trigger an automatic browser fallback when `BrowserMode::Auto` is set. `interact()` bypasses the crawl/extraction pipeline and keeps one browser page open while it executes `PageAction` values such as click, type, wait, screenshot, JavaScript evaluation, and scrape. Chromiumoxide screenshots are compositor captures; native screenshots are deterministic PNG snapshots derived from the post-action HTML and are intended for inspection, not pixel-perfect Chrome parity. The extraction pipeline is described in detail in [Content Extraction](/concepts/content-extraction/).
+The middleware stack between the engine and the network applies per-domain rate limiting, conditional caching, and User-Agent rotation, plus OTel spans and metrics that export through whatever global OpenTelemetry SDK the application installs. WAF responses can trigger an automatic browser fallback when `BrowserMode::Auto` is set. `interact()` bypasses the crawl/extraction pipeline and keeps one browser page open while it executes `PageAction` values such as click, type, wait, screenshot, JavaScript evaluation, and scrape. Chromiumoxide screenshots are compositor captures; native screenshots are deterministic PNG snapshots derived from the post-action HTML and are intended for inspection, not pixel-perfect Chrome parity. The extraction pipeline is described in detail in [Content Extraction](/concepts/content-extraction/).
 
 ## Bindings
 
@@ -61,19 +61,16 @@ Every binding consumes the same Rust core via FFI. The per-binding glue is gener
 
 ## Feature gates
 
-Cargo features keep the default build minimal. The default feature set is `native-runtime`; WebAssembly builds disable native-only dependencies by target configuration. The user-facing features are:
+Cargo features keep the default build minimal. The default feature set is empty; WebAssembly builds disable native-only dependencies by target configuration. The user-facing features are:
 
 | Feature              | Capability                                                                                  |
 | -------------------- | ------------------------------------------------------------------------------------------- |
-| `native-runtime`     | Native OS runtime marker; enabled by default outside wasm32.                                |
 | `browser`            | Chromiumoxide CDP backend for JS-heavy or WAF-protected pages.                              |
 | `browser-chromiumoxide` | Direct Chromiumoxide backend feature used by `browser`.                                  |
 | `browser-native`     | In-process native browser backend for rendering, extras, and network-event capture.         |
-| `interact`           | Compatibility alias for browser-backed page interaction. The public API is always compiled. |
-| `ai`                 | LLM extraction via liter-llm.                                                               |
-| `otel`     | One-call OTLP tracer/meter/provider setup and W3C propagation.                              |
+| `ai`                 | LLM extraction via liter-llm, including its OTel integration metrics.                        |
 | `api`                | `serve_api(...)` - Firecrawl v1-compatible REST server.                                     |
 | `mcp`                | `start_mcp_server(...)` - Model Context Protocol server for AI-agent integration.           |
 | `mcp-http`           | MCP over HTTP transport (implies `mcp` + `api`).                                            |
 | `warc`               | WARC 1.1 output via `CrawlConfig::warc_output`.                                             |
-| `full`               | Convenience feature for browser, native browser, AI, telemetry init, API, MCP, and WARC.    |
+| `full`               | Convenience feature for browser, native browser, AI, API, MCP, and WARC.                    |

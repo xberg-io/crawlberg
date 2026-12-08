@@ -1018,7 +1018,7 @@ workspace_root = "."
 # ~keep compile -- the crate re-exports all of these at the root. Every entry below maps a derived
 # ~keep path back to the real one. Add one whenever a listed source file is split.
 path_mappings = { "crawlberg::citations" = "crawlberg", "crawlberg::bindings" = "crawlberg", "crawlberg::config::primitives" = "crawlberg", "crawlberg::config::credentials" = "crawlberg", "crawlberg::config::sections" = "crawlberg" }
-features = ["interact", "browser-chromiumoxide"]
+features = ["browser-chromiumoxide"]
 
 [crates.python.dependency_versions]
 "pypi:maturin" = "maturin>=1.15.0"

@@ -87,12 +87,9 @@ tokio = { version = "1", features = ["full"] }
 
 | Feature | Description |
 |---------|-------------|
-| `native-runtime` | Native OS runtime marker; enabled by default outside wasm32 |
 | `browser` | Chromiumoxide browser backend |
 | `browser-native` | In-process native browser backend |
-| `ai` | LLM extraction via liter-llm |
-| `otel` | One-call OpenTelemetry/OTLP setup |
-| `interact` | Compatibility alias for browser-backed page interaction |
+| `ai` | LLM extraction via liter-llm, including its OTel integration metrics |
 | `mcp` | Model Context Protocol server |
 | `api` | REST API server via Axum |
 | `mcp-http` | MCP over HTTP transport |

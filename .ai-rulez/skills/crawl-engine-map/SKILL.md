@@ -23,4 +23,4 @@ Paths are relative to `crates/crawlberg/src/`.
 - `ai` feature: `research/` (`agent.rs`, `planner.rs`, `synthesizer.rs`) using `liter-llm` and `minijinja` prompt templates.
 - `mcp` feature: `mcp/` exposes crawling as tool calls. `api` feature: `api/` serves HTTP endpoints via axum. `warc` feature: `warc.rs`.
 - Types: `types/config.rs`, `types/results.rs`, `types/discovery.rs`, `types/metadata.rs`.
-- Crawling logic stays in the Rust core; binding crates (`crates/crawlberg-{py,node,php,wasm,ffi,jni}`, shared `crawlberg-bindings-common`) and `crawlberg-cli` are thin wrappers.
+- Crawling logic stays in the Rust core; binding crates (`crates/crawlberg-{py,node,php,wasm,ffi,jni}`) and `crawlberg-cli` are thin wrappers.

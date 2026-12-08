@@ -552,7 +552,7 @@ async fn pool_shutdown_closes_a_pooled_tab_dropped_without_awaiting_its_close() 
 }
 
 /// An interaction run through `browser.endpoint` leaves the external Chrome running.
-#[cfg(feature = "interact")]
+#[cfg(feature = "browser")]
 #[tokio::test]
 #[serial_test::serial(external_chrome)]
 async fn interact_leaves_the_external_chrome_running() {

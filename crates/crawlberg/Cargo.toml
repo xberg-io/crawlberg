@@ -31,10 +31,7 @@ description = "High-performance web crawling engine"
 ignored = ["getrandom", "getrandom03", "memchr"]
 
 [features]
-default = ["native-runtime"]
-# ~keep `native-runtime` must not activate Tokio OS features because Cargo features are not target-conditional.
-# ~keep Those Tokio features live under the non-wasm target dependencies so wasm32 builds never request `mio`.
-native-runtime = []
+default = []
 browser = ["browser-chromiumoxide"]
 browser-chromiumoxide = [
     "dep:async-tungstenite",
@@ -51,29 +48,22 @@ browser-chromiumoxide = [
     "dep:tempfile",
     "dep:tokio-rustls",
     "dep:tokio-socks",
-    "native-runtime",
 ]
-browser-native = ["dep:crawlberg-browser", "native-runtime"]
+browser-native = ["dep:crawlberg-browser"]
 # ~keep `liter-llm/tower` supplies ManagedClient and InFlightLimitLayer; without it the
 # ~keep in-flight bound in `LlmExtractorConfig` has no middleware stack to attach to.
-ai = ["dep:liter-llm", "liter-llm/tower", "dep:minijinja"]
-# ~keep Emit-only: the library never installs a subscriber/exporter (that is the
-# ~keep CLI's / service's job). `otel` only forwards `liter-llm/otel` so the `ai`
-# ~keep integration's GenAI metrics compile in; crawlberg's own OTel spans, semconv
-# ~keep attributes, and metric instruments are always-on and reach whatever exporter
-# ~keep the consumer installs.
-otel = ["liter-llm?/otel"]
-interact = ["browser"]
+# ~keep `liter-llm/otel` makes the integration's GenAI metrics compile in. Crawlberg's own
+# ~keep OTel spans, semconv attributes, and metric instruments are always-on and reach
+# ~keep whatever exporter the consumer installs; the library never installs one.
+ai = ["dep:liter-llm", "liter-llm/tower", "liter-llm/otel", "dep:minijinja"]
 mcp = ["dep:rmcp", "dep:schemars"]
-api = ["dep:axum", "dep:tower-http", "dep:utoipa", "dep:uuid", "native-runtime"]
+api = ["dep:axum", "dep:tower-http", "dep:utoipa", "dep:uuid"]
 mcp-http = ["mcp", "api"]
 warc = ["dep:uuid"]
 full = [
     "browser",
     "browser-native",
     "ai",
-    "otel",
-    "interact",
     "mcp",
     "api",
     "mcp-http",

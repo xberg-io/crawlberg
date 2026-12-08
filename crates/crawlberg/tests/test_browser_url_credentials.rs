@@ -338,7 +338,7 @@ async fn a_pooled_page_sends_the_bearer_and_custom_headers_to_the_seed_host_only
     assert_scoped_headers(&seed, &other, &format!("Bearer {BEARER}")).await;
 }
 
-#[cfg(feature = "interact")]
+#[cfg(feature = "browser")]
 #[tokio::test]
 async fn configured_bearer_auth_and_custom_headers_in_an_interaction_go_to_seed_host_requests_only() {
     let seed = MockServer::start().await;
@@ -502,7 +502,7 @@ async fn a_seed_host_request_during_the_extra_wait_keeps_the_seed_host_headers()
     assert_seed_headers_on(&seed, "/late", "request after the load").await;
 }
 
-#[cfg(feature = "interact")]
+#[cfg(feature = "browser")]
 #[tokio::test]
 async fn a_seed_host_request_an_action_sends_keeps_the_seed_host_headers() {
     use crawlberg::PageAction;
