@@ -3,11 +3,11 @@
 //
 // Usage:
 //
-//	go run github.com/xberg-io/crawlberg/packages/go/cmd/install@latest
+//	go run github.com/xberg-io/crawlberg/packages/go/v2/cmd/install@latest
 //
 // Or via go generate (recommended):
 //
-//	go generate github.com/xberg-io/crawlberg/packages/go
+//	go generate github.com/xberg-io/crawlberg/packages/go/v2
 //
 // The command downloads the FFI library and generates a cgo_flags.go file with
 // the correct CGO directives, eliminating the need to set environment variables.

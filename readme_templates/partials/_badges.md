@@ -18,7 +18,7 @@
   <a href="https://central.sonatype.com/artifact/io.xberg.crawlberg/crawlberg">
     <img src="https://img.shields.io/maven-central/v/io.xberg.crawlberg/crawlberg?label=Java&color=007ec6" alt="Java">
   </a>
-  <a href="https://pkg.go.dev/github.com/xberg-io/crawlberg/packages/go">
+  <a href="https://pkg.go.dev/github.com/xberg-io/crawlberg/packages/go/v2">
     <img src="https://img.shields.io/github/v/tag/xberg-io/crawlberg?label=Go&color=007ec6" alt="Go">
   </a>
   <a href="https://www.nuget.org/packages/XbergIo.Crawlberg/">

@@ -51,7 +51,7 @@ Every binding consumes the same Rust core via FFI. The per-binding glue is gener
 | `crates/crawlberg-ffi`      | Shared library + cbindgen header                            | C FFI                     |
 | `packages/ruby/ext/...`      | RubyGems `crawlberg`                                       | Magnus + rb-sys           |
 | `packages/elixir/native/...` | Hex `crawlberg`                                            | Rustler NIF               |
-| `packages/go`                | Go module `github.com/xberg-io/crawlberg/packages/go` | cgo over C FFI            |
+| `packages/go`                | Go module `github.com/xberg-io/crawlberg/packages/go/v2` | cgo over C FFI            |
 | `packages/java`              | Maven Central `io.xberg.crawlberg:crawlberg`         | Java 25 Panama FFM        |
 | `packages/kotlin-android`    | Maven Central `io.xberg.crawlberg:crawlberg-android` | Android AAR with JNI .sos |
 | `packages/csharp`            | NuGet `Crawlberg`                                          | .NET 10 P/Invoke          |

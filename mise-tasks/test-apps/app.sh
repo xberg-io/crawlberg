@@ -89,7 +89,7 @@ go)
   export GOWORK=off
   go mod download
   if [ "$suite" = smoke ]; then
-    go run github.com/xberg-io/crawlberg/packages/go/cmd/setup
+    go run github.com/xberg-io/crawlberg/packages/go/v2/cmd/setup
     go test -v -run "Test_Scrape"
   else
     go test -v ./...

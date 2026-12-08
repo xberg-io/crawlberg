@@ -12,7 +12,7 @@ package crawlberg
 //   go test -tags crawlberg_dev ./...
 //
 // For production/external usage, run:
-//   go generate github.com/xberg-io/crawlberg/packages/go
+//   go generate github.com/xberg-io/crawlberg/packages/go/v2
 //
 // This will download the FFI library and generate cgo_flags.go with
 // the correct CGO directives for your platform.

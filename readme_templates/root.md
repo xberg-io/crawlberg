@@ -81,7 +81,7 @@ See [Rust README](https://github.com/xberg-io/crawlberg/tree/main/crates/crawlbe
 <summary><strong>Go</strong></summary>
 
 ```sh
-go get github.com/xberg-io/crawlberg/packages/go
+go get github.com/xberg-io/crawlberg/packages/go/v2
 ```
 
 See [Go README](https://github.com/xberg-io/crawlberg/tree/main/packages/go) for full documentation.

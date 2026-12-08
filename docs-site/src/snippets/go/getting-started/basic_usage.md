@@ -6,7 +6,7 @@ import (
     "fmt"
     "log"
 
-    crawlberg "github.com/xberg-io/crawlberg/packages/go"
+    crawlberg "github.com/xberg-io/crawlberg/packages/go/v2"
 )
 
 func main() {

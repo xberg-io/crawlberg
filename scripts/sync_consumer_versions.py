@@ -42,8 +42,8 @@ PINS = (
     Pin("test_apps/kotlin_android/build.gradle.kts", rf"io\.xberg\.crawlberg\.android:crawlberg-android:{CAPTURE}", 2),
     Pin("test_apps/node/package.json", rf'"@xberg-io/crawlberg": "\^{CAPTURE}"'),
     Pin("test_apps/wasm/package.json", rf'"@xberg-io/crawlberg-wasm": "\^{CAPTURE}"'),
-    Pin("test_apps/go/go.mod", rf"github\.com/xberg-io/crawlberg/packages/go v{CAPTURE}"),
-    Pin("e2e/go/go.mod", rf"github\.com/xberg-io/crawlberg/packages/go v{CAPTURE}"),
+    Pin("test_apps/go/go.mod", rf"github\.com/xberg-io/crawlberg/packages/go(?:/v2)? v{CAPTURE}"),
+    Pin("e2e/go/go.mod", rf"github\.com/xberg-io/crawlberg/packages/go(?:/v2)? v{CAPTURE}"),
     Pin(
         "test_apps/java/pom.xml",
         rf"<groupId>io\.xberg\.crawlberg</groupId>\s*<artifactId>crawlberg</artifactId>\s*<version>{CAPTURE}</version>",
