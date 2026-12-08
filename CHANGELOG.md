@@ -4,6 +4,8 @@ All notable changes to crawlberg are documented here.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-08
+
 ### Removed
 
 - **Breaking:** remove the three items deprecated since 1.9, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md): `CrawlResult.normalized_urls` (always empty; use `CrawlPageResult.normalized_url` or `CrawlResult::unique_normalized_urls`), `BrowserProfile::chrome_args` (read the public `user_data_dir` field), and `NativeBrowserConfig.proxy_url` (set `proxy: Option<UpstreamProxy>` instead).
@@ -20,6 +22,7 @@ All notable changes to crawlberg are documented here.
 - **Breaking:** `CrawlEngine::crawl_stream` now returns the opaque `CrawlEventStream` instead of `tokio_stream::wrappers::ReceiverStream`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md), so a `tokio-stream` upgrade is not a breaking change. The type implements `Stream<Item = CrawlEvent> + Send`.
 - **Breaking:** remove the unimplemented `Decision::RotateProxy`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). A `Decision` match needs one fewer arm.
 - **Breaking:** remove the duplicate `http::BrowserExtras` and use `types::BrowserExtras` everywhere, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). `HttpResponse.browser_extras`, `Landing.extras` and the browser-to-crawl conversion now carry the serializable public type.
+- **Breaking:** publish the Go module as `github.com/xberg-io/crawlberg/packages/go/v2`, the major-version path Go requires for a v2 release. Go consumers must change their import paths and module requirements to `/v2`.
 
 ## [1.13.7] - 2026-12-02
 
