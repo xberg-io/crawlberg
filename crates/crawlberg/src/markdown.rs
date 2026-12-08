@@ -393,13 +393,16 @@ mod tests {
         let result = result.expect("conversion of a 5000-deep page must not crash");
         assert!(
             result.warnings.iter().any(|w| w.contains("DepthLimitExceeded")),
-            "content dropped past the cap must be reported: {:?}",
+            "content flattened past the cap must be reported: {:?}",
             result.warnings
         );
     }
 
+    /// Past an explicit `max_depth` the converter keeps the descendants' text and reports it,
+    /// rather than dropping the subtree: a cap that silently loses a page's content is not a cap
+    /// a crawler can choose (html-to-markdown #1011).
     #[tokio::test]
-    async fn should_drop_text_below_an_explicit_max_depth_and_report_it() {
+    async fn should_flatten_text_below_an_explicit_max_depth_and_keep_the_warning() {
         let config = ContentConfig {
             max_depth: Some(10),
             ..ContentConfig::default()
@@ -408,13 +411,16 @@ mod tests {
             .await
             .expect("conversion succeeds");
         assert!(
-            !result.content.contains("The paragraph survives."),
-            "an explicit max_depth of 10 must still cut a 20-deep page: {:?}",
+            result.content.contains("The paragraph survives."),
+            "an explicit max_depth of 10 must flatten, not drop, a 20-deep page: {:?}",
             result.content
         );
         assert!(
-            result.warnings.iter().any(|w| w.contains("DepthLimitExceeded")),
-            "the dropped content must be reported: {:?}",
+            result
+                .warnings
+                .iter()
+                .any(|w| w.contains("DepthLimitExceeded") && w.contains("flattened")),
+            "the flattened content must be reported as flattened: {:?}",
             result.warnings
         );
 
@@ -1147,7 +1153,7 @@ mod tests {
     }
 
     /// Link markup inside a `<textarea>` is text, so its address stays as written (#102). ~keep
-    /// html-to-markdown-rs 3.24 treats textarea content as raw text and escapes the angle
+    /// html-to-markdown-rs treats textarea content as raw text and escapes the angle
     /// brackets, which keeps the markup literal in Markdown instead of emitting an HTML link. ~keep
     #[tokio::test]
     async fn link_markup_inside_a_textarea_stays_as_written() {
@@ -1324,7 +1330,7 @@ mod tests {
             ),
             (
                 "<textarea><a href=\"https://example.com/x\" title=\"Icon\"><svg><path/></svg></a></textarea>",
-                // ~keep html-to-markdown-rs 3.24 escapes textarea text; the markup stays literal.
+                // ~keep html-to-markdown-rs escapes textarea text; the markup stays literal.
                 "\\<a href=\"https://example.com/x\" title=\"Icon\">\\<svg>\\<path/>\\</svg>\\</a>\n",
             ),
             (
