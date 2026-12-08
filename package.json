@@ -1,6 +1,6 @@
 {
   "name": "crawlberg-root",
-  "version": "1.13.7",
+  "version": "2.0.0",
   "private": true,
   "devDependencies": {
     "@napi-rs/cli": "^3.11.1",

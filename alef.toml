@@ -401,13 +401,18 @@ replace = '"@xberg-io/crawlberg-wasm": "^{version}"'
 # ~keep github.com/xberg-io/crawlberg/packages/go-e2e` line and off e2e/go/go.mod's
 # ~keep `replace ... => ../../packages/go` directive, neither of which carries a version.
 path = "test_apps/go/go.mod"
-search = 'github\.com/xberg-io/crawlberg/packages/go v[0-9][^\s]*'
-replace = 'github.com/xberg-io/crawlberg/packages/go v{version}'
+search = 'github\.com/xberg-io/crawlberg/packages/go(?:/v2)? v[0-9][^\s]*'
+replace = 'github.com/xberg-io/crawlberg/packages/go/v2 v{version}'
 
 [[workspace.sync.text_replacements]]
 path = "e2e/go/go.mod"
-search = 'github\.com/xberg-io/crawlberg/packages/go v[0-9][^\s]*'
-replace = 'github.com/xberg-io/crawlberg/packages/go v{version}'
+search = 'github\.com/xberg-io/crawlberg/packages/go(?:/v2)? v[0-9][^\s]*'
+replace = 'github.com/xberg-io/crawlberg/packages/go/v2 v{version}'
+
+[[workspace.sync.text_replacements]]
+path = "packages/go/go.mod"
+search = '(?m)^module github\.com/xberg-io/crawlberg/packages/go(?:/v2)?$'
+replace = "module github.com/xberg-io/crawlberg/packages/go/v2"
 
 [workspace.poly]
 exclude = [
@@ -1069,7 +1074,7 @@ lib_name = "crawlberg_ffi"
 visitor_callbacks = false
 
 [crates.go]
-module = "github.com/xberg-io/crawlberg/packages/go"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
 package_name = "crawlberg"
 
 [crates.java]
@@ -1623,7 +1628,7 @@ module = "@xberg-io/crawlberg"
 function = "scrape"
 
 [crates.e2e.call.overrides.go]
-module = "github.com/xberg-io/crawlberg/packages/go"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
 function = "Scrape"
 
 [crates.e2e.call.overrides.java]
@@ -1728,7 +1733,7 @@ proxy = "WasmProxyConfig"
 
 [crates.e2e.calls.batch_scrape.overrides.go]
 function = "BatchScrape"
-module = "github.com/xberg-io/crawlberg/packages/go"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
 
 [crates.e2e.calls.batch_scrape.overrides.php]
 function = "batchScrape"
@@ -1792,7 +1797,7 @@ module = "@xberg-io/crawlberg"
 
 [crates.e2e.calls.crawl.overrides.go]
 function = "Crawl"
-module = "github.com/xberg-io/crawlberg/packages/go"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
 
 [crates.e2e.calls.crawl.overrides.java]
 class = "io.xberg.crawlberg.Crawlberg"
@@ -1873,7 +1878,7 @@ module = "@xberg-io/crawlberg"
 
 [crates.e2e.calls.map_urls.overrides.go]
 function = "MapUrls"
-module = "github.com/xberg-io/crawlberg/packages/go"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
 
 [crates.e2e.calls.map_urls.overrides.java]
 class = "io.xberg.crawlberg.Crawlberg"
@@ -1964,7 +1969,7 @@ module = "@xberg-io/crawlberg"
 
 [crates.e2e.calls.interact.overrides.go]
 function = "Interact"
-module = "github.com/xberg-io/crawlberg/packages/go"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
 
 [crates.e2e.calls.interact.overrides.java]
 class = "io.xberg.crawlberg.Crawlberg"
@@ -2048,7 +2053,7 @@ module = "@xberg-io/crawlberg"
 
 [crates.e2e.calls.batch_crawl.overrides.go]
 function = "BatchCrawl"
-module = "github.com/xberg-io/crawlberg/packages/go"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
 
 [crates.e2e.calls.batch_crawl.overrides.java]
 class = "io.xberg.crawlberg.Crawlberg"
@@ -2121,7 +2126,7 @@ module = "@xberg-io/crawlberg"
 
 [crates.e2e.calls.crawl_stream.overrides.go]
 function = "CrawlStream"
-module = "github.com/xberg-io/crawlberg/packages/go"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
 
 [crates.e2e.calls.crawl_stream.overrides.java]
 class = "io.xberg.crawlberg.Crawlberg"
@@ -2196,7 +2201,7 @@ module = "@xberg-io/crawlberg"
 
 [crates.e2e.calls.batch_crawl_stream.overrides.go]
 function = "BatchCrawlStream"
-module = "github.com/xberg-io/crawlberg/packages/go"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
 
 [crates.e2e.calls.batch_crawl_stream.overrides.java]
 class = "io.xberg.crawlberg.Crawlberg"
@@ -2377,7 +2382,7 @@ name = "@xberg-io/crawlberg"
 path = "../../crates/crawlberg-node"
 
 [crates.e2e.packages.go]
-module = "github.com/xberg-io/crawlberg/packages/go"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
 path = "../../packages/go"
 
 [crates.e2e.packages.dart]
@@ -2397,63 +2402,63 @@ categories = ["scrape", "markdown", "metadata"]
 
 [crates.e2e.registry.packages.python]
 name = "crawlberg"
-version = ">=1.13.7"
+version = ">=2.0.0"
 
 [crates.e2e.registry.packages.node]
 name = "@xberg-io/crawlberg"
-version = "^1.13.7"
+version = "^2.0.0"
 
 [crates.e2e.registry.packages.dart]
 name = "crawlberg"
-version = "^1.13.7"
+version = "^2.0.0"
 
 [crates.e2e.registry.packages.rust]
 name = "crawlberg"
-version = "1.13.7"
+version = "2.0.0"
 
 [crates.e2e.registry.packages.go]
-module = "github.com/xberg-io/crawlberg/packages/go"
-version = "v1.13.7"
+module = "github.com/xberg-io/crawlberg/packages/go/v2"
+version = "v2.0.0"
 
 [crates.e2e.registry.packages.java]
 name = "io.xberg.crawlberg:crawlberg"
-version = "1.13.7"
+version = "2.0.0"
 
 [crates.e2e.registry.packages.csharp]
 name = "XbergIo.Crawlberg"
-version = "1.13.7"
+version = "2.0.0"
 
 [crates.e2e.registry.packages.php]
 name = "xberg-io/crawlberg"
-version = ">=1.13.7"
+version = ">=2.0.0"
 
 [crates.e2e.registry.packages.ruby]
 name = "crawlberg"
-version = ">= 1.13.7"
+version = ">= 2.0.0"
 
 [crates.e2e.registry.packages.elixir]
 name = "crawlberg"
-version = "~> 1.13.7"
+version = "~> 2.0.0"
 
 [crates.e2e.registry.packages.wasm]
 name = "@xberg-io/crawlberg-wasm"
-version = "^1.13.7"
+version = "^2.0.0"
 
 [crates.e2e.registry.packages.brew]
 name = "crawlberg"
-version = "1.13.7"
+version = "2.0.0"
 
 [crates.e2e.registry.packages.c]
 name = "crawlberg-ffi"
-version = "1.13.7"
+version = "2.0.0"
 
 [crates.e2e.registry.packages.zig]
 name = "crawlberg"
-version = "1.13.7"
+version = "2.0.0"
 
 [crates.e2e.registry.packages.kotlin_android]
 name = "io.xberg.crawlberg.android:crawlberg-android"
-version = "1.13.7"
+version = "2.0.0"
 
 [crates.scaffold]
 description = "High-performance web crawling engine"
@@ -2540,8 +2545,8 @@ name = "Go"
 template = "language_package.md"
 output_path = "packages/go/README.md"
 package_manager = ["go"]
-package_name = "github.com/xberg-io/crawlberg/packages/go"
-install_command = "go get github.com/xberg-io/crawlberg/packages/go"
+package_name = "github.com/xberg-io/crawlberg/packages/go/v2"
+install_command = "go get github.com/xberg-io/crawlberg/packages/go/v2"
 description = """
 Go bindings for **crawlberg** — a high-performance Rust web crawling engine. Uses cgo with
 the C FFI layer for native performance with idiomatic Go error handling.

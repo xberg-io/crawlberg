@@ -95,7 +95,7 @@ packages:
       path: "../../packages/dart"
       relative: true
     source: path
-    version: "1.13.7"
+    version: "2.0.0"
   crypto:
     dependency: transitive
     description:

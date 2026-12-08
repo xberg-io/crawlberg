@@ -10,7 +10,7 @@
     }
   ],
   "name": "@xberg-io/crawlberg-darwin-arm64",
-  "version": "1.13.7",
+  "version": "2.0.0",
   "license": "MIT",
   "repository": {
     "type": "git",

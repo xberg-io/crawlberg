@@ -1,6 +1,6 @@
 [plugin]
 name = "crawlberg"
-version = "1.13.7"
+version = "2.0.0"
 runtimes = [
   "claude",
   "cursor",
