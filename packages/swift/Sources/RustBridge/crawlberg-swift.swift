@@ -979,7 +979,7 @@ public class BatchCrawlResultsRef {
     }
 }
 extension BatchCrawlResultsRef {
-    public func __alef_owned_vec_results() -> RustVec<RustString> {
+    public func __alef_owned_vec_results() -> RustVec<BatchCrawlResult> {
         RustVec(ptr: __swift_bridge__$BatchCrawlResults$results(ptr))
     }
 
@@ -1254,7 +1254,7 @@ public class BatchScrapeResultsRef {
     }
 }
 extension BatchScrapeResultsRef {
-    public func __alef_owned_vec_results() -> RustVec<RustString> {
+    public func __alef_owned_vec_results() -> RustVec<BatchScrapeResult> {
         RustVec(ptr: __swift_bridge__$BatchScrapeResults$results(ptr))
     }
 
@@ -1525,11 +1525,11 @@ extension BrowserExtrasRef {
         { let val = __swift_bridge__$BrowserExtras$eval_result(ptr); if val != nil { return RustString(ptr: val!) } else { return nil } }()
     }
 
-    public func __alef_owned_vec_network_events() -> RustVec<RustString> {
+    public func __alef_owned_vec_network_events() -> RustVec<ResponseMeta> {
         RustVec(ptr: __swift_bridge__$BrowserExtras$network_events(ptr))
     }
 
-    public func __alef_owned_vec_cookies() -> RustVec<RustString> {
+    public func __alef_owned_vec_cookies() -> RustVec<CookieInfo> {
         RustVec(ptr: __swift_bridge__$BrowserExtras$cookies(ptr))
     }
 }
@@ -1711,7 +1711,7 @@ extension CitationResultRef {
         RustString(ptr: __swift_bridge__$CitationResult$content(ptr))
     }
 
-    public func __alef_owned_vec_references() -> RustVec<RustString> {
+    public func __alef_owned_vec_references() -> RustVec<CitationReference> {
         RustVec(ptr: __swift_bridge__$CitationResult$references(ptr))
     }
 }
@@ -3571,7 +3571,7 @@ public class InteractionResultRef {
     }
 }
 extension InteractionResultRef {
-    public func __alef_owned_vec_action_results() -> RustVec<RustString> {
+    public func __alef_owned_vec_action_results() -> RustVec<ActionResult> {
         RustVec(ptr: __swift_bridge__$InteractionResult$action_results(ptr))
     }
 
@@ -3875,7 +3875,7 @@ public class MapResultRef {
     }
 }
 extension MapResultRef {
-    public func __alef_owned_vec_urls() -> RustVec<RustString> {
+    public func __alef_owned_vec_urls() -> RustVec<SitemapUrl> {
         RustVec(ptr: __swift_bridge__$MapResult$urls(ptr))
     }
 }

@@ -14,6 +14,10 @@ task_sets = [
   "rust",
 ]
 
+[overrides."github:xberg-io/alef"]
+version = "0.135.4"
+reason = "alef.toml pins alef_version 0.135.4, whose Arc tagged-enum and PyO3 unsendable-handle fixes crawlberg needs; alef moves with a regeneration, not with the baseline"
+
 [task_overrides]
 "alef:verify" = "runs scripts/ci/check-alef-generated.sh instead of alef verify --exit-code"
 "version:bump:major" = "runs alef:pin:check before alef sync-versions"
