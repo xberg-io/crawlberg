@@ -348,6 +348,15 @@ Contributions are welcome! See our [Contributing Guide](https://github.com/xberg
 - [alef](https://github.com/xberg-io/alef) — the polyglot binding generator that produces every per-language binding across the 5 polyglot repos.
 - [Sponsor Xberg.io](https://github.com/sponsors/xberg-io) — fund maintenance, benchmarks, and releases across the ecosystem.
 
+## Sponsors
+
+crawlberg is MIT licensed and maintained in the open. Sponsorship funds its maintenance, benchmarks and releases.
+
+- **crawlberg sponsor** ($100/month): your logo and link here and on the [crawlberg docs](https://docs.crawlberg.xberg.io).
+- **Org sponsor** ($500/month): your logo and link in every xberg-io library and docs site, plus a release-notes mention.
+
+[Become a sponsor](https://github.com/sponsors/xberg-io).
+
 ## License
 
 [MIT License](https://github.com/xberg-io/crawlberg/blob/main/LICENSE)
