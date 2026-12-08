@@ -6,6 +6,7 @@ All notable changes to crawlberg are documented here.
 
 ### Removed
 
+- **Breaking:** remove the three items deprecated since 1.9, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md): `CrawlResult.normalized_urls` (always empty; use `CrawlPageResult.normalized_url` or `CrawlResult::unique_normalized_urls`), `BrowserProfile::chrome_args` (read the public `user_data_dir` field), and `NativeBrowserConfig.proxy_url` (set `proxy: Option<UpstreamProxy>` instead).
 - **Breaking:** drop Intel macOS (`x86_64-apple-darwin`). Microsoft ships no x86_64 macOS ONNX Runtime past 1.23.2, so Apple Silicon (`aarch64-apple-darwin`) is the only macOS target. The release no longer builds or publishes Intel macOS Python wheels, Node (`@xberg-io/crawlberg-darwin-x64`), Ruby, CLI, FFI, Java, C#, Elixir or Dart artifacts, and the CLI proxy and `install.sh` now fail with an explicit error on Intel Macs.
 
 ## [1.13.7] - 2026-12-02

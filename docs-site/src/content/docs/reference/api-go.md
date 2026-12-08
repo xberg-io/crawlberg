@@ -648,12 +648,11 @@ The result of a multi-page crawl operation.
 
 Returns the count of unique normalized URLs encountered during crawling.
 
-Computed from `pages` (not the deprecated `normalized_urls` field) so it
-is correct across every binding that reconstructs `CrawlResult` from
-`pages` alone. In streaming mode `pages` is empty, so this returns 0 on
-the opaque-handle (C/Go/C#/Zig/Dart) path where it previously counted
-streamed pages — a known, accepted cost of making the other ten binding
-families correct.
+Computed from `pages`, so it is correct across every binding that
+reconstructs `CrawlResult` from `pages` alone. In streaming mode `pages`
+is empty, so this returns 0 on the opaque-handle (C/Go/C#/Zig/Dart) path
+where it previously counted streamed pages — a known, accepted cost of
+making the other ten binding families correct.
 
 **Signature:**
 
