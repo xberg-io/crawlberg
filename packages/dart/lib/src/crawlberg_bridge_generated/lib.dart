@@ -1776,7 +1776,9 @@ sealed class CrawlEvent with _$CrawlEvent {
   /// its own: it is requested, then dropped as a duplicate of the destination, which is reported
   /// once under its own URL. The request count can therefore exceed the event count.
   const factory CrawlEvent.page({
-    /// The crawled page result.
+    /// The crawled page result. Shared with any other consumer of the page
+    /// (another event sink, for example), so consuming an event costs a
+    /// reference-count bump rather than a copy of the page.
     required CrawlPageResult result,
   }) = CrawlEvent_Page;
 

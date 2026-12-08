@@ -396,6 +396,10 @@ CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_start_cancellable(CBERGAl
  * The returned pointer is heap-allocated and the caller MUST free it by calling
  * `cberg_crawl_engine_handle_CrawlEvent_free` (or the appropriate type-free function).
  *
+ * Only one call may be in flight per handle: the stream lives outside the mutex while it is
+ * polled, so a concurrent `_next` sees the empty slot and reports the end of the stream. A
+ * cancelled or freed stream is dropped rather than restored, so later calls also report the end.
+ *
  * # Safety
  * `handle` must be a non-null valid pointer previously returned by `cberg_crawl_engine_handle_crawl_stream_start` and not yet
  * freed. Calling `_next` after `_free` is undefined behaviour. The handle must not be shared
@@ -453,6 +457,10 @@ CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_start_cancellable(C
  *
  * The returned pointer is heap-allocated and the caller MUST free it by calling
  * `cberg_crawl_engine_handle_CrawlEvent_free` (or the appropriate type-free function).
+ *
+ * Only one call may be in flight per handle: the stream lives outside the mutex while it is
+ * polled, so a concurrent `_next` sees the empty slot and reports the end of the stream. A
+ * cancelled or freed stream is dropped rather than restored, so later calls also report the end.
  *
  * # Safety
  * `handle` must be a non-null valid pointer previously returned by `cberg_crawl_engine_handle_batch_crawl_stream_start` and not yet
@@ -687,6 +695,17 @@ void cberg_batch_crawl_results_free(CBERGAlefHandle handle);
 char *cberg_batch_crawl_results_results(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `results` list as an owned `BatchCrawlResult` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_batch_crawl_result_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_batch_crawl_results_results_get(CBERGAlefHandle handle,
+                                                      uintptr_t index);
+
+/**
  * Get the `total_count` field from a `BatchCrawlResults`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
@@ -820,6 +839,17 @@ void cberg_batch_scrape_results_free(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_batch_scrape_results_results(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `results` list as an owned `BatchScrapeResult` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_batch_scrape_result_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_batch_scrape_results_results_get(CBERGAlefHandle handle,
+                                                       uintptr_t index);
 
 /**
  * Get the `total_count` field from a `BatchScrapeResults`.
@@ -1088,6 +1118,17 @@ char *cberg_browser_extras_eval_result(CBERGAlefHandle handle);
 char *cberg_browser_extras_network_events(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `network_events` list as an owned `ResponseMeta` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_response_meta_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_browser_extras_network_events_get(CBERGAlefHandle handle,
+                                                        uintptr_t index);
+
+/**
  * Get the `cookies` field from a `BrowserExtras`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -1095,6 +1136,17 @@ char *cberg_browser_extras_network_events(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_browser_extras_cookies(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `cookies` list as an owned `CookieInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_cookie_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_browser_extras_cookies_get(CBERGAlefHandle handle,
+                                                 uintptr_t index);
 
 /**
  * Create a `CitationReference` from a JSON string. Returns null on failure.
@@ -1184,6 +1236,17 @@ char *cberg_citation_result_content(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_citation_result_references(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `references` list as an owned `CitationReference` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_citation_reference_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_citation_result_references_get(CBERGAlefHandle handle,
+                                                     uintptr_t index);
 
 /**
  * Create a `ContentConfig` from a JSON string. Returns null on failure.
@@ -2247,6 +2310,17 @@ CBERGAlefHandle cberg_crawl_page_result_metadata(CBERGAlefHandle handle);
 char *cberg_crawl_page_result_links(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `links` list as an owned `LinkInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_link_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_page_result_links_get(CBERGAlefHandle handle,
+                                                  uintptr_t index);
+
+/**
  * Get the `images` field from a `CrawlPageResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -2254,6 +2328,17 @@ char *cberg_crawl_page_result_links(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_crawl_page_result_images(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `images` list as an owned `ImageInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_image_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_page_result_images_get(CBERGAlefHandle handle,
+                                                   uintptr_t index);
 
 /**
  * Get the `feeds` field from a `CrawlPageResult`.
@@ -2265,6 +2350,17 @@ char *cberg_crawl_page_result_images(CBERGAlefHandle handle);
 char *cberg_crawl_page_result_feeds(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `feeds` list as an owned `FeedInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_feed_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_page_result_feeds_get(CBERGAlefHandle handle,
+                                                  uintptr_t index);
+
+/**
  * Get the `json_ld` field from a `CrawlPageResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -2272,6 +2368,17 @@ char *cberg_crawl_page_result_feeds(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_crawl_page_result_json_ld(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `json_ld` list as an owned `JsonLdEntry` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_json_ld_entry_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_page_result_json_ld_get(CBERGAlefHandle handle,
+                                                    uintptr_t index);
 
 /**
  * Get the `depth` field from a `CrawlPageResult`.
@@ -2434,6 +2541,17 @@ void cberg_crawl_result_free(CBERGAlefHandle handle);
 char *cberg_crawl_result_pages(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `pages` list as an owned `CrawlPageResult` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_crawl_page_result_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_result_pages_get(CBERGAlefHandle handle,
+                                             uintptr_t index);
+
+/**
  * Get the `final_url` field from a `CrawlResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -2475,6 +2593,17 @@ char *cberg_crawl_result_error(CBERGAlefHandle handle);
 char *cberg_crawl_result_cookies(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `cookies` list as an owned `CookieInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_cookie_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_result_cookies_get(CBERGAlefHandle handle,
+                                               uintptr_t index);
+
+/**
  * Get the `stayed_on_domain` field from a `CrawlResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
@@ -2500,12 +2629,11 @@ CBERGAlefHandle cberg_crawl_result_waf_block(CBERGAlefHandle handle);
 /**
  * Returns the count of unique normalized URLs encountered during crawling.
  *
- * Computed from `pages` (not the deprecated `normalized_urls` field) so it
- * is correct across every binding that reconstructs `CrawlResult` from
- * `pages` alone. In streaming mode `pages` is empty, so this returns 0 on
- * the opaque-handle (C/Go/C#/Zig/Dart) path where it previously counted
- * streamed pages â a known, accepted cost of making the other ten binding
- * families correct.
+ * Computed from `pages` so it is correct across every binding that
+ * reconstructs `CrawlResult` from `pages` alone. In streaming mode `pages`
+ * is empty, so this returns 0 on the opaque-handle (C/Go/C#/Zig/Dart) path
+ * where it previously counted streamed pages â a known, accepted cost of
+ * making the other ten binding families correct.
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
@@ -3129,6 +3257,17 @@ void cberg_interaction_result_free(CBERGAlefHandle handle);
 char *cberg_interaction_result_action_results(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `action_results` list as an owned `ActionResult` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_action_result_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_interaction_result_action_results_get(CBERGAlefHandle handle,
+                                                            uintptr_t index);
+
+/**
  * Get the `final_html` field from a `InteractionResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -3320,6 +3459,17 @@ void cberg_map_result_free(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_map_result_urls(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `urls` list as an owned `SitemapUrl` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_sitemap_url_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_map_result_urls_get(CBERGAlefHandle handle,
+                                          uintptr_t index);
 
 /**
  * Create a `MarkdownResult` from a JSON string. Returns null on failure.
@@ -4036,6 +4186,17 @@ CBERGAlefHandle cberg_scrape_result_metadata(CBERGAlefHandle handle);
 char *cberg_scrape_result_links(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `links` list as an owned `LinkInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_link_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_scrape_result_links_get(CBERGAlefHandle handle,
+                                              uintptr_t index);
+
+/**
  * Get the `images` field from a `ScrapeResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -4043,6 +4204,17 @@ char *cberg_scrape_result_links(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_scrape_result_images(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `images` list as an owned `ImageInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_image_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_scrape_result_images_get(CBERGAlefHandle handle,
+                                               uintptr_t index);
 
 /**
  * Get the `feeds` field from a `ScrapeResult`.
@@ -4054,6 +4226,17 @@ char *cberg_scrape_result_images(CBERGAlefHandle handle);
 char *cberg_scrape_result_feeds(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `feeds` list as an owned `FeedInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_feed_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_scrape_result_feeds_get(CBERGAlefHandle handle,
+                                              uintptr_t index);
+
+/**
  * Get the `json_ld` field from a `ScrapeResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -4061,6 +4244,17 @@ char *cberg_scrape_result_feeds(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_scrape_result_json_ld(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `json_ld` list as an owned `JsonLdEntry` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_json_ld_entry_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_scrape_result_json_ld_get(CBERGAlefHandle handle,
+                                                uintptr_t index);
 
 /**
  * Get the `is_allowed` field from a `ScrapeResult`.
@@ -4159,6 +4353,17 @@ CBERGAlefHandle cberg_scrape_result_response_meta(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_scrape_result_assets(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `assets` list as an owned `DownloadedAsset` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_downloaded_asset_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_scrape_result_assets_get(CBERGAlefHandle handle,
+                                               uintptr_t index);
 
 /**
  * Get the `js_render_hint` field from a `ScrapeResult`.

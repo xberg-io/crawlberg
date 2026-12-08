@@ -3512,7 +3512,9 @@ class CrawlEvent_Page extends CrawlEvent {
   const CrawlEvent_Page({required this.result}): super._();
 
 
-/// The crawled page result.
+/// The crawled page result. Shared with any other consumer of the page
+/// (another event sink, for example), so consuming an event costs a
+/// reference-count bump rather than a copy of the page.
  final  CrawlPageResult result;
 
 /// Create a copy of CrawlEvent

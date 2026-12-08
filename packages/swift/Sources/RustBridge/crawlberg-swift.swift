@@ -979,7 +979,7 @@ public class BatchCrawlResultsRef {
     }
 }
 extension BatchCrawlResultsRef {
-    public func __alef_owned_vec_results() -> RustVec<BatchCrawlResult> {
+    public func __alef_owned_vec_results() -> RustVec<RustString> {
         RustVec(ptr: __swift_bridge__$BatchCrawlResults$results(ptr))
     }
 

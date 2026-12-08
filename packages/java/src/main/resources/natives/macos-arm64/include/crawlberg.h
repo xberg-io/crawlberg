@@ -31,11 +31,10 @@ typedef struct CBERGAuthConfig CBERGAuthConfig;
  */
 typedef struct CBERGBatchCrawlResult CBERGBatchCrawlResult;
 /**
- * Aggregate result of a batch crawl, exposing per-URL results plus precomputed
- * counts.
+ * Aggregate result of a batch crawl, exposing per-URL results plus precomputed counts.
  *
- * The counts are derived once at construction so every binding language can
- * read them as plain integer fields without re-iterating the `results` vector.
+ * The counts are derived once at construction so every binding language can read them
+ * as plain integer fields without re-iterating the `results` vector.
  */
 typedef struct CBERGBatchCrawlResults CBERGBatchCrawlResults;
 /**
@@ -51,11 +50,10 @@ typedef struct CBERGBatchCrawlStreamRequest CBERGBatchCrawlStreamRequest;
  */
 typedef struct CBERGBatchScrapeResult CBERGBatchScrapeResult;
 /**
- * Aggregate result of a batch scrape, exposing per-URL results plus precomputed
- * counts.
+ * Aggregate result of a batch scrape, exposing per-URL results plus precomputed counts.
  *
- * The counts are derived once at construction so every binding language can
- * read them as plain integer fields without re-iterating the `results` vector.
+ * The counts are derived once at construction so every binding language can read them
+ * as plain integer fields without re-iterating the `results` vector.
  */
 typedef struct CBERGBatchScrapeResults CBERGBatchScrapeResults;
 /**
@@ -69,8 +67,7 @@ typedef struct CBERGBrowserConfig CBERGBrowserConfig;
 /**
  * Browser-specific extras populated when the native browser backend was used.
  *
- * Available on `ScrapeResult.browser` when `BrowserBackend::Native` handled the
- * request.
+ * Available on `ScrapeResult.browser` when `BrowserBackend::Native` handled the request.
  */
 typedef struct CBERGBrowserExtras CBERGBrowserExtras;
 /**
@@ -82,8 +79,8 @@ typedef struct CBERGBrowserMode CBERGBrowserMode;
  */
 typedef struct CBERGBrowserWait CBERGBrowserWait;
 /**
- * A single numbered reference in a citation list â produced by the
- * citation extractor when content uses inline ``N``-style markers.
+ * A single numbered reference in a citation list â produced by the citation
+ * extractor when content uses inline ``N``-style markers.
  */
 typedef struct CBERGCitationReference CBERGCitationReference;
 /**
@@ -105,9 +102,8 @@ typedef struct CBERGContentFilterKind CBERGContentFilterKind;
 /**
  * Information about a cookie that a crawled page set.
  *
- * A crawl result gives `domain` and `path` as the browser stores the cookie, so
- * a cookie has the same fields whether an HTTP fetch or the browser received
- * it.
+ * A crawl result gives `domain` and `path` as the browser stores the cookie, so a cookie has
+ * the same fields whether an HTTP fetch or the browser received it.
  */
 typedef struct CBERGCookieInfo CBERGCookieInfo;
 /**
@@ -124,9 +120,8 @@ typedef uint64_t CBERGCrawlEngineHandle;
 /**
  * An event emitted during a streaming crawl operation.
  *
- * Not available on `wasm32` targets â streaming requires native
- * concurrency primitives (tokio channels, `JoinSet`) that are not supported on
- * wasm32.
+ * Not available on `wasm32` targets â streaming requires native concurrency
+ * primitives (tokio channels, `JoinSet`) that are not supported on wasm32.
  *
  * Delivered to bindings through each target's native streaming idiom.
  */
@@ -142,10 +137,9 @@ typedef struct CBERGCrawlResult CBERGCrawlResult;
 /**
  * Traversal order for a crawl.
  *
- * Selects both the queue discipline and the selection strategy, because global
- * order is a property of the frontier: the engine hands its bounded selection
- * window to the strategy, so a strategy alone can only reorder URLs that have
- * already been dequeued.
+ * Selects both the queue discipline and the selection strategy, because global order is a
+ * property of the frontier: the engine hands its bounded selection window to the strategy, so
+ * a strategy alone can only reorder URLs that have already been dequeued.
  */
 typedef struct CBERGCrawlStrategyKind CBERGCrawlStrategyKind;
 /**
@@ -157,14 +151,12 @@ typedef struct CBERGCrawlStrategyKind CBERGCrawlStrategyKind;
  */
 typedef struct CBERGCrawlStreamRequest CBERGCrawlStreamRequest;
 /**
- * Opt-in encoding applied to a downloaded document's bytes for callers who need
- * the content available in a serializable field rather than reading it from
- * disk.
+ * Opt-in encoding applied to a downloaded document's bytes for callers who need the
+ * content available in a serializable field rather than reading it from disk.
  *
- * `None` (the `CrawlConfig.document_content_encoding` default) produces neither
- * â unlike screenshots, base64-encoding a document by default would
- * duplicate an already up-to-`document_max_size` buffer (50 MB default) in
- * memory per document.
+ * `None` (the `CrawlConfig.document_content_encoding` default) produces neither â unlike
+ * screenshots, base64-encoding a document by default would duplicate an already
+ * up-to-`document_max_size` buffer (50 MB default) in memory per document.
  */
 typedef struct CBERGDocumentContentEncoding CBERGDocumentContentEncoding;
 /**
@@ -202,8 +194,8 @@ typedef struct CBERGHeadingInfo CBERGHeadingInfo;
 /**
  * Hostname/IP allowlist matcher for SSRF policy.
  *
- * Serializes as an internally-tagged object so each variant is distinguishable
- * on the wire and round-trips losslessly:
+ * Serializes as an internally-tagged object so each variant is distinguishable on the
+ * wire and round-trips losslessly:
  *
  * ```json
  * {"type": "exact",  "value": "api.example.com"}
@@ -211,9 +203,8 @@ typedef struct CBERGHeadingInfo CBERGHeadingInfo;
  * {"type": "cidr",   "value": "10.0.0.0/8"}
  * ```
  *
- * A bare JSON string is still accepted on deserialization and resolves to
- * `Exact`, preserving configs written against the previous untagged
- * representation.
+ * A bare JSON string is still accepted on deserialization and resolves to `Exact`,
+ * preserving configs written against the previous untagged representation.
  *
  * `Exact`: HostMatcher::Exact
  */
@@ -294,19 +285,20 @@ typedef struct CBERGSsrfPolicy CBERGSsrfPolicy;
  */
 typedef struct CBERGWafBlockDetails CBERGWafBlockDetails;
 
+
 enum CBERGAlefFfiErrorCode
 #if __STDC_VERSION__ >= 202311L
-    : int32_t
+  : int32_t
 #endif // __STDC_VERSION__ >= 202311L
-{
-    CbergAlefNone = 0,
-    CbergAlefConversion = 1,
-    CbergAlefUnknown = 2,
-    CbergAlefPanic = 3,
-    CbergAlefInvalidHandle = 4,
-    CbergAlefCancelled = 5,
-    CrawlbergCrawlErrorTooManyRedirects = 100,
-    CrawlbergSsrfErrorTooManyRedirects = 101,
+ {
+  CbergAlefNone = 0,
+  CbergAlefConversion = 1,
+  CbergAlefUnknown = 2,
+  CbergAlefPanic = 3,
+  CbergAlefInvalidHandle = 4,
+  CbergAlefCancelled = 5,
+  CrawlbergCrawlErrorTooManyRedirects = 100,
+  CrawlbergSsrfErrorTooManyRedirects = 101,
 };
 #if __STDC_VERSION__ >= 202311L
 typedef enum CBERGAlefFfiErrorCode CBERGAlefFfiErrorCode;
@@ -318,10 +310,10 @@ typedef uint64_t CBERGAlefHandle;
 
 /**
  * Callback invoked for each streamed chunk.
- * `chunk_json` is a JSON-encoded chunk; `user_data` is forwarded from the
- * caller.
+ * `chunk_json` is a JSON-encoded chunk; `user_data` is forwarded from the caller.
  */
-typedef void (*CBERGCbergStreamCallback)(const char *chunk_json, void *user_data);
+typedef void (*CBERGCbergStreamCallback)(const char *chunk_json,
+                                         void *user_data);
 
 /**
  * Return the last error code (0 means no error).
@@ -332,19 +324,20 @@ typedef void (*CBERGCbergStreamCallback)(const char *chunk_json, void *user_data
 int32_t cberg_last_error_code(void);
 
 /**
- * Return the last error message. The pointer is borrowed and valid until the
- * next FFI call on this thread. # Safety Caller must ensure all pointer
- * arguments are valid or null. The returned pointer is borrowed from
- * thread-local storage and must NOT be freed.
+ * Return the last error message. The pointer is borrowed and valid until the next FFI call on this thread.
+ * # Safety
+ * Caller must ensure all pointer arguments are valid or null.
+ * The returned pointer is borrowed from thread-local storage and must NOT be freed.
  */
 const char *cberg_last_error_context(void);
 
 /**
  * Return the variant name of the last typed error, such as `RateLimited`.
- * The pointer is NULL when the last error did not come from a typed error
- * value, and is borrowed and valid until the next FFI call on this thread. #
- * Safety Caller must ensure all pointer arguments are valid or null. The
- * returned pointer is borrowed from thread-local storage and must NOT be freed.
+ * The pointer is NULL when the last error did not come from a typed error value, and is borrowed
+ * and valid until the next FFI call on this thread.
+ * # Safety
+ * Caller must ensure all pointer arguments are valid or null.
+ * The returned pointer is borrowed from thread-local storage and must NOT be freed.
  */
 const char *cberg_last_error_variant(void);
 
@@ -356,8 +349,9 @@ const char *cberg_last_error_variant(void);
 void cberg_free_string(char *ptr);
 
 /**
- * Return the library version string. The pointer is static and must NOT be
- * freed. # Safety Caller must ensure all pointer arguments are valid or null.
+ * Return the library version string. The pointer is static and must NOT be freed.
+ * # Safety
+ * Caller must ensure all pointer arguments are valid or null.
  * Returned pointers must be freed with the appropriate free function.
  */
 const char *cberg_version(void);
@@ -365,36 +359,32 @@ const char *cberg_version(void);
 /**
  * Start a streaming chat completion and return an opaque iterator handle.
  *
- * Returns null and sets `cberg_last_error_code` on failure (null pointers or
- * stream-open error). On success the caller owns the returned pointer and MUST
- * call `cberg_crawl_engine_handle_crawl_stream_free` when done.
+ * Returns null and sets `cberg_last_error_code` on failure (null pointers or stream-open error).
+ * On success the caller owns the returned pointer and MUST call `cberg_crawl_engine_handle_crawl_stream_free` when done.
  *
  * # Safety
- * `client` must be a non-null valid pointer to a live
- * `crawlberg::CrawlEngineHandle` produced by this library. `req` must be a
- * non-null valid pointer to a live `crawlberg::CrawlStreamRequest` produced by
- * this library. Both pointers must remain valid until this function returns.
+ * `client` must be a non-null valid pointer to a live `crawlberg::CrawlEngineHandle` produced by this library.
+ * `req` must be a non-null valid pointer to a live `crawlberg::CrawlStreamRequest` produced by this library.
+ * Both pointers must remain valid until this function returns.
  */
 CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_start(CBERGAlefHandle client,
                                                              CBERGAlefHandle req);
 
 /**
- * Start a streaming chat completion that a cancel token can abort, and return
- * an opaque iterator handle.
+ * Start a streaming chat completion that a cancel token can abort, and return an opaque iterator handle.
  *
- * Behaves exactly like `cberg_crawl_engine_handle_crawl_stream_start`, and
- * additionally tripping `alef_cancel_token` (created by
- * `cberg_cancel_token_new`, `0` for none) aborts both the stream-open request
- * and any later blocking `cberg_crawl_engine_handle_crawl_stream_next` call on
- * the returned handle: each returns null with last-error code `Cancelled`. The
- * handle keeps its own reference to the token, so the token may be freed before
- * the handle is.
+ * Behaves exactly like `cberg_crawl_engine_handle_crawl_stream_start`, and additionally tripping `alef_cancel_token` (created by
+ * `cberg_cancel_token_new`, `0` for none) aborts both the stream-open request and any later
+ * blocking `cberg_crawl_engine_handle_crawl_stream_next` call on the returned handle: each returns null with last-error code
+ * `Cancelled`. The handle keeps its own reference to the token, so the token may be freed
+ * before the handle is.
  *
  * # Safety
  * Same contract as `cberg_crawl_engine_handle_crawl_stream_start`.
  */
-CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_start_cancellable(
-    CBERGAlefHandle client, CBERGAlefHandle req, CBERGAlefHandle alef_cancel_token);
+CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_start_cancellable(CBERGAlefHandle client,
+                                                                         CBERGAlefHandle req,
+                                                                         CBERGAlefHandle alef_cancel_token);
 
 /**
  * Advance the stream and return a heap-allocated chunk, or null.
@@ -404,65 +394,59 @@ CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_start_cancellable(
  * - Stream error: `cberg_last_error_code()` returns non-zero.
  *
  * The returned pointer is heap-allocated and the caller MUST free it by calling
- * `cberg_crawl_engine_handle_CrawlEvent_free` (or the appropriate type-free
- * function).
+ * `cberg_crawl_engine_handle_CrawlEvent_free` (or the appropriate type-free function).
+ *
+ * Only one call may be in flight per handle: the stream lives outside the mutex while it is
+ * polled, so a concurrent `_next` sees the empty slot and reports the end of the stream. A
+ * cancelled or freed stream is dropped rather than restored, so later calls also report the end.
  *
  * # Safety
- * `handle` must be a non-null valid pointer previously returned by
- * `cberg_crawl_engine_handle_crawl_stream_start` and not yet freed. Calling
- * `_next` after `_free` is undefined behaviour. The handle must not be shared
+ * `handle` must be a non-null valid pointer previously returned by `cberg_crawl_engine_handle_crawl_stream_start` and not yet
+ * freed. Calling `_next` after `_free` is undefined behaviour. The handle must not be shared
  * across threads without external synchronisation.
  */
 CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_next(CBERGAlefHandle handle);
 
 /**
- * Free a stream handle created by
- * `cberg_crawl_engine_handle_crawl_stream_start`.
+ * Free a stream handle created by `cberg_crawl_engine_handle_crawl_stream_start`.
  *
- * Safe to call with a null pointer (no-op). After this call the handle pointer
- * is invalid.
+ * Safe to call with a null pointer (no-op). After this call the handle pointer is invalid.
  *
  * # Safety
- * `handle` must either be null or a valid pointer previously returned by
- * `cberg_crawl_engine_handle_crawl_stream_start` and not yet freed. Double-free
- * is undefined behaviour.
+ * `handle` must either be null or a valid pointer previously returned by `cberg_crawl_engine_handle_crawl_stream_start` and
+ * not yet freed. Double-free is undefined behaviour.
  */
 void cberg_crawl_engine_handle_crawl_stream_free(CBERGAlefHandle handle);
 
 /**
  * Start a streaming chat completion and return an opaque iterator handle.
  *
- * Returns null and sets `cberg_last_error_code` on failure (null pointers or
- * stream-open error). On success the caller owns the returned pointer and MUST
- * call `cberg_crawl_engine_handle_batch_crawl_stream_free` when done.
+ * Returns null and sets `cberg_last_error_code` on failure (null pointers or stream-open error).
+ * On success the caller owns the returned pointer and MUST call `cberg_crawl_engine_handle_batch_crawl_stream_free` when done.
  *
  * # Safety
- * `client` must be a non-null valid pointer to a live
- * `crawlberg::CrawlEngineHandle` produced by this library. `req` must be a
- * non-null valid pointer to a live `crawlberg::BatchCrawlStreamRequest`
- * produced by this library. Both pointers must remain valid until this function
- * returns.
+ * `client` must be a non-null valid pointer to a live `crawlberg::CrawlEngineHandle` produced by this library.
+ * `req` must be a non-null valid pointer to a live `crawlberg::BatchCrawlStreamRequest` produced by this library.
+ * Both pointers must remain valid until this function returns.
  */
 CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_start(CBERGAlefHandle client,
                                                                    CBERGAlefHandle req);
 
 /**
- * Start a streaming chat completion that a cancel token can abort, and return
- * an opaque iterator handle.
+ * Start a streaming chat completion that a cancel token can abort, and return an opaque iterator handle.
  *
- * Behaves exactly like `cberg_crawl_engine_handle_batch_crawl_stream_start`,
- * and additionally tripping `alef_cancel_token` (created by
- * `cberg_cancel_token_new`, `0` for none) aborts both the stream-open request
- * and any later blocking `cberg_crawl_engine_handle_batch_crawl_stream_next`
- * call on the returned handle: each returns null with last-error code
- * `Cancelled`. The handle keeps its own reference to the token, so the token
- * may be freed before the handle is.
+ * Behaves exactly like `cberg_crawl_engine_handle_batch_crawl_stream_start`, and additionally tripping `alef_cancel_token` (created by
+ * `cberg_cancel_token_new`, `0` for none) aborts both the stream-open request and any later
+ * blocking `cberg_crawl_engine_handle_batch_crawl_stream_next` call on the returned handle: each returns null with last-error code
+ * `Cancelled`. The handle keeps its own reference to the token, so the token may be freed
+ * before the handle is.
  *
  * # Safety
  * Same contract as `cberg_crawl_engine_handle_batch_crawl_stream_start`.
  */
-CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_start_cancellable(
-    CBERGAlefHandle client, CBERGAlefHandle req, CBERGAlefHandle alef_cancel_token);
+CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_start_cancellable(CBERGAlefHandle client,
+                                                                               CBERGAlefHandle req,
+                                                                               CBERGAlefHandle alef_cancel_token);
 
 /**
  * Advance the stream and return a heap-allocated chunk, or null.
@@ -472,28 +456,27 @@ CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_start_cancellable(
  * - Stream error: `cberg_last_error_code()` returns non-zero.
  *
  * The returned pointer is heap-allocated and the caller MUST free it by calling
- * `cberg_crawl_engine_handle_CrawlEvent_free` (or the appropriate type-free
- * function).
+ * `cberg_crawl_engine_handle_CrawlEvent_free` (or the appropriate type-free function).
+ *
+ * Only one call may be in flight per handle: the stream lives outside the mutex while it is
+ * polled, so a concurrent `_next` sees the empty slot and reports the end of the stream. A
+ * cancelled or freed stream is dropped rather than restored, so later calls also report the end.
  *
  * # Safety
- * `handle` must be a non-null valid pointer previously returned by
- * `cberg_crawl_engine_handle_batch_crawl_stream_start` and not yet freed.
- * Calling `_next` after `_free` is undefined behaviour. The handle must not be
- * shared across threads without external synchronisation.
+ * `handle` must be a non-null valid pointer previously returned by `cberg_crawl_engine_handle_batch_crawl_stream_start` and not yet
+ * freed. Calling `_next` after `_free` is undefined behaviour. The handle must not be shared
+ * across threads without external synchronisation.
  */
 CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_next(CBERGAlefHandle handle);
 
 /**
- * Free a stream handle created by
- * `cberg_crawl_engine_handle_batch_crawl_stream_start`.
+ * Free a stream handle created by `cberg_crawl_engine_handle_batch_crawl_stream_start`.
  *
- * Safe to call with a null pointer (no-op). After this call the handle pointer
- * is invalid.
+ * Safe to call with a null pointer (no-op). After this call the handle pointer is invalid.
  *
  * # Safety
- * `handle` must either be null or a valid pointer previously returned by
- * `cberg_crawl_engine_handle_batch_crawl_stream_start` and not yet freed.
- * Double-free is undefined behaviour.
+ * `handle` must either be null or a valid pointer previously returned by `cberg_crawl_engine_handle_batch_crawl_stream_start` and
+ * not yet freed. Double-free is undefined behaviour.
  */
 void cberg_crawl_engine_handle_batch_crawl_stream_free(CBERGAlefHandle handle);
 
@@ -712,6 +695,17 @@ void cberg_batch_crawl_results_free(CBERGAlefHandle handle);
 char *cberg_batch_crawl_results_results(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `results` list as an owned `BatchCrawlResult` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_batch_crawl_result_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_batch_crawl_results_results_get(CBERGAlefHandle handle,
+                                                      uintptr_t index);
+
+/**
  * Get the `total_count` field from a `BatchCrawlResults`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
@@ -733,16 +727,18 @@ uintptr_t cberg_batch_crawl_results_completed_count(CBERGAlefHandle handle);
 uintptr_t cberg_batch_crawl_results_failed_count(CBERGAlefHandle handle);
 
 /**
- * Create a `BatchCrawlStreamRequest` from a JSON string. Returns null on
- * failure. # Safety JSON string must be valid UTF-8 and null-terminated.
+ * Create a `BatchCrawlStreamRequest` from a JSON string. Returns null on failure.
+ * # Safety
+ * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_batch_crawl_stream_request_free`.
  */
 CBERGAlefHandle cberg_batch_crawl_stream_request_from_json(const char *json);
 
 /**
- * Serialize a `BatchCrawlStreamRequest` to a JSON string. Returns null on
- * failure. # Safety `handle` must be a valid, non-zero handle returned by a
- * `cberg` function. The returned string must be freed with `cberg_free_string`.
+ * Serialize a `BatchCrawlStreamRequest` to a JSON string. Returns null on failure.
+ * # Safety
+ * `handle` must be a valid, non-zero handle returned by a `cberg` function.
+ * The returned string must be freed with `cberg_free_string`.
  */
 char *cberg_batch_crawl_stream_request_to_json(CBERGAlefHandle handle);
 
@@ -843,6 +839,17 @@ void cberg_batch_scrape_results_free(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_batch_scrape_results_results(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `results` list as an owned `BatchScrapeResult` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_batch_scrape_result_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_batch_scrape_results_results_get(CBERGAlefHandle handle,
+                                                       uintptr_t index);
 
 /**
  * Get the `total_count` field from a `BatchScrapeResults`.
@@ -965,12 +972,12 @@ uint64_t cberg_browser_config_extra_wait(CBERGAlefHandle handle);
  * Report whether the `extra_wait` field on a `BrowserConfig` is `Some`.
  *
  * `cberg_browser_config_extra_wait` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_browser_config_has_extra_wait(CBERGAlefHandle handle);
 
@@ -1064,8 +1071,8 @@ uint64_t cberg_browser_config_dom_quiet_window(CBERGAlefHandle handle);
 uint64_t cberg_browser_config_dom_quiet_cap(CBERGAlefHandle handle);
 
 /**
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
 CBERGAlefHandle cberg_browser_config_default(void);
 
@@ -1111,6 +1118,17 @@ char *cberg_browser_extras_eval_result(CBERGAlefHandle handle);
 char *cberg_browser_extras_network_events(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `network_events` list as an owned `ResponseMeta` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_response_meta_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_browser_extras_network_events_get(CBERGAlefHandle handle,
+                                                        uintptr_t index);
+
+/**
  * Get the `cookies` field from a `BrowserExtras`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -1118,6 +1136,17 @@ char *cberg_browser_extras_network_events(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_browser_extras_cookies(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `cookies` list as an owned `CookieInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_cookie_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_browser_extras_cookies_get(CBERGAlefHandle handle,
+                                                 uintptr_t index);
 
 /**
  * Create a `CitationReference` from a JSON string. Returns null on failure.
@@ -1207,6 +1236,17 @@ char *cberg_citation_result_content(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_citation_result_references(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `references` list as an owned `CitationReference` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_citation_reference_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_citation_result_references_get(CBERGAlefHandle handle,
+                                                     uintptr_t index);
 
 /**
  * Create a `ContentConfig` from a JSON string. Returns null on failure.
@@ -1308,12 +1348,12 @@ uintptr_t cberg_content_config_max_depth(CBERGAlefHandle handle);
  * Report whether the `max_depth` field on a `ContentConfig` is `Some`.
  *
  * `cberg_content_config_max_depth` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_content_config_has_max_depth(CBERGAlefHandle handle);
 
@@ -1429,8 +1469,8 @@ int32_t cberg_content_config_escape_asterisks(CBERGAlefHandle handle);
 int32_t cberg_content_config_include_icon_labels(CBERGAlefHandle handle);
 
 /**
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
 CBERGAlefHandle cberg_content_config_default(void);
 
@@ -1527,12 +1567,12 @@ uintptr_t cberg_crawl_config_max_depth(CBERGAlefHandle handle);
  * Report whether the `max_depth` field on a `CrawlConfig` is `Some`.
  *
  * `cberg_crawl_config_max_depth` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_max_depth(CBERGAlefHandle handle);
 
@@ -1547,12 +1587,12 @@ uintptr_t cberg_crawl_config_max_pages(CBERGAlefHandle handle);
  * Report whether the `max_pages` field on a `CrawlConfig` is `Some`.
  *
  * `cberg_crawl_config_max_pages` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_max_pages(CBERGAlefHandle handle);
 
@@ -1566,13 +1606,13 @@ uintptr_t cberg_crawl_config_max_links_per_page(CBERGAlefHandle handle);
 /**
  * Report whether the `max_links_per_page` field on a `CrawlConfig` is `Some`.
  *
- * `cberg_crawl_config_max_links_per_page` cannot distinguish a `None` field
- * from a legitimate zero-valued `Some` at the C ABI boundary -- there is no
- * null representation for a numeric return, so both collapse to the same
- * sentinel. Call this function first: `1` means the field getter's return value
- * is meaningful, `0` means the field is absent and the getter's sentinel must
- * be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * `cberg_crawl_config_max_links_per_page` cannot distinguish a `None` field from a
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_max_links_per_page(CBERGAlefHandle handle);
 
@@ -1587,12 +1627,12 @@ uintptr_t cberg_crawl_config_max_concurrent(CBERGAlefHandle handle);
  * Report whether the `max_concurrent` field on a `CrawlConfig` is `Some`.
  *
  * `cberg_crawl_config_max_concurrent` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_max_concurrent(CBERGAlefHandle handle);
 
@@ -1634,12 +1674,12 @@ double cberg_crawl_config_bm25_threshold(CBERGAlefHandle handle);
  * Report whether the `bm25_threshold` field on a `CrawlConfig` is `Some`.
  *
  * `cberg_crawl_config_bm25_threshold` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_bm25_threshold(CBERGAlefHandle handle);
 
@@ -1762,12 +1802,12 @@ uint64_t cberg_crawl_config_rate_limit_ms(CBERGAlefHandle handle);
  * Report whether the `rate_limit_ms` field on a `CrawlConfig` is `Some`.
  *
  * `cberg_crawl_config_rate_limit_ms` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_rate_limit_ms(CBERGAlefHandle handle);
 
@@ -1842,12 +1882,12 @@ uintptr_t cberg_crawl_config_max_body_size(CBERGAlefHandle handle);
  * Report whether the `max_body_size` field on a `CrawlConfig` is `Some`.
  *
  * `cberg_crawl_config_max_body_size` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_max_body_size(CBERGAlefHandle handle);
 
@@ -1880,12 +1920,12 @@ uintptr_t cberg_crawl_config_map_limit(CBERGAlefHandle handle);
  * Report whether the `map_limit` field on a `CrawlConfig` is `Some`.
  *
  * `cberg_crawl_config_map_limit` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_map_limit(CBERGAlefHandle handle);
 
@@ -1925,12 +1965,12 @@ uintptr_t cberg_crawl_config_max_asset_size(CBERGAlefHandle handle);
  * Report whether the `max_asset_size` field on a `CrawlConfig` is `Some`.
  *
  * `cberg_crawl_config_max_asset_size` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_max_asset_size(CBERGAlefHandle handle);
 
@@ -1985,13 +2025,13 @@ uint32_t cberg_crawl_config_document_url_depth(CBERGAlefHandle handle);
 /**
  * Report whether the `document_url_depth` field on a `CrawlConfig` is `Some`.
  *
- * `cberg_crawl_config_document_url_depth` cannot distinguish a `None` field
- * from a legitimate zero-valued `Some` at the C ABI boundary -- there is no
- * null representation for a numeric return, so both collapse to the same
- * sentinel. Call this function first: `1` means the field getter's return value
- * is meaningful, `0` means the field is absent and the getter's sentinel must
- * be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * `cberg_crawl_config_document_url_depth` cannot distinguish a `None` field from a
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_document_url_depth(CBERGAlefHandle handle);
 
@@ -2012,13 +2052,13 @@ uintptr_t cberg_crawl_config_document_max_size(CBERGAlefHandle handle);
 /**
  * Report whether the `document_max_size` field on a `CrawlConfig` is `Some`.
  *
- * `cberg_crawl_config_document_max_size` cannot distinguish a `None` field from
- * a legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * `cberg_crawl_config_document_max_size` cannot distinguish a `None` field from a
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_document_max_size(CBERGAlefHandle handle);
 
@@ -2091,16 +2131,15 @@ CBERGAlefHandle cberg_crawl_config_ssrf(CBERGAlefHandle handle);
 int32_t cberg_crawl_config_ssrf_deny_private_explicit(CBERGAlefHandle handle);
 
 /**
- * Report whether the `ssrf_deny_private_explicit` field on a `CrawlConfig` is
- * `Some`.
+ * Report whether the `ssrf_deny_private_explicit` field on a `CrawlConfig` is `Some`.
  *
- * `cberg_crawl_config_ssrf_deny_private_explicit` cannot distinguish a `None`
- * field from a legitimate zero-valued `Some` at the C ABI boundary -- there is
- * no null representation for a numeric return, so both collapse to the same
- * sentinel. Call this function first: `1` means the field getter's return value
- * is meaningful, `0` means the field is absent and the getter's sentinel must
- * be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * `cberg_crawl_config_ssrf_deny_private_explicit` cannot distinguish a `None` field from a
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_crawl_config_has_ssrf_deny_private_explicit(CBERGAlefHandle handle);
 
@@ -2121,18 +2160,18 @@ int32_t cberg_crawl_config_danger_accept_invalid_certs(CBERGAlefHandle handle);
 char *cberg_crawl_config_subdomain_header_allowlist(CBERGAlefHandle handle);
 
 /**
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
 CBERGAlefHandle cberg_crawl_config_default(void);
 
 /**
  * Validate the configuration, returning an error if any values are invalid.
  *
- * Only the first violation encountered is reported, not every one, so fixing a
- * rejected configuration can surface a further error on the next attempt.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * Only the first violation encountered is reported, not every one, so fixing a rejected
+ * configuration can surface a further error on the next attempt.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
 int32_t cberg_crawl_config_validate(CBERGAlefHandle this_);
 
@@ -2153,11 +2192,13 @@ void cberg_crawl_engine_handle_free(CBERGAlefHandle handle);
  *
  * Language bindings expose this as the native streaming shape for each
  * target. WASM does not expose native streaming wrappers.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-int32_t cberg_crawl_engine_handle_crawl_stream(CBERGAlefHandle client, const char *request_json,
-                                               CBERGCbergStreamCallback callback, void *user_data);
+int32_t cberg_crawl_engine_handle_crawl_stream(CBERGAlefHandle client,
+                                               const char *request_json,
+                                               CBERGCbergStreamCallback callback,
+                                               void *user_data);
 
 /**
  * Stream a multi-URL crawl, yielding `CrawlEvent`s across all seeds.
@@ -2169,8 +2210,8 @@ int32_t cberg_crawl_engine_handle_crawl_stream(CBERGAlefHandle client, const cha
  *
  * Language bindings expose this as the native streaming shape for each
  * target. WASM does not expose native streaming wrappers.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
 int32_t cberg_crawl_engine_handle_batch_crawl_stream(CBERGAlefHandle client,
                                                      const char *request_json,
@@ -2269,6 +2310,17 @@ CBERGAlefHandle cberg_crawl_page_result_metadata(CBERGAlefHandle handle);
 char *cberg_crawl_page_result_links(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `links` list as an owned `LinkInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_link_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_page_result_links_get(CBERGAlefHandle handle,
+                                                  uintptr_t index);
+
+/**
  * Get the `images` field from a `CrawlPageResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -2276,6 +2328,17 @@ char *cberg_crawl_page_result_links(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_crawl_page_result_images(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `images` list as an owned `ImageInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_image_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_page_result_images_get(CBERGAlefHandle handle,
+                                                   uintptr_t index);
 
 /**
  * Get the `feeds` field from a `CrawlPageResult`.
@@ -2287,6 +2350,17 @@ char *cberg_crawl_page_result_images(CBERGAlefHandle handle);
 char *cberg_crawl_page_result_feeds(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `feeds` list as an owned `FeedInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_feed_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_page_result_feeds_get(CBERGAlefHandle handle,
+                                                  uintptr_t index);
+
+/**
  * Get the `json_ld` field from a `CrawlPageResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -2294,6 +2368,17 @@ char *cberg_crawl_page_result_feeds(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_crawl_page_result_json_ld(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `json_ld` list as an owned `JsonLdEntry` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_json_ld_entry_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_page_result_json_ld_get(CBERGAlefHandle handle,
+                                                    uintptr_t index);
 
 /**
  * Get the `depth` field from a `CrawlPageResult`.
@@ -2456,6 +2541,17 @@ void cberg_crawl_result_free(CBERGAlefHandle handle);
 char *cberg_crawl_result_pages(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `pages` list as an owned `CrawlPageResult` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_crawl_page_result_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_result_pages_get(CBERGAlefHandle handle,
+                                             uintptr_t index);
+
+/**
  * Get the `final_url` field from a `CrawlResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -2497,6 +2593,17 @@ char *cberg_crawl_result_error(CBERGAlefHandle handle);
 char *cberg_crawl_result_cookies(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `cookies` list as an owned `CookieInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_cookie_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_crawl_result_cookies_get(CBERGAlefHandle handle,
+                                               uintptr_t index);
+
+/**
  * Get the `stayed_on_domain` field from a `CrawlResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
@@ -2522,14 +2629,13 @@ CBERGAlefHandle cberg_crawl_result_waf_block(CBERGAlefHandle handle);
 /**
  * Returns the count of unique normalized URLs encountered during crawling.
  *
- * Computed from `pages` (not the deprecated `normalized_urls` field) so it
- * is correct across every binding that reconstructs `CrawlResult` from
- * `pages` alone. In streaming mode `pages` is empty, so this returns 0 on
- * the opaque-handle (C/Go/C#/Zig/Dart) path where it previously counted
- * streamed pages â a known, accepted cost of making the other ten binding
- * families correct.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * Computed from `pages` so it is correct across every binding that
+ * reconstructs `CrawlResult` from `pages` alone. In streaming mode `pages`
+ * is empty, so this returns 0 on the opaque-handle (C/Go/C#/Zig/Dart) path
+ * where it previously counted streamed pages â a known, accepted cost of
+ * making the other ten binding families correct.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
 uintptr_t cberg_crawl_result_unique_normalized_urls(CBERGAlefHandle this_);
 
@@ -2774,12 +2880,12 @@ double cberg_extraction_meta_cost(CBERGAlefHandle handle);
  * Report whether the `cost` field on a `ExtractionMeta` is `Some`.
  *
  * `cberg_extraction_meta_cost` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_extraction_meta_has_cost(CBERGAlefHandle handle);
 
@@ -2793,13 +2899,13 @@ uint64_t cberg_extraction_meta_prompt_tokens(CBERGAlefHandle handle);
 /**
  * Report whether the `prompt_tokens` field on a `ExtractionMeta` is `Some`.
  *
- * `cberg_extraction_meta_prompt_tokens` cannot distinguish a `None` field from
- * a legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * `cberg_extraction_meta_prompt_tokens` cannot distinguish a `None` field from a
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_extraction_meta_has_prompt_tokens(CBERGAlefHandle handle);
 
@@ -2813,13 +2919,13 @@ uint64_t cberg_extraction_meta_completion_tokens(CBERGAlefHandle handle);
 /**
  * Report whether the `completion_tokens` field on a `ExtractionMeta` is `Some`.
  *
- * `cberg_extraction_meta_completion_tokens` cannot distinguish a `None` field
- * from a legitimate zero-valued `Some` at the C ABI boundary -- there is no
- * null representation for a numeric return, so both collapse to the same
- * sentinel. Call this function first: `1` means the field getter's return value
- * is meaningful, `0` means the field is absent and the getter's sentinel must
- * be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * `cberg_extraction_meta_completion_tokens` cannot distinguish a `None` field from a
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_extraction_meta_has_completion_tokens(CBERGAlefHandle handle);
 
@@ -3080,12 +3186,12 @@ uint32_t cberg_image_info_width(CBERGAlefHandle handle);
  * Report whether the `width` field on a `ImageInfo` is `Some`.
  *
  * `cberg_image_info_width` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_image_info_has_width(CBERGAlefHandle handle);
 
@@ -3100,12 +3206,12 @@ uint32_t cberg_image_info_height(CBERGAlefHandle handle);
  * Report whether the `height` field on a `ImageInfo` is `Some`.
  *
  * `cberg_image_info_height` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_image_info_has_height(CBERGAlefHandle handle);
 
@@ -3149,6 +3255,17 @@ void cberg_interaction_result_free(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_interaction_result_action_results(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `action_results` list as an owned `ActionResult` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_action_result_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_interaction_result_action_results_get(CBERGAlefHandle handle,
+                                                            uintptr_t index);
 
 /**
  * Get the `final_html` field from a `InteractionResult`.
@@ -3342,6 +3459,17 @@ void cberg_map_result_free(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_map_result_urls(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `urls` list as an owned `SitemapUrl` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_sitemap_url_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_map_result_urls_get(CBERGAlefHandle handle,
+                                          uintptr_t index);
 
 /**
  * Create a `MarkdownResult` from a JSON string. Returns null on failure.
@@ -3830,12 +3958,12 @@ uintptr_t cberg_page_metadata_word_count(CBERGAlefHandle handle);
  * Report whether the `word_count` field on a `PageMetadata` is `Some`.
  *
  * `cberg_page_metadata_word_count` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_page_metadata_has_word_count(CBERGAlefHandle handle);
 
@@ -4058,6 +4186,17 @@ CBERGAlefHandle cberg_scrape_result_metadata(CBERGAlefHandle handle);
 char *cberg_scrape_result_links(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `links` list as an owned `LinkInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_link_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_scrape_result_links_get(CBERGAlefHandle handle,
+                                              uintptr_t index);
+
+/**
  * Get the `images` field from a `ScrapeResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -4065,6 +4204,17 @@ char *cberg_scrape_result_links(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_scrape_result_images(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `images` list as an owned `ImageInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_image_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_scrape_result_images_get(CBERGAlefHandle handle,
+                                               uintptr_t index);
 
 /**
  * Get the `feeds` field from a `ScrapeResult`.
@@ -4076,6 +4226,17 @@ char *cberg_scrape_result_images(CBERGAlefHandle handle);
 char *cberg_scrape_result_feeds(CBERGAlefHandle handle);
 
 /**
+ * Get one element of the `feeds` list as an owned `FeedInfo` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_feed_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_scrape_result_feeds_get(CBERGAlefHandle handle,
+                                              uintptr_t index);
+
+/**
  * Get the `json_ld` field from a `ScrapeResult`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -4083,6 +4244,17 @@ char *cberg_scrape_result_feeds(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_scrape_result_json_ld(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `json_ld` list as an owned `JsonLdEntry` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_json_ld_entry_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_scrape_result_json_ld_get(CBERGAlefHandle handle,
+                                                uintptr_t index);
 
 /**
  * Get the `is_allowed` field from a `ScrapeResult`.
@@ -4102,12 +4274,12 @@ uint64_t cberg_scrape_result_crawl_delay(CBERGAlefHandle handle);
  * Report whether the `crawl_delay` field on a `ScrapeResult` is `Some`.
  *
  * `cberg_scrape_result_crawl_delay` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_scrape_result_has_crawl_delay(CBERGAlefHandle handle);
 
@@ -4181,6 +4353,17 @@ CBERGAlefHandle cberg_scrape_result_response_meta(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_scrape_result_assets(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `assets` list as an owned `DownloadedAsset` handle.
+ *
+ * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
+ * freed with `cberg_downloaded_asset_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_scrape_result_assets_get(CBERGAlefHandle handle,
+                                               uintptr_t index);
 
 /**
  * Get the `js_render_hint` field from a `ScrapeResult`.
@@ -4383,36 +4566,32 @@ uint8_t cberg_ssrf_policy_max_redirects(CBERGAlefHandle handle);
 char *cberg_ssrf_policy_scheme_allowlist(CBERGAlefHandle handle);
 
 /**
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
 CBERGAlefHandle cberg_ssrf_policy_default(void);
 
 /**
  * Create a policy from environment variables.
  *
- * On native platforms, reads `CRAWLBERG_ALLOW_PRIVATE_NETWORK` â if set to
- * "1" or "true" (case-insensitive), sets `deny_private = false`. Otherwise,
- * defaults to `deny_private = true`.
+ * On native platforms, reads `CRAWLBERG_ALLOW_PRIVATE_NETWORK` â if set to "1" or "true"
+ * (case-insensitive), sets `deny_private = false`. Otherwise, defaults to `deny_private = true`.
  *
- * On wasm32 targets (browser/Node.js), environment variables are not accessible
- * to the compiled module. Defaults to `deny_private = false` because:
- * - Outbound requests in a browser go through the fetch API, which enforces its
- * own network policies.
+ * On wasm32 targets (browser/Node.js), environment variables are not accessible to the
+ * compiled module. Defaults to `deny_private = false` because:
+ * - Outbound requests in a browser go through the fetch API, which enforces its own network policies.
  * - Rust-side SSRF checking is unenforceable and redundant in a wasm32 context.
- * - For testing and localhost access, the host's network sandbox is the
- * enforcing boundary.
+ * - For testing and localhost access, the host's network sandbox is the enforcing boundary.
  *
- * **Node.js caveat:** `deny_private` and `denylist` have no effect on
- * hostname-based requests under `wasm32`. There is no DNS resolution on this
- * target, so `validate_url` only ever checks a literal IP host; a domain name
- * falls straight through to `Ok(())`. In a browser this is covered by
- * same-origin/CORS. Node's `fetch` enforces no CORS, so a Node service
- * embedding this wasm module can be driven to internal hosts by domain name
- * despite the policy. Enforce egress restrictions (network policy, firewall,
- * proxy allowlist) outside the process.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * **Node.js caveat:** `deny_private` and `denylist` have no effect on hostname-based requests
+ * under `wasm32`. There is no DNS resolution on this target, so `validate_url` only ever
+ * checks a literal IP host; a domain name falls straight through to `Ok(())`. In a browser
+ * this is covered by same-origin/CORS. Node's `fetch` enforces no CORS, so a Node service
+ * embedding this wasm module can be driven to internal hosts by domain name despite the
+ * policy. Enforce egress restrictions (network policy, firewall, proxy allowlist) outside
+ * the process.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
 CBERGAlefHandle cberg_ssrf_policy_from_env(void);
 
@@ -4459,12 +4638,12 @@ uint16_t cberg_waf_block_details_status(CBERGAlefHandle handle);
  * Report whether the `status` field on a `WafBlockDetails` is `Some`.
  *
  * `cberg_waf_block_details_status` cannot distinguish a `None` field from a
- * legitimate zero-valued `Some` at the C ABI boundary -- there is no null
- * representation for a numeric return, so both collapse to the same sentinel.
- * Call this function first: `1` means the field getter's return value is
- * meaningful, `0` means the field is absent and the getter's sentinel must be
- * ignored, `-1` reports an invalid handle (see `cberg_last_error_code`). #
- * Safety Pointer must be a valid handle returned by this library.
+ * legitimate zero-valued `Some` at the C ABI boundary -- there is no null representation for a
+ * numeric return, so both collapse to the same sentinel. Call this function first: `1` means
+ * the field getter's return value is meaningful, `0` means the field is absent and the getter's
+ * sentinel must be ignored, `-1` reports an invalid handle (see `cberg_last_error_code`).
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
  */
 int32_t cberg_waf_block_details_has_status(CBERGAlefHandle handle);
 
@@ -4486,9 +4665,9 @@ char *cberg_waf_block_details_body_prefix(CBERGAlefHandle handle);
 int32_t cberg_asset_category_from_i32(int32_t value);
 
 /**
- * Convert a `AssetCategory` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `AssetCategory` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_asset_category_from_str(const char *name);
 
@@ -4501,23 +4680,24 @@ int32_t cberg_asset_category_from_str(const char *name);
 int32_t cberg_auth_config_from_i32(int32_t value);
 
 /**
- * Convert a `AuthConfig` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `AuthConfig` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_auth_config_from_str(const char *name);
 
 /**
- * Convert an integer to a `BrowserBackend` variant. Returns -1 on invalid
- * input. # Safety Caller must ensure all pointer arguments are valid or null.
+ * Convert an integer to a `BrowserBackend` variant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure all pointer arguments are valid or null.
  * Returned pointers must be freed with the appropriate free function.
  */
 int32_t cberg_browser_backend_from_i32(int32_t value);
 
 /**
- * Convert a `BrowserBackend` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `BrowserBackend` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_browser_backend_from_str(const char *name);
 
@@ -4530,9 +4710,9 @@ int32_t cberg_browser_backend_from_str(const char *name);
 int32_t cberg_browser_mode_from_i32(int32_t value);
 
 /**
- * Convert a `BrowserMode` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `BrowserMode` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_browser_mode_from_str(const char *name);
 
@@ -4545,23 +4725,24 @@ int32_t cberg_browser_mode_from_str(const char *name);
 int32_t cberg_browser_wait_from_i32(int32_t value);
 
 /**
- * Convert a `BrowserWait` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `BrowserWait` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_browser_wait_from_str(const char *name);
 
 /**
- * Convert an integer to a `ContentFilterKind` variant. Returns -1 on invalid
- * input. # Safety Caller must ensure all pointer arguments are valid or null.
+ * Convert an integer to a `ContentFilterKind` variant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure all pointer arguments are valid or null.
  * Returned pointers must be freed with the appropriate free function.
  */
 int32_t cberg_content_filter_kind_from_i32(int32_t value);
 
 /**
- * Convert a `ContentFilterKind` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `ContentFilterKind` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_content_filter_kind_from_str(const char *name);
 
@@ -4574,37 +4755,39 @@ int32_t cberg_content_filter_kind_from_str(const char *name);
 int32_t cberg_crawl_event_from_i32(int32_t value);
 
 /**
- * Convert a `CrawlEvent` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `CrawlEvent` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_crawl_event_from_str(const char *name);
 
 /**
- * Convert an integer to a `CrawlStrategyKind` variant. Returns -1 on invalid
- * input. # Safety Caller must ensure all pointer arguments are valid or null.
+ * Convert an integer to a `CrawlStrategyKind` variant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure all pointer arguments are valid or null.
  * Returned pointers must be freed with the appropriate free function.
  */
 int32_t cberg_crawl_strategy_kind_from_i32(int32_t value);
 
 /**
- * Convert a `CrawlStrategyKind` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `CrawlStrategyKind` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_crawl_strategy_kind_from_str(const char *name);
 
 /**
- * Convert an integer to a `DocumentContentEncoding` variant. Returns -1 on
- * invalid input. # Safety Caller must ensure all pointer arguments are valid or
- * null. Returned pointers must be freed with the appropriate free function.
+ * Convert an integer to a `DocumentContentEncoding` variant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure all pointer arguments are valid or null.
+ * Returned pointers must be freed with the appropriate free function.
  */
 int32_t cberg_document_content_encoding_from_i32(int32_t value);
 
 /**
- * Convert a `DocumentContentEncoding` serde wire value (C string) to its
- * integer discriminant. Returns -1 on invalid input. # Safety Caller must
- * ensure `ptr` is a valid pointer to a `c_char` or null.
+ * Convert a `DocumentContentEncoding` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_document_content_encoding_from_str(const char *name);
 
@@ -4617,9 +4800,9 @@ int32_t cberg_document_content_encoding_from_str(const char *name);
 int32_t cberg_feed_type_from_i32(int32_t value);
 
 /**
- * Convert a `FeedType` serde wire value (C string) to its integer discriminant.
- * Returns -1 on invalid input. # Safety Caller must ensure `ptr` is a valid
- * pointer to a `c_char` or null.
+ * Convert a `FeedType` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_feed_type_from_str(const char *name);
 
@@ -4632,9 +4815,9 @@ int32_t cberg_feed_type_from_str(const char *name);
 int32_t cberg_host_matcher_from_i32(int32_t value);
 
 /**
- * Convert a `HostMatcher` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `HostMatcher` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_host_matcher_from_str(const char *name);
 
@@ -4647,9 +4830,9 @@ int32_t cberg_host_matcher_from_str(const char *name);
 int32_t cberg_image_source_from_i32(int32_t value);
 
 /**
- * Convert a `ImageSource` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `ImageSource` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_image_source_from_str(const char *name);
 
@@ -4662,9 +4845,9 @@ int32_t cberg_image_source_from_str(const char *name);
 int32_t cberg_link_type_from_i32(int32_t value);
 
 /**
- * Convert a `LinkType` serde wire value (C string) to its integer discriminant.
- * Returns -1 on invalid input. # Safety Caller must ensure `ptr` is a valid
- * pointer to a `c_char` or null.
+ * Convert a `LinkType` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_link_type_from_str(const char *name);
 
@@ -4677,23 +4860,24 @@ int32_t cberg_link_type_from_str(const char *name);
 int32_t cberg_page_action_from_i32(int32_t value);
 
 /**
- * Convert a `PageAction` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `PageAction` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_page_action_from_str(const char *name);
 
 /**
- * Convert an integer to a `ScrollDirection` variant. Returns -1 on invalid
- * input. # Safety Caller must ensure all pointer arguments are valid or null.
+ * Convert an integer to a `ScrollDirection` variant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure all pointer arguments are valid or null.
  * Returned pointers must be freed with the appropriate free function.
  */
 int32_t cberg_scroll_direction_from_i32(int32_t value);
 
 /**
- * Convert a `ScrollDirection` serde wire value (C string) to its integer
- * discriminant. Returns -1 on invalid input. # Safety Caller must ensure `ptr`
- * is a valid pointer to a `c_char` or null.
+ * Convert a `ScrollDirection` serde wire value (C string) to its integer discriminant. Returns -1 on invalid input.
+ * # Safety
+ * Caller must ensure `ptr` is a valid pointer to a `c_char` or null.
  */
 int32_t cberg_scroll_direction_from_str(const char *name);
 
@@ -4905,9 +5089,10 @@ char *cberg_crawl_strategy_kind_to_string(CBERGAlefHandle handle);
 void cberg_document_content_encoding_free(CBERGAlefHandle handle);
 
 /**
- * Serialize a `DocumentContentEncoding` to a JSON string. Returns null on
- * failure. # Safety `handle` must be a valid, non-zero handle returned by a
- * `cberg` function. The returned string must be freed with `cberg_free_string`.
+ * Serialize a `DocumentContentEncoding` to a JSON string. Returns null on failure.
+ * # Safety
+ * `handle` must be a valid, non-zero handle returned by a `cberg` function.
+ * The returned string must be freed with `cberg_free_string`.
  */
 char *cberg_document_content_encoding_to_json(CBERGAlefHandle handle);
 
@@ -4999,29 +5184,26 @@ char *cberg_link_type_to_string(CBERGAlefHandle handle);
 /**
  * Allocate a cancel token.
  *
- * Pass the token to a `*_cancellable` export to make that blocking call
- * abortable, then call `cberg_cancel_token_cancel` from any thread to abort it.
- * The call returns with last-error code `Cancelled` and the underlying request
- * is dropped. One token may be shared by several calls. A cancelled token stays
- * cancelled.
+ * Pass the token to a `*_cancellable` export to make that blocking call abortable, then call
+ * `cberg_cancel_token_cancel` from any thread to abort it. The call returns with last-error code
+ * `Cancelled` and the underlying request is dropped. One token may be shared by several calls.
+ * A cancelled token stays cancelled.
  *
- * Returns `0` on failure (see `cberg_last_error_code`). The caller owns the
- * handle and MUST release it with `cberg_cancel_token_free` once no call using
- * it is still running.
+ * Returns `0` on failure (see `cberg_last_error_code`). The caller owns the handle and
+ * MUST release it with `cberg_cancel_token_free` once no call using it is still running.
  *
  * # Safety
  * Caller must ensure all pointer arguments are valid or null.
- * The returned handle is owned by the caller and must be freed with
- * `cberg_cancel_token_free`.
+ * The returned handle is owned by the caller and must be freed with `cberg_cancel_token_free`.
  */
 CBERGAlefHandle cberg_cancel_token_new(void);
 
 /**
- * Trip a cancel token. Safe to call from any thread, repeatedly, and while a
- * call using the token is blocked.
+ * Trip a cancel token. Safe to call from any thread, repeatedly, and while a call using the
+ * token is blocked.
  *
- * Returns `0` on success and `-1` for an invalid, stale or wrong-typed handle
- * (see `cberg_last_error_code`).
+ * Returns `0` on success and `-1` for an invalid, stale or wrong-typed handle (see
+ * `cberg_last_error_code`).
  *
  * # Safety
  * Caller must ensure all pointer arguments are valid or null.
@@ -5032,84 +5214,82 @@ int32_t cberg_cancel_token_cancel(CBERGAlefHandle token);
 /**
  * Free a cancel token created by `cberg_cancel_token_new`.
  *
- * Passing `0` is a no-op. The token must not be used afterwards, and no call
- * using it may still be running.
+ * Passing `0` is a no-op. The token must not be used afterwards, and no call using it may still
+ * be running.
  *
  * # Safety
  * Caller must ensure all pointer arguments are valid or null.
- * `token` must be `0` or a handle returned by `cberg_cancel_token_new` that has
- * not been freed.
+ * `token` must be `0` or a handle returned by `cberg_cancel_token_new` that has not been freed.
  */
 void cberg_cancel_token_free(CBERGAlefHandle token);
 
 /**
- * Crawl multiple seed URLs concurrently, each following links to configured
- * depth.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * Crawl multiple seed URLs concurrently, each following links to configured depth.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_batch_crawl(CBERGAlefHandle engine, const char *urls);
+CBERGAlefHandle cberg_batch_crawl(CBERGAlefHandle engine,
+                                  const char *urls);
 
 /**
  * Cancellable variant of `cberg_batch_crawl`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`.
- * Tripping it with `cberg_cancel_token_cancel` from any thread aborts the
- * blocking call, which then fails with the `Cancelled` error code. Pass `0` for
- * a call that is never cancelled.
+ * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
+ * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
- * Crawl multiple seed URLs concurrently, each following links to configured
- * depth.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * Crawl multiple seed URLs concurrently, each following links to configured depth.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_batch_crawl_cancellable(CBERGAlefHandle engine, const char *urls,
+CBERGAlefHandle cberg_batch_crawl_cancellable(CBERGAlefHandle engine,
+                                              const char *urls,
                                               CBERGAlefHandle alef_cancel_token);
 
 /**
  * Scrape multiple URLs concurrently.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_batch_scrape(CBERGAlefHandle engine, const char *urls);
+CBERGAlefHandle cberg_batch_scrape(CBERGAlefHandle engine,
+                                   const char *urls);
 
 /**
  * Cancellable variant of `cberg_batch_scrape`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`.
- * Tripping it with `cberg_cancel_token_cancel` from any thread aborts the
- * blocking call, which then fails with the `Cancelled` error code. Pass `0` for
- * a call that is never cancelled.
+ * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
+ * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
  * Scrape multiple URLs concurrently.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_batch_scrape_cancellable(CBERGAlefHandle engine, const char *urls,
+CBERGAlefHandle cberg_batch_scrape_cancellable(CBERGAlefHandle engine,
+                                               const char *urls,
                                                CBERGAlefHandle alef_cancel_token);
 
 /**
- * Crawl a website starting from `url`, following links up to the configured
- * depth.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * Crawl a website starting from `url`, following links up to the configured depth.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_crawl(CBERGAlefHandle engine, const char *url);
+CBERGAlefHandle cberg_crawl(CBERGAlefHandle engine,
+                            const char *url);
 
 /**
  * Cancellable variant of `cberg_crawl`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`.
- * Tripping it with `cberg_cancel_token_cancel` from any thread aborts the
- * blocking call, which then fails with the `Cancelled` error code. Pass `0` for
- * a call that is never cancelled.
+ * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
+ * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
- * Crawl a website starting from `url`, following links up to the configured
- * depth.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * Crawl a website starting from `url`, following links up to the configured depth.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_crawl_cancellable(CBERGAlefHandle engine, const char *url,
+CBERGAlefHandle cberg_crawl_cancellable(CBERGAlefHandle engine,
+                                        const char *url,
                                         CBERGAlefHandle alef_cancel_token);
 
 /**
@@ -5117,8 +5297,8 @@ CBERGAlefHandle cberg_crawl_cancellable(CBERGAlefHandle engine, const char *url,
  *
  * If `config` is `None`, uses `CrawlConfig.default()`.
  * Returns an error if the configuration is invalid.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
 CBERGAlefHandle cberg_create_engine(CBERGAlefHandle config);
 
@@ -5128,75 +5308,80 @@ CBERGAlefHandle cberg_create_engine(CBERGAlefHandle config);
  * `Example (https://example.com)` becomes `Example[1]`
  * with `[1]: https://example.com` in the reference list.
  * Images `!alt (url)` are preserved unchanged.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
 CBERGAlefHandle cberg_generate_citations(const char *markdown);
 
 /**
  * Execute browser actions on a single page.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_interact(CBERGAlefHandle engine, const char *url, const char *actions);
+CBERGAlefHandle cberg_interact(CBERGAlefHandle engine,
+                               const char *url,
+                               const char *actions);
 
 /**
  * Cancellable variant of `cberg_interact`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`.
- * Tripping it with `cberg_cancel_token_cancel` from any thread aborts the
- * blocking call, which then fails with the `Cancelled` error code. Pass `0` for
- * a call that is never cancelled.
+ * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
+ * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
  * Execute browser actions on a single page.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_interact_cancellable(CBERGAlefHandle engine, const char *url,
-                                           const char *actions, CBERGAlefHandle alef_cancel_token);
+CBERGAlefHandle cberg_interact_cancellable(CBERGAlefHandle engine,
+                                           const char *url,
+                                           const char *actions,
+                                           CBERGAlefHandle alef_cancel_token);
 
 /**
  * Discover all pages on a website by following links and sitemaps.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_map_urls(CBERGAlefHandle engine, const char *url);
+CBERGAlefHandle cberg_map_urls(CBERGAlefHandle engine,
+                               const char *url);
 
 /**
  * Cancellable variant of `cberg_map_urls`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`.
- * Tripping it with `cberg_cancel_token_cancel` from any thread aborts the
- * blocking call, which then fails with the `Cancelled` error code. Pass `0` for
- * a call that is never cancelled.
+ * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
+ * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
  * Discover all pages on a website by following links and sitemaps.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_map_urls_cancellable(CBERGAlefHandle engine, const char *url,
+CBERGAlefHandle cberg_map_urls_cancellable(CBERGAlefHandle engine,
+                                           const char *url,
                                            CBERGAlefHandle alef_cancel_token);
 
 /**
  * Scrape a single URL, returning extracted page data.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_scrape(CBERGAlefHandle engine, const char *url);
+CBERGAlefHandle cberg_scrape(CBERGAlefHandle engine,
+                             const char *url);
 
 /**
  * Cancellable variant of `cberg_scrape`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`.
- * Tripping it with `cberg_cancel_token_cancel` from any thread aborts the
- * blocking call, which then fails with the `Cancelled` error code. Pass `0` for
- * a call that is never cancelled.
+ * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
+ * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
  * Scrape a single URL, returning extracted page data.
- * \note SAFETY: Caller must ensure all pointer arguments are valid or null.
- * Returned pointers must be freed with the appropriate free function.
+ * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
+ * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_scrape_cancellable(CBERGAlefHandle engine, const char *url,
+CBERGAlefHandle cberg_scrape_cancellable(CBERGAlefHandle engine,
+                                         const char *url,
                                          CBERGAlefHandle alef_cancel_token);
 
-#endif /* CBERG_H */
+#endif  /* CBERG_H */
