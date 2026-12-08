@@ -79,7 +79,7 @@ idna = "1"
 ipnet = "2"
 jiff = "1.1"
 libc = "0.2.191"
-liter-llm = { version = "2.9.0", features = ["native-http"] }
+liter-llm = { version = "3.0.0", features = ["native-http"] }
 memchr = "2"
 minijinja = "3"
 notify = "9"

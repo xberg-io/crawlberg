@@ -3348,9 +3348,9 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "liter-llm"
-version = "2.9.0"
+version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "01ce3244188c7b22d1a1294c42f0120de8a716870f61727bde118b3a46a97daf"
+checksum = "bf801e01eb40adf77368209efd63833fcfaf782b883dbb3173167cd40811552a"
 dependencies = [
  "arc-swap",
  "async-trait",
@@ -3382,7 +3382,6 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
- "toml 1.2.3+spec-1.1.0",
  "tower",
  "tracing",
  "tracing-opentelemetry",
