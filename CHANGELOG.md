@@ -16,6 +16,7 @@ All notable changes to crawlberg are documented here.
 - **Breaking:** remove the empty `native-runtime` marker feature and make the default feature set empty, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md).
 - **Breaking:** fold the `otel` Cargo feature into `ai`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). `ai` now enables `liter-llm/otel`; the CLI keeps its own `otel` feature for its OTLP exporter.
 - **Breaking:** mark `http::HttpResponse` and the extensible public enums (`Decision`, `AntibotError`, `BypassBody`, `BudgetError`, `CookieDomainError`, `SsrfError`, `WafRulesError`, `WafWatchError`) `#[non_exhaustive]`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). Add a wildcard arm when matching them. `HttpResponse` gains `new`, `with_body_bytes`, `with_headers` and `with_final_url` for construction outside the crate.
+- **Breaking:** `CrawlEvent::Page` now carries `Arc<CrawlPageResult>` instead of `Box<CrawlPageResult>`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). Delivering one page to several consumers costs a reference-count bump instead of a full copy; access the page through the `Arc`'s `Deref`.
 
 ## [1.13.7] - 2026-12-02
 

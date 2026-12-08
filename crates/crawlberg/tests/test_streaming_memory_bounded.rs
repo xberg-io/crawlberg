@@ -459,6 +459,58 @@ impl crawlberg::EventSink for CompleteSinkCounter {
     }
 }
 
+/// Keeps the `Arc` each streamed page event carries, so a test can compare it with the
+/// `Arc` the consumer received.
+#[derive(Clone, Default)]
+struct PageArcSink {
+    seen: std::sync::Arc<tokio::sync::Mutex<Vec<std::sync::Arc<crawlberg::CrawlPageResult>>>>,
+}
+
+#[async_trait::async_trait]
+impl crawlberg::EventSink for PageArcSink {
+    async fn emit(&self, event: CrawlEvent) {
+        if let CrawlEvent::Page { result } = event {
+            self.seen.lock().await.push(result);
+        }
+    }
+}
+
+/// A page delivered to both the event sink and the stream must be one `Arc`, not a copy of
+/// the page for each consumer.
+#[tokio::test]
+async fn a_streamed_page_is_shared_with_the_event_sink() {
+    let (_mock, url) = setup_mock_chain(2).await;
+    let sink = PageArcSink::default();
+    let engine = crawlberg::CrawlEngine::builder()
+        .config(CrawlConfig::builder().allow_private_networks(true).build())
+        .event_sink(sink.clone())
+        .build()
+        .expect("engine build must not fail");
+
+    let events: Vec<CrawlEvent> = engine.crawl_stream(&url).collect().await;
+    let streamed: Vec<&std::sync::Arc<crawlberg::CrawlPageResult>> = events
+        .iter()
+        .filter_map(|event| match event {
+            CrawlEvent::Page { result } => Some(result),
+            _ => None,
+        })
+        .collect();
+    let sunk = sink.seen.lock().await.clone();
+
+    assert_eq!(streamed.len(), 2, "the chain has two pages");
+    assert_eq!(sunk.len(), 2, "the sink must see both pages");
+    for (streamed, sunk) in streamed.iter().zip(sunk.iter()) {
+        assert!(
+            std::sync::Arc::ptr_eq(streamed, sunk),
+            "the stream and the sink must share one page instead of cloning it"
+        );
+        assert!(
+            std::sync::Arc::strong_count(streamed) >= 2,
+            "the streamed event and the sink must both hold the page"
+        );
+    }
+}
+
 /// Once the batch stream is dropped, seeds the batch had not started report nothing: the emitter
 /// and the sink each see one `Complete`, for the seed that was running at the drop, and no
 /// zero-page `Complete` for the seeds behind it.

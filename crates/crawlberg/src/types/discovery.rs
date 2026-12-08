@@ -2,6 +2,9 @@ use serde::{Deserialize, Serialize};
 
 // ~keep CrawlPageResult is only referenced inside CrawlEvent, which is not compiled on wasm32.
 #[cfg(not(target_arch = "wasm32"))]
+use std::sync::Arc;
+
+#[cfg(not(target_arch = "wasm32"))]
 use super::CrawlPageResult;
 
 /// The classification of a link.
@@ -340,8 +343,10 @@ pub enum CrawlEvent {
     /// its own: it is requested, then dropped as a duplicate of the destination, which is reported
     /// once under its own URL. The request count can therefore exceed the event count.
     Page {
-        /// The crawled page result.
-        result: Box<CrawlPageResult>,
+        /// The crawled page result. Shared with any other consumer of the page
+        /// (another event sink, for example), so consuming an event costs a
+        /// reference-count bump rather than a copy of the page.
+        result: Arc<CrawlPageResult>,
     },
     /// An error occurred while crawling a URL.
     Error {

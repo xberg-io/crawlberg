@@ -114,7 +114,7 @@ reqwest = { workspace = true }
 rmcp = { workspace = true, optional = true }
 rustls-platform-verifier = { version = "0.7", optional = true }
 schemars = { workspace = true, optional = true }
-serde = { workspace = true }
+serde = { workspace = true, features = ["rc"] }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 sysinfo = { workspace = true, optional = true, features = ["system"] }
