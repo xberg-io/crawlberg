@@ -153,11 +153,7 @@ impl CrawlEngine {
         result.browser_used = browser_used_for_fetch;
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(extras) = response.landed.and_then(|landed| landed.extras) {
-            result.browser = Some(crate::types::BrowserExtras {
-                eval_result: extras.eval_result,
-                network_events: extras.network_events,
-                cookies: extras.cookies,
-            });
+            result.browser = Some(extras);
         }
 
         // ~keep Without the browser feature, BrowserMode::Always still reports browser_used for binding parity.

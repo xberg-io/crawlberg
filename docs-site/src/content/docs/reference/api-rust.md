@@ -752,7 +752,6 @@ The result of a multi-page crawl operation.
 | `cookies` | `Vec<CookieInfo>` | `vec![]` | Cookies collected during the crawl. |
 | `stayed_on_domain` | `bool` | — | Whether all crawled pages stayed on the same domain as the start URL. |
 | `browser_used` | `bool` | — | Whether the browser fallback was used for any page in this crawl. |
-| `normalized_urls` | `Vec<String>` | `vec![]` | Normalized URLs encountered during crawling (for deduplication counting). Deprecated: duplicates `CrawlPageResult.normalized_url`, which already reaches every binding. `CrawlResult::unique_normalized_urls` no longer reads this field; it is kept only to avoid a breaking field removal. |
 | `waf_block` | `Option<WafBlockDetails>` | `Default::default()` | Details of the first WAF block encountered during the crawl. <!-- --> |
 
 ##### Methods
@@ -761,12 +760,11 @@ The result of a multi-page crawl operation.
 
 Returns the count of unique normalized URLs encountered during crawling.
 
-Computed from `pages` (not the deprecated `normalized_urls` field) so it
-is correct across every binding that reconstructs `CrawlResult` from
-`pages` alone. In streaming mode `pages` is empty, so this returns 0 on
-the opaque-handle (C/Go/C#/Zig/Dart) path where it previously counted
-streamed pages — a known, accepted cost of making the other ten binding
-families correct.
+Computed from `pages`, so it is correct across every binding that
+reconstructs `CrawlResult` from `pages` alone. In streaming mode `pages`
+is empty, so this returns 0 on the opaque-handle (C/Go/C#/Zig/Dart) path
+where it previously counted streamed pages — a known, accepted cost of
+making the other ten binding families correct.
 
 **Signature:**
 

@@ -45,26 +45,12 @@ pub(crate) use waf::{engine_waf_signal, record_waf_block, waf_2xx_error};
 #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
 pub(crate) const NO_DOCUMENT_STATUSES: [u16; 3] = [204, 205, 304];
 
-/// Browser-specific extras attached to an `HttpResponse` produced by the native
-/// browser backend. Populated when `browser_used` is true.
-///
-/// Exposed as `pub` because it is a field of the public [`HttpResponse`] struct.
-#[derive(Debug, Clone, Default)]
-#[allow(dead_code)]
-pub struct BrowserExtras {
-    /// Result of an in-page JavaScript evaluation, if any.
-    pub eval_result: Option<serde_json::Value>,
-    /// Network-level metadata for sub-resource requests recorded by the browser.
-    pub network_events: Vec<crate::types::ResponseMeta>,
-    /// Cookies present in the browser session after page load.
-    pub cookies: Vec<crate::types::CookieInfo>,
-}
-
 /// An HTTP response with status, headers, and body content.
 ///
 /// Exposed as `pub` so that [`crate::types::WafClassifier`] implementations —
 /// which are defined outside `crate::http` — can inspect responses. All
 /// fields that are only used by internal paths carry `#[allow(dead_code)]`.
+#[non_exhaustive]
 pub struct HttpResponse {
     /// HTTP status code (e.g. 200, 403).
     pub status: u16,
@@ -79,7 +65,7 @@ pub struct HttpResponse {
     pub headers: std::collections::HashMap<String, Vec<String>>,
     /// Optional browser-specific extras (eval result, network events, cookies).
     #[allow(dead_code)]
-    pub browser_extras: Option<BrowserExtras>,
+    pub browser_extras: Option<crate::types::BrowserExtras>,
     /// The URL of the final response after any redirects.
     ///
     /// On native targets reqwest uses `Policy::none()` and `http_fetch` follows each
@@ -95,6 +81,49 @@ pub struct HttpResponse {
     /// fetches that did not request a screenshot.
     #[allow(dead_code)]
     pub screenshot: Option<Vec<u8>>,
+}
+
+impl HttpResponse {
+    /// Build a response with no headers, browser extras, screenshot or final URL.
+    ///
+    /// The raw `body_bytes` are the UTF-8 bytes of `body`; use [`Self::with_body_bytes`]
+    /// when they are not (for example a page in another character set).
+    #[must_use]
+    pub fn new(status: u16, content_type: impl Into<String>, body: impl Into<String>) -> Self {
+        let body = body.into();
+        let body_bytes = body.as_bytes().to_vec();
+        Self {
+            status,
+            content_type: content_type.into(),
+            body,
+            body_bytes,
+            headers: std::collections::HashMap::new(),
+            browser_extras: None,
+            final_url: String::new(),
+            screenshot: None,
+        }
+    }
+
+    /// Replace the raw response bytes, which may not be valid UTF-8.
+    #[must_use]
+    pub fn with_body_bytes(mut self, body_bytes: Vec<u8>) -> Self {
+        self.body_bytes = body_bytes;
+        self
+    }
+
+    /// Replace the response headers, keyed by lowercase name.
+    #[must_use]
+    pub fn with_headers(mut self, headers: std::collections::HashMap<String, Vec<String>>) -> Self {
+        self.headers = headers;
+        self
+    }
+
+    /// Set the URL of the final response after redirects.
+    #[must_use]
+    pub fn with_final_url(mut self, final_url: impl Into<String>) -> Self {
+        self.final_url = final_url.into();
+        self
+    }
 }
 
 /// Everything a fetch needs that does not change from one redirect hop to the next.
@@ -781,6 +810,29 @@ mod tests {
     use tokio_rustls::TlsAcceptor;
     use wiremock::matchers::{method, path};
     use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    #[test]
+    fn http_response_new_defaults_and_builders() {
+        let response = HttpResponse::new(200, "text/html", "héllo");
+        assert_eq!(response.status, 200);
+        assert_eq!(response.content_type, "text/html");
+        assert_eq!(response.body, "héllo");
+        assert_eq!(response.body_bytes, "héllo".as_bytes());
+        assert!(response.headers.is_empty());
+        assert!(response.browser_extras.is_none());
+        assert!(response.final_url.is_empty());
+        assert!(response.screenshot.is_none());
+
+        let bytes = vec![0xFF, 0xFE];
+        let headers = std::collections::HashMap::from([("x-test".to_owned(), vec!["1".to_owned()])]);
+        let response = HttpResponse::new(204, "text/plain", "")
+            .with_body_bytes(bytes.clone())
+            .with_headers(headers.clone())
+            .with_final_url("https://example.com/final");
+        assert_eq!(response.body_bytes, bytes);
+        assert_eq!(response.headers, headers);
+        assert_eq!(response.final_url, "https://example.com/final");
+    }
 
     #[test]
     fn redirect_exhaustion_preserves_redacted_network_source() {

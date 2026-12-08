@@ -290,7 +290,7 @@ pub struct Landing {
     pub refused: Vec<String>,
     /// The eval result, network events and cookies of the page. Only a scrape on the native
     /// backend carries them.
-    pub extras: Option<crate::http::BrowserExtras>,
+    pub extras: Option<crate::types::BrowserExtras>,
     /// Cookies retained only long enough to seed the next Chromiumoxide redirect hop. ~keep
     pub(crate) cookies: Vec<crate::types::BrowserCookie>,
     /// Cookies this browser fetch contributes to its crawl; separate from scrape jar extras. ~keep

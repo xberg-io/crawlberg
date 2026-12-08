@@ -379,16 +379,6 @@ pub struct CrawlResult {
     pub stayed_on_domain: bool,
     /// Whether the browser fallback was used for any page in this crawl.
     pub browser_used: bool,
-    /// Normalized URLs encountered during crawling (for deduplication counting).
-    ///
-    /// Deprecated: duplicates `CrawlPageResult.normalized_url`, which already
-    /// reaches every binding. [`CrawlResult::unique_normalized_urls`] no longer
-    /// reads this field; it is kept only to avoid a breaking field removal.
-    #[deprecated(note = "use CrawlPageResult.normalized_url via CrawlResult::unique_normalized_urls instead")]
-    #[serde(default, skip_serializing)]
-    #[cfg_attr(alef, alef(skip))]
-    #[cfg_attr(feature = "mcp", schemars(skip))]
-    pub normalized_urls: Vec<String>,
     /// Details of the first WAF block encountered during the crawl. <!-- ~keep -->
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waf_block: Option<WafBlockDetails>,
@@ -418,10 +408,6 @@ pub(crate) struct CrawlOutcome {
 
 impl CrawlResult {
     /// Create a new `CrawlResult` from a finished crawl.
-    ///
-    /// The deprecated `normalized_urls` field is always left empty: it duplicated
-    /// `CrawlPageResult.normalized_url` on every page. See
-    /// [`CrawlResult::unique_normalized_urls`].
     pub(crate) fn new(outcome: CrawlOutcome) -> Self {
         let CrawlOutcome {
             pages,
@@ -433,7 +419,6 @@ impl CrawlResult {
             stayed_on_domain,
         } = outcome;
         let browser_used = pages.iter().any(|p| p.browser_used);
-        #[allow(deprecated)]
         Self {
             pages,
             final_url,
@@ -444,18 +429,16 @@ impl CrawlResult {
             stayed_on_domain,
             browser_used,
             waf_block: None,
-            normalized_urls: Vec::new(),
         }
     }
 
     /// Returns the count of unique normalized URLs encountered during crawling.
     ///
-    /// Computed from `pages` (not the deprecated `normalized_urls` field) so it
-    /// is correct across every binding that reconstructs `CrawlResult` from
-    /// `pages` alone. In streaming mode `pages` is empty, so this returns 0 on
-    /// the opaque-handle (C/Go/C#/Zig/Dart) path where it previously counted
-    /// streamed pages — a known, accepted cost of making the other ten binding
-    /// families correct.
+    /// Computed from `pages` so it is correct across every binding that
+    /// reconstructs `CrawlResult` from `pages` alone. In streaming mode `pages`
+    /// is empty, so this returns 0 on the opaque-handle (C/Go/C#/Zig/Dart) path
+    /// where it previously counted streamed pages — a known, accepted cost of
+    /// making the other ten binding families correct.
     pub fn unique_normalized_urls(&self) -> usize {
         self.pages
             .iter()
@@ -515,27 +498,6 @@ mod crawl_result_tests {
             result.unique_normalized_urls(),
             0,
             "an empty pages list (e.g. streaming mode) must report zero unique URLs, not panic"
-        );
-    }
-
-    #[test]
-    fn new_leaves_the_deprecated_normalized_urls_field_empty() {
-        #[allow(deprecated)]
-        let result = CrawlResult::new(CrawlOutcome {
-            pages: vec![page_with_normalized_url("https://example.com/a")],
-            final_url: "https://example.com/".to_owned(),
-            redirect_count: 0,
-            was_skipped: false,
-            error: None,
-            cookies: Vec::<CookieInfo>::new(),
-            stayed_on_domain: true,
-        });
-
-        #[allow(deprecated)]
-        let normalized_urls = &result.normalized_urls;
-        assert!(
-            normalized_urls.is_empty(),
-            "normalized_urls must stay empty regardless of what the caller passes in, got {normalized_urls:?}"
         );
     }
 }

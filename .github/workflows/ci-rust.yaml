@@ -214,7 +214,7 @@ jobs:
         run: cargo check -p crawlberg-jni -p crawlberg --locked
         shell: bash
 
-      # ~keep wasm32 is never covered by --all-features (browser/native-runtime deps
+      # ~keep wasm32 is never covered by --all-features (browser deps
       # aren't wasm32-compatible) and CI otherwise never compiles it, which is how an
       # unused PathBuf import on wasm32 reached the v1.2.0 publish run. Linux-only: the
       # target and toolchain behave identically across matrix legs, so building it twice

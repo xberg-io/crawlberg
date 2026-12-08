@@ -31,7 +31,7 @@ while let Some(event) = stream.next().await {
     match event? {
         CrawlEvent::Page { result } => {
             println!("{} (depth {}): {} bytes", result.url, result.depth, result.body_size);
-            // Page is dropped here; memory is freed.
+            // The last handle to the page is dropped here; memory is freed.
         }
         CrawlEvent::Error { url, error } => {
             eprintln!("Failed to crawl {url}: {error}");
@@ -46,7 +46,7 @@ while let Some(event) = stream.next().await {
 `crawl_stream` resolves to a stream of `Result<CrawlEvent, CrawlError>`; the `?` unwraps each item.
 `CrawlEvent` has three struct variants:
 
-- `Page { result }` — a successfully crawled page (`result` is a boxed `CrawlPageResult` with the same fields as in collected crawls).
+- `Page { result }` — a successfully crawled page (`result` is an `Arc<CrawlPageResult>` with the same fields as in collected crawls, so cloning the event shares the page instead of copying it).
 - `Error { url, error }` — a page that failed, with its URL and the error text. The text starts with the stable tag of the error: `conversion_failed:` for a page that was fetched but not converted to Markdown, `timeout:` or `dns:` for a failed fetch.
 - `Complete { pages_crawled }` — terminal event signaling the crawl finished. Always emitted, even on seed-level errors.
 

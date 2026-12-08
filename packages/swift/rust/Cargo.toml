@@ -23,7 +23,7 @@ doctest = false
 bench = false
 
 [dependencies]
-crawlberg = { version = "1.13.7", path = "../../../crates/crawlberg", features = ["browser-chromiumoxide", "interact"] }
+crawlberg = { version = "1.13.7", path = "../../../crates/crawlberg", features = ["browser-chromiumoxide"] }
 crawlberg-ffi = { version = "1.13.7", path = "../../../crates/crawlberg-ffi" }
 futures-util = "0.3"
 libc = "0.2"

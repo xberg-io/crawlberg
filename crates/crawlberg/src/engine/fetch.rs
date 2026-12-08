@@ -497,15 +497,6 @@ impl CrawlEngine {
                 state.attempt += 1;
                 Some(LoopStep::Restart)
             }
-            Decision::RotateProxy => {
-                tracing::warn!(
-                    target: "crawlberg::antibot",
-                    url,
-                    "RotateProxy decision received but proxy pool is not yet implemented; \
-                     treating as Accept"
-                );
-                None
-            }
             Decision::EscalateBrowser => {
                 let reason = EscalationReason::AntibotEscalate;
                 Self::record_waf_refusal(&reason);

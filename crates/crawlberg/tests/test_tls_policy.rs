@@ -90,7 +90,14 @@ async fn tls_policy_covers_page_and_robots_and_isolates_cached_clients() {
                 match event.expect("event") {
                     CrawlEvent::Page { result } => {
                         pages += 1;
-                        assert!(result.markdown.expect("Markdown").content.contains("Secure page"));
+                        assert!(
+                            result
+                                .markdown
+                                .as_ref()
+                                .expect("Markdown")
+                                .content
+                                .contains("Secure page")
+                        );
                     }
                     CrawlEvent::Error { error, .. } => errors.push(error),
                     CrawlEvent::Complete { .. } => {}
@@ -140,7 +147,14 @@ async fn browser_tls_policy_covers_robots_and_resets_between_pool_clients() {
                     match event.expect("event") {
                         CrawlEvent::Page { result } => {
                             pages += 1;
-                            assert!(result.markdown.expect("Markdown").content.contains("Secure page"));
+                            assert!(
+                                result
+                                    .markdown
+                                    .as_ref()
+                                    .expect("Markdown")
+                                    .content
+                                    .contains("Secure page")
+                            );
                         }
                         CrawlEvent::Error { error, .. } => errors.push(error),
                         CrawlEvent::Complete { .. } => {}
@@ -190,7 +204,14 @@ async fn native_tls_policy_covers_page_and_robots() {
                 match event.expect("event") {
                     CrawlEvent::Page { result } => {
                         pages += 1;
-                        assert!(result.markdown.expect("Markdown").content.contains("Secure page"));
+                        assert!(
+                            result
+                                .markdown
+                                .as_ref()
+                                .expect("Markdown")
+                                .content
+                                .contains("Secure page")
+                        );
                     }
                     CrawlEvent::Error { error, .. } => errors.push(error),
                     CrawlEvent::Complete { .. } => {}

@@ -23,7 +23,7 @@ path = "../src/lib.rs"
 crate-type = ["cdylib"]
 
 [dependencies]
-crawlberg = { version = "1.13.7", path = "../../../../../crates/crawlberg", features = ["interact", "browser-chromiumoxide"] }
+crawlberg = { version = "1.13.7", path = "../../../../../crates/crawlberg", features = ["browser-chromiumoxide"] }
 futures = "0.3"
 magnus = "0.9"
 rb-sys = ">=0.9.130, <0.10"

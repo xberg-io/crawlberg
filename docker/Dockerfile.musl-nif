@@ -22,7 +22,6 @@ COPY Cargo.toml Cargo.lock ./
 COPY vendor/crawlberg-chromiumoxide/ vendor/crawlberg-chromiumoxide/
 COPY crates/crawlberg/ crates/crawlberg/
 COPY crates/crawlberg-robots/ crates/crawlberg-robots/
-COPY crates/crawlberg-bindings-common/ crates/crawlberg-bindings-common/
 COPY crates/crawlberg-browser/ crates/crawlberg-browser/
 COPY packages/elixir/native/crawlberg_nif/ packages/elixir/native/crawlberg_nif/
 

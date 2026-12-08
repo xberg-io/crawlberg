@@ -2,9 +2,12 @@
 #![allow(dead_code)]
 
 use std::future::Future;
+use std::pin::Pin;
 #[cfg(any(test, feature = "browser"))]
 use std::sync::Arc;
+use std::task::{Context, Poll};
 
+use futures::Stream;
 use tokio_stream::wrappers::ReceiverStream;
 use tracing::Instrument as _;
 
@@ -20,6 +23,36 @@ pub(super) const DEFAULT_MAX_CONCURRENT: usize = 10;
 
 /// Channel buffer multiplier relative to max_concurrent for streaming operations.
 const STREAM_BUFFER_MULTIPLIER: usize = 16;
+
+/// A stream of [`CrawlEvent`]s produced by [`CrawlEngine::crawl_stream`].
+///
+/// The channel type behind it is private, so a `tokio-stream` upgrade is not a
+/// breaking change to this signature. Poll it with any [`Stream`] combinator or
+/// with `while let Some(event) = stream.next().await`.
+pub struct CrawlEventStream {
+    inner: ReceiverStream<CrawlEvent>,
+}
+
+impl CrawlEventStream {
+    #[doc(hidden)]
+    pub(crate) fn new(receiver: tokio::sync::mpsc::Receiver<CrawlEvent>) -> Self {
+        Self {
+            inner: ReceiverStream::new(receiver),
+        }
+    }
+}
+
+impl Stream for CrawlEventStream {
+    type Item = CrawlEvent;
+
+    fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        Pin::new(&mut self.inner).poll_next(cx)
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.inner.size_hint()
+    }
+}
 
 impl CrawlEngine {
     /// Return a clone of this engine whose frontier is isolated to a single crawl call.
@@ -85,7 +118,8 @@ impl CrawlEngine {
     /// Crawl a website and return a stream of events as pages are processed.
     ///
     /// Uses the engine's trait implementations (strategy, frontier, etc.) for the crawl.
-    pub fn crawl_stream(&self, url: &str) -> ReceiverStream<CrawlEvent> {
+    /// The returned [`CrawlEventStream`] is an opaque stream type.
+    pub fn crawl_stream(&self, url: &str) -> CrawlEventStream {
         let admitted = self.admit(url).map(|(engine, seed)| (engine.for_one_crawl(), seed));
         let span = match &admitted {
             Ok((_, seed)) => tracing::info_span!("crawl.engine.crawl_stream", { URL_FULL } = %seed),
@@ -125,7 +159,7 @@ impl CrawlEngine {
             .instrument(span),
         );
 
-        ReceiverStream::new(rx)
+        CrawlEventStream::new(rx)
     }
 
     /// Admit each of `urls` and run `operation(engine, seed)` for it with bounded concurrency,

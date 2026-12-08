@@ -6,7 +6,20 @@ All notable changes to crawlberg are documented here.
 
 ### Removed
 
+- **Breaking:** remove the three items deprecated since 1.9, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md): `CrawlResult.normalized_urls` (always empty; use `CrawlPageResult.normalized_url` or `CrawlResult::unique_normalized_urls`), `BrowserProfile::chrome_args` (read the public `user_data_dir` field), and `NativeBrowserConfig.proxy_url` (set `proxy: Option<UpstreamProxy>` instead).
 - **Breaking:** drop Intel macOS (`x86_64-apple-darwin`). Microsoft ships no x86_64 macOS ONNX Runtime past 1.23.2, so Apple Silicon (`aarch64-apple-darwin`) is the only macOS target. The release no longer builds or publishes Intel macOS Python wheels, Node (`@xberg-io/crawlberg-darwin-x64`), Ruby, CLI, FFI, Java, C#, Elixir or Dart artifacts, and the CLI proxy and `install.sh` now fail with an explicit error on Intel Macs.
+- **Breaking:** delete the unused, published `crawlberg-bindings-common` crate, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). No crate depended on it.
+
+### Changed
+
+- **Breaking:** remove the `interact` Cargo feature, a pure alias for `browser`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). Enable `browser` instead.
+- **Breaking:** remove the empty `native-runtime` marker feature and make the default feature set empty, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md).
+- **Breaking:** fold the `otel` Cargo feature into `ai`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). `ai` now enables `liter-llm/otel`; the CLI keeps its own `otel` feature for its OTLP exporter.
+- **Breaking:** mark `http::HttpResponse` and the extensible public enums (`Decision`, `AntibotError`, `BypassBody`, `BudgetError`, `CookieDomainError`, `SsrfError`, `WafRulesError`, `WafWatchError`) `#[non_exhaustive]`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). Add a wildcard arm when matching them. `HttpResponse` gains `new`, `with_body_bytes`, `with_headers` and `with_final_url` for construction outside the crate.
+- **Breaking:** `CrawlEvent::Page` now carries `Arc<CrawlPageResult>` instead of `Box<CrawlPageResult>`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). Delivering one page to several consumers costs a reference-count bump instead of a full copy; access the page through the `Arc`'s `Deref`.
+- **Breaking:** `CrawlEngine::crawl_stream` now returns the opaque `CrawlEventStream` instead of `tokio_stream::wrappers::ReceiverStream`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md), so a `tokio-stream` upgrade is not a breaking change. The type implements `Stream<Item = CrawlEvent> + Send`.
+- **Breaking:** remove the unimplemented `Decision::RotateProxy`, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). A `Decision` match needs one fewer arm.
+- **Breaking:** remove the duplicate `http::BrowserExtras` and use `types::BrowserExtras` everywhere, per [ADR-0008](adrs/0008-bound-the-2-0-0-breaking-set.md). `HttpResponse.browser_extras`, `Landing.extras` and the browser-to-crawl conversion now carry the serializable public type.
 
 ## [1.13.7] - 2026-12-02
 

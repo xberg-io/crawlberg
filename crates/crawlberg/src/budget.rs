@@ -28,6 +28,7 @@ pub trait PageBudget: Send + Sync + 'static {
 
 /// Errors returned by a [`PageBudget`] implementation.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum BudgetError {
     /// Page allowance has been exhausted.
     #[error("page budget exhausted")]

@@ -13,16 +13,10 @@ fn make_response(status: u16, headers: Vec<(&str, &str)>, body: &str) -> HttpRes
         header_map.entry(k.to_lowercase()).or_default().push(v.to_string());
     }
     let body_bytes = body.as_bytes().to_vec();
-    HttpResponse {
-        status,
-        content_type: "text/html".into(),
-        body: body.to_string(),
-        body_bytes,
-        headers: header_map,
-        browser_extras: None,
-        final_url: "https://example.com/".into(),
-        screenshot: None,
-    }
+    HttpResponse::new(status, "text/html", body)
+        .with_body_bytes(body_bytes)
+        .with_headers(header_map)
+        .with_final_url("https://example.com/")
 }
 
 const OLD_RULES_TOML: &str = r#"

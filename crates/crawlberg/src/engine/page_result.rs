@@ -1,5 +1,7 @@
 //! Turning a completed fetch into a [`CrawlPageResult`] and the events that accompany it.
 
+use std::sync::Arc;
+
 use url::Url;
 
 use super::CrawlEngine;
@@ -246,7 +248,7 @@ impl CrawlEngine {
             .await;
 
         if let Some(sender) = context.tx {
-            let page_event = CrawlEvent::Page { result: Box::new(page) };
+            let page_event = CrawlEvent::Page { result: Arc::new(page) };
             if sender.send(page_event.clone()).await.is_err() {
                 return true;
             }
@@ -262,7 +264,7 @@ impl CrawlEngine {
             // crawl() has no sink and would otherwise deep-copy every page and drop it.
             if let Some(ref sink) = self.event_sink {
                 sink.emit(CrawlEvent::Page {
-                    result: Box::new(page.clone()),
+                    result: Arc::new(page.clone()),
                 })
                 .await;
             }

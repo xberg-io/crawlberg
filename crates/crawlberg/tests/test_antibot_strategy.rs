@@ -180,42 +180,6 @@ async fn decision_retry_causes_second_attempt() {
     assert!(result.is_ok(), "expected Ok after retry, got {result:?}");
 }
 
-/// `RotateProxy` is not yet implemented. The engine should log a warning and
-/// fall through to `Accept` semantics — the scrape must still succeed.
-#[tokio::test]
-async fn decision_rotate_proxy_falls_through_to_accept() {
-    let mock = MockServer::start().await;
-    Mock::given(method("GET"))
-        .and(path("/proxy"))
-        .respond_with(
-            ResponseTemplate::new(200)
-                .set_body_string("<html><body>ok</body></html>")
-                .append_header("content-type", "text/html"),
-        )
-        .mount(&mock)
-        .await;
-
-    let strategy = FixedDecisionStrategy {
-        decision: Decision::RotateProxy,
-    };
-
-    let handle = engine_with(CrawlConfig {
-        dispatch: Some(DispatchProfile {
-            antibot_strategy: Some(Arc::new(strategy)),
-            strategy: EscalationStrategy::None,
-            ..DispatchProfile::default()
-        }),
-        browser: crawlberg::BrowserConfig {
-            mode: BrowserMode::Never,
-            ..Default::default()
-        },
-        ..allow_private_config()
-    });
-
-    let result = scrape(&handle, &format!("{}/proxy", mock.uri())).await;
-    assert!(result.is_ok(), "RotateProxy should fall through to Accept: {result:?}");
-}
-
 /// `EscalateBrowser` with `BrowserMode::Never` and `EscalationStrategy::None`
 /// means there is no browser tier to escalate to. The engine must surface an
 /// error rather than returning the response body.

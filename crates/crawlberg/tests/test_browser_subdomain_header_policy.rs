@@ -300,7 +300,7 @@ async fn should_withhold_seed_headers_after_a_chrome_subresource_redirect_to_a_s
     assert_withheld(at(&requests, "/target"), "sub.localhost");
 }
 
-#[cfg(feature = "interact")]
+#[cfg(feature = "browser")]
 async fn interaction_fetch_redirect(backend: BrowserBackend, allow_public: bool) {
     let server = MockServer::start().await;
     let native = backend == BrowserBackend::Native;
@@ -658,13 +658,13 @@ async fn should_forward_only_allowed_public_headers_after_a_stealth_native_fetch
     native_script_redirect(false, BrowserMode::Stealth, true).await;
 }
 
-#[cfg(feature = "interact")]
+#[cfg(feature = "browser")]
 #[tokio::test(flavor = "multi_thread")]
 async fn should_withhold_seed_headers_after_an_interaction_fetch_redirect_to_a_subdomain() {
     interaction_fetch_redirect(BrowserBackend::Chromiumoxide, false).await;
 }
 
-#[cfg(all(feature = "interact", feature = "browser-native"))]
+#[cfg(all(feature = "browser", feature = "browser-native"))]
 #[tokio::test(flavor = "multi_thread")]
 async fn should_forward_only_allowed_public_headers_for_a_native_interaction_page_fetch() {
     interaction_fetch_redirect(BrowserBackend::Native, true).await;

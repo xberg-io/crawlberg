@@ -57,6 +57,8 @@ use crate::tower::CrawlRequest;
 use crate::traits::*;
 use crate::types::*;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use batch::CrawlEventStream;
 pub use builder::CrawlEngineBuilder;
 
 /// The main crawl engine, composed of pluggable trait implementations.

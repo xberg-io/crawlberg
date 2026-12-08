@@ -10,10 +10,10 @@ use crawlberg_browser::adapter::{
 use tracing::Instrument as _;
 
 use crate::error::CrawlError;
-use crate::http::{BrowserExtras, HttpResponse};
+use crate::http::HttpResponse;
 use crate::telemetry::attributes::{CRAWL_BROWSER_BACKEND, CRAWL_BROWSER_SESSION_ID, CRAWL_PAGES_RENDERED};
 use crate::telemetry::metrics::registry;
-use crate::types::{BrowserWait, CookieInfo, CrawlConfig, ResponseMeta};
+use crate::types::{BrowserExtras, BrowserWait, CookieInfo, CrawlConfig, ResponseMeta};
 
 /// Process-wide monotonic session counter for `crawl.browser.session_id`.
 static NATIVE_SESSION_COUNTER: AtomicU64 = AtomicU64::new(1);
@@ -229,7 +229,6 @@ fn to_native_cookies(prior_cookies: Option<&[CookieInfo]>) -> Vec<NBCookie> {
 }
 
 /// Assemble the native backend's render configuration from the crawl config.
-#[allow(deprecated)]
 pub(crate) fn build_native_config(
     config: &CrawlConfig,
     url: &str,
@@ -244,7 +243,6 @@ pub(crate) fn build_native_config(
         respect_robots_txt: config.respect_robots_txt,
         stealth: matches!(config.browser.mode, crate::types::BrowserMode::Stealth),
         proxy: native_proxy(config, url)?,
-        proxy_url: None,
         prior_cookies,
         block_url_patterns: config.browser.block_url_patterns.clone(),
         eval_script: config.browser.eval_script.clone(),

@@ -28,7 +28,7 @@ crate-type = ["cdylib"]
 default = []
 
 [dependencies]
-crawlberg = { version = "1.13.7", path = "../../../../crates/crawlberg", features = ["interact", "browser-chromiumoxide"] }
+crawlberg = { version = "1.13.7", path = "../../../../crates/crawlberg", features = ["browser-chromiumoxide"] }
 futures-util = "0.3"
 rustler = "0.39"
 serde = { version = "1", features = ["derive"] }

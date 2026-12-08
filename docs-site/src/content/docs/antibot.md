@@ -12,7 +12,7 @@ Three layers compose the antibot system:
 2. **Decision Hook** — `AntibotStrategy` trait pair: `pre_request` (warm external state) and `post_response` (inspect response, decide next action).
 3. **Dispatch Policy** — `DispatchProfile` combines escalation strategy, retry policy, classifier, domain state, budget, and optional bypass provider.
 
-When a WAF signal is detected, the engine consults the strategy and retry policy to decide whether to retry, escalate to the browser tier, route through a caller-supplied bypass provider, or stop. `Decision::RotateProxy` is present but not implemented; it logs and falls through to `Accept`.
+When a WAF signal is detected, the engine consults the strategy and retry policy to decide whether to retry, escalate to the browser tier, route through a caller-supplied bypass provider, or stop.
 
 ## The `AntibotStrategy` trait
 
@@ -43,9 +43,6 @@ pub enum Decision {
     Accept,
     /// Retry the same tier after `backoff` (Duration).
     Retry { backoff: Duration },
-    /// Rotate to a different proxy and retry (not yet implemented).
-    /// Logs a warn!() and falls through to Accept for now.
-    RotateProxy,
     /// Force escalation to the Browser tier, bypassing the retry policy.
     EscalateBrowser,
 }

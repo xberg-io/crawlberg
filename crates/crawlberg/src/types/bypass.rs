@@ -19,6 +19,7 @@ use crate::error::CrawlError;
 /// ~keep rendered is text in UTF-8 that still holds the `<meta charset>` of the page, and bytes
 /// ~keep the vendor passed through are in the character set of the page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BypassBody {
     /// `body_bytes` holds the bytes the origin sent. The engine decides their character set, as
     /// it does for its own HTTP fetch, and does not read `body`.

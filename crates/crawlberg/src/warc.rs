@@ -258,6 +258,7 @@ fn http_reason_phrase(status: u16) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
 
     #[test]
     fn test_make_record_id_format() {
@@ -300,7 +301,7 @@ mod tests {
         let sink = WarcEventSink::new(&path).expect("sink creation should succeed");
 
         let event = CrawlEvent::Page {
-            result: Box::new(page_result(
+            result: Arc::new(page_result(
                 "https://example.com/a",
                 200,
                 "text/html",
@@ -354,7 +355,7 @@ mod tests {
 
         for i in 0..3 {
             let event = CrawlEvent::Page {
-                result: Box::new(page_result(
+                result: Arc::new(page_result(
                     &format!("https://example.com/{i}"),
                     200,
                     "text/html",

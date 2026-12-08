@@ -1246,13 +1246,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "crawlberg-bindings-common"
-version = "1.13.7"
-dependencies = [
- "crawlberg",
-]
-
-[[package]]
 name = "crawlberg-browser"
 version = "1.13.7"
 dependencies = [

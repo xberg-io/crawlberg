@@ -70,21 +70,16 @@ fn parse_http_fixture(content: &str) -> HttpResponse {
     }
 
     let body: String = lines.collect::<Vec<_>>().join("\n");
-    let body_bytes = body.as_bytes().to_vec();
 
-    HttpResponse {
+    HttpResponse::new(
         status,
-        content_type: headers_map
+        headers_map
             .get("content-type")
             .and_then(|v| v.first().cloned())
             .unwrap_or_default(),
         body,
-        body_bytes,
-        headers: headers_map,
-        browser_extras: None,
-        final_url: String::new(),
-        screenshot: None,
-    }
+    )
+    .with_headers(headers_map)
 }
 
 #[test]

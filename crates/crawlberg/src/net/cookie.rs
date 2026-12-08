@@ -20,6 +20,7 @@ use reqwest::header::HeaderValue;
 
 /// Error rejecting a cookie's `Domain` attribute.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum CookieDomainError {
     /// The `Domain` attribute is neither the response host nor a parent of it. Accepting
     /// it would let any origin set a cookie scoped to an unrelated host.

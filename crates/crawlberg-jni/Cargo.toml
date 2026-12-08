@@ -27,7 +27,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 async-trait.workspace = true
-crawlberg = { version = "1.13.7", path = "../crawlberg", features = ["interact", "browser-chromiumoxide"] }
+crawlberg = { version = "1.13.7", path = "../crawlberg", features = ["browser-chromiumoxide"] }
 futures-util = "0.3"
 jni = "0.22"
 serde_json.workspace = true

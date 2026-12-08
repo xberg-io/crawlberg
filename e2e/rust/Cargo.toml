@@ -22,7 +22,7 @@ path = "src/main.rs"
 [dependencies]
 axum = "0.8"
 brotli = "9"
-crawlberg = { path = "../../crates/crawlberg", default-features = false, features = ["interact", "browser-chromiumoxide"] }
+crawlberg = { path = "../../crates/crawlberg", default-features = false, features = ["browser-chromiumoxide"] }
 flate2 = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

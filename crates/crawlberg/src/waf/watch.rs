@@ -35,6 +35,7 @@ impl Drop for WatchHandle {
 
 /// Error returned when setting up a [`WatchHandle`].
 #[derive(Debug, Error)]
+#[non_exhaustive]
 pub enum WatchError {
     /// The underlying `notify` watcher could not be created or configured.
     #[error("watch setup: {0}")]

@@ -56,6 +56,7 @@ use crate::types::WafSignal;
 
 /// Errors from [`AntibotStrategy`] hook invocations.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum AntibotError {
     /// The `pre_request` hook failed.
     #[error("antibot pre-request hook failed: {0}")]
@@ -70,6 +71,7 @@ pub enum AntibotError {
 /// Returned by [`AntibotStrategy::post_response`]. The engine translates each
 /// variant into its internal `RetryDirective` before the retry-policy sees it.
 #[derive(Debug, Clone)]
+#[non_exhaustive]
 pub enum Decision {
     /// Continue normally — hand the response to the retry policy as usual.
     Accept,
@@ -81,12 +83,6 @@ pub enum Decision {
         /// How long to wait before the retry.
         backoff: Duration,
     },
-    /// Rotate to a different proxy and retry the same tier.
-    ///
-    /// **Not yet implemented.** The engine logs a `tracing::warn!` and falls
-    /// through to `Accept` behaviour. A proxy-pool config surface is tracked as
-    /// a follow-up.
-    RotateProxy,
     /// Force escalation to the Browser tier, bypassing the retry policy.
     ///
     /// Translated to `RetryDirective::Escalate { reason: EscalationReason::AntibotEscalate }`.

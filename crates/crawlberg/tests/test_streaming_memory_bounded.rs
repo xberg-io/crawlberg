@@ -16,6 +16,15 @@ fn default_engine() -> crawlberg::CrawlEngineHandle {
     engine_with_config(CrawlConfig::builder().allow_private_networks(true).build())
 }
 
+/// `crawl_stream` returns an opaque stream type that callers can poll, and it is `Send`, so
+/// a `tokio-stream` upgrade no longer changes the public signature.
+#[test]
+fn crawl_stream_returns_an_opaque_send_event_stream() {
+    fn assert_send_stream<S: tokio_stream::Stream<Item = CrawlEvent> + Send>() {}
+    assert_send_stream::<crawlberg::CrawlEventStream>();
+    let _: fn(&crawlberg::CrawlEngine, &str) -> crawlberg::CrawlEventStream = crawlberg::CrawlEngine::crawl_stream;
+}
+
 /// Create a mock server with N linked pages (chain: /page0 -> /page1 -> /page2 -> ...).
 async fn setup_mock_chain(n: usize) -> (MockServer, String) {
     let mock = MockServer::start().await;
@@ -318,10 +327,10 @@ async fn request_count(mock: &MockServer, path_prefix: &str) -> usize {
 
 /// Wait for the stream's first event and require it to be a page. A crawl that never yields one
 /// fails here after `limit` instead of hanging the test.
-async fn expect_first_page(
-    stream: &mut tokio_stream::wrappers::ReceiverStream<CrawlEvent>,
-    limit: std::time::Duration,
-) {
+async fn expect_first_page<S>(stream: &mut S, limit: std::time::Duration)
+where
+    S: tokio_stream::Stream<Item = CrawlEvent> + Unpin,
+{
     let event = tokio::time::timeout(limit, stream.next())
         .await
         .expect("the stream must yield its first event in time")
@@ -456,6 +465,58 @@ impl crawlberg::EventSink for CompleteSinkCounter {
         if matches!(event, CrawlEvent::Complete { .. }) {
             self.completes.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         }
+    }
+}
+
+/// Keeps the `Arc` each streamed page event carries, so a test can compare it with the
+/// `Arc` the consumer received.
+#[derive(Clone, Default)]
+struct PageArcSink {
+    seen: std::sync::Arc<tokio::sync::Mutex<Vec<std::sync::Arc<crawlberg::CrawlPageResult>>>>,
+}
+
+#[async_trait::async_trait]
+impl crawlberg::EventSink for PageArcSink {
+    async fn emit(&self, event: CrawlEvent) {
+        if let CrawlEvent::Page { result } = event {
+            self.seen.lock().await.push(result);
+        }
+    }
+}
+
+/// A page delivered to both the event sink and the stream must be one `Arc`, not a copy of
+/// the page for each consumer.
+#[tokio::test]
+async fn a_streamed_page_is_shared_with_the_event_sink() {
+    let (_mock, url) = setup_mock_chain(2).await;
+    let sink = PageArcSink::default();
+    let engine = crawlberg::CrawlEngine::builder()
+        .config(CrawlConfig::builder().allow_private_networks(true).build())
+        .event_sink(sink.clone())
+        .build()
+        .expect("engine build must not fail");
+
+    let events: Vec<CrawlEvent> = engine.crawl_stream(&url).collect().await;
+    let streamed: Vec<&std::sync::Arc<crawlberg::CrawlPageResult>> = events
+        .iter()
+        .filter_map(|event| match event {
+            CrawlEvent::Page { result } => Some(result),
+            _ => None,
+        })
+        .collect();
+    let sunk = sink.seen.lock().await.clone();
+
+    assert_eq!(streamed.len(), 2, "the chain has two pages");
+    assert_eq!(sunk.len(), 2, "the sink must see both pages");
+    for (streamed, sunk) in streamed.iter().zip(sunk.iter()) {
+        assert!(
+            std::sync::Arc::ptr_eq(streamed, sunk),
+            "the stream and the sink must share one page instead of cloning it"
+        );
+        assert!(
+            std::sync::Arc::strong_count(streamed) >= 2,
+            "the streamed event and the sink must both hold the page"
+        );
     }
 }
 

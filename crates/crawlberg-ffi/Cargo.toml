@@ -30,8 +30,7 @@ ignored = ["serde", "serde_json", "tokio", "futures-util"]
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["interact", "browser-chromiumoxide", "crawlberg/native-runtime"]
-interact = ["crawlberg/interact"]
+default = ["browser-chromiumoxide"]
 browser-chromiumoxide = ["crawlberg/browser-chromiumoxide"]
 
 [dependencies]
