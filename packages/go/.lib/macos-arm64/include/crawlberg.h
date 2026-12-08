@@ -695,10 +695,17 @@ void cberg_batch_crawl_results_free(CBERGAlefHandle handle);
 char *cberg_batch_crawl_results_results(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `results` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_batch_crawl_results_results_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `results` list as an owned `BatchCrawlResult` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_batch_crawl_result_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_batch_crawl_result_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -841,10 +848,17 @@ void cberg_batch_scrape_results_free(CBERGAlefHandle handle);
 char *cberg_batch_scrape_results_results(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `results` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_batch_scrape_results_results_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `results` list as an owned `BatchScrapeResult` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_batch_scrape_result_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_batch_scrape_result_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -1118,10 +1132,17 @@ char *cberg_browser_extras_eval_result(CBERGAlefHandle handle);
 char *cberg_browser_extras_network_events(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `network_events` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_browser_extras_network_events_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `network_events` list as an owned `ResponseMeta` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_response_meta_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_response_meta_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -1138,10 +1159,17 @@ CBERGAlefHandle cberg_browser_extras_network_events_get(CBERGAlefHandle handle,
 char *cberg_browser_extras_cookies(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `cookies` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_browser_extras_cookies_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `cookies` list as an owned `CookieInfo` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_cookie_info_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_cookie_info_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -1238,10 +1266,17 @@ char *cberg_citation_result_content(CBERGAlefHandle handle);
 char *cberg_citation_result_references(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `references` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_citation_result_references_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `references` list as an owned `CitationReference` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_citation_reference_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_citation_reference_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -2310,10 +2345,17 @@ CBERGAlefHandle cberg_crawl_page_result_metadata(CBERGAlefHandle handle);
 char *cberg_crawl_page_result_links(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `links` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_crawl_page_result_links_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `links` list as an owned `LinkInfo` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_link_info_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_link_info_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -2330,10 +2372,17 @@ CBERGAlefHandle cberg_crawl_page_result_links_get(CBERGAlefHandle handle,
 char *cberg_crawl_page_result_images(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `images` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_crawl_page_result_images_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `images` list as an owned `ImageInfo` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_image_info_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_image_info_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -2350,10 +2399,17 @@ CBERGAlefHandle cberg_crawl_page_result_images_get(CBERGAlefHandle handle,
 char *cberg_crawl_page_result_feeds(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `feeds` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_crawl_page_result_feeds_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `feeds` list as an owned `FeedInfo` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_feed_info_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_feed_info_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -2370,10 +2426,17 @@ CBERGAlefHandle cberg_crawl_page_result_feeds_get(CBERGAlefHandle handle,
 char *cberg_crawl_page_result_json_ld(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `json_ld` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_crawl_page_result_json_ld_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `json_ld` list as an owned `JsonLdEntry` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_json_ld_entry_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_json_ld_entry_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -2541,10 +2604,17 @@ void cberg_crawl_result_free(CBERGAlefHandle handle);
 char *cberg_crawl_result_pages(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `pages` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_crawl_result_pages_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `pages` list as an owned `CrawlPageResult` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_crawl_page_result_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_crawl_page_result_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -2593,10 +2663,17 @@ char *cberg_crawl_result_error(CBERGAlefHandle handle);
 char *cberg_crawl_result_cookies(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `cookies` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_crawl_result_cookies_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `cookies` list as an owned `CookieInfo` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_cookie_info_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_cookie_info_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -3257,10 +3334,17 @@ void cberg_interaction_result_free(CBERGAlefHandle handle);
 char *cberg_interaction_result_action_results(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `action_results` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_interaction_result_action_results_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `action_results` list as an owned `ActionResult` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_action_result_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_action_result_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -3461,10 +3545,17 @@ void cberg_map_result_free(CBERGAlefHandle handle);
 char *cberg_map_result_urls(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `urls` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_map_result_urls_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `urls` list as an owned `SitemapUrl` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_sitemap_url_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_sitemap_url_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -3930,6 +4021,24 @@ CBERGAlefHandle cberg_page_metadata_article(CBERGAlefHandle handle);
 char *cberg_page_metadata_hreflangs(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `hreflangs` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_page_metadata_hreflangs_len(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `hreflangs` list as an owned `HreflangEntry` handle.
+ *
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_hreflang_entry_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_page_metadata_hreflangs_get(CBERGAlefHandle handle,
+                                                  uintptr_t index);
+
+/**
  * Get the `favicons` field from a `PageMetadata`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -3939,6 +4048,24 @@ char *cberg_page_metadata_hreflangs(CBERGAlefHandle handle);
 char *cberg_page_metadata_favicons(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `favicons` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_page_metadata_favicons_len(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `favicons` list as an owned `FaviconInfo` handle.
+ *
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_favicon_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_page_metadata_favicons_get(CBERGAlefHandle handle,
+                                                 uintptr_t index);
+
+/**
  * Get the `headings` field from a `PageMetadata`.
  * A non-null returned pointer is owned by the caller.
  * It must be freed with `cberg_free_string`.
@@ -3946,6 +4073,24 @@ char *cberg_page_metadata_favicons(CBERGAlefHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 char *cberg_page_metadata_headings(CBERGAlefHandle handle);
+
+/**
+ * Number of elements in the `headings` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_page_metadata_headings_len(CBERGAlefHandle handle);
+
+/**
+ * Get one element of the `headings` list as an owned `HeadingInfo` handle.
+ *
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_heading_info_free`.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+CBERGAlefHandle cberg_page_metadata_headings_get(CBERGAlefHandle handle,
+                                                 uintptr_t index);
 
 /**
  * Get the `word_count` field from a `PageMetadata`.
@@ -4186,10 +4331,17 @@ CBERGAlefHandle cberg_scrape_result_metadata(CBERGAlefHandle handle);
 char *cberg_scrape_result_links(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `links` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_scrape_result_links_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `links` list as an owned `LinkInfo` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_link_info_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_link_info_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -4206,10 +4358,17 @@ CBERGAlefHandle cberg_scrape_result_links_get(CBERGAlefHandle handle,
 char *cberg_scrape_result_images(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `images` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_scrape_result_images_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `images` list as an owned `ImageInfo` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_image_info_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_image_info_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -4226,10 +4385,17 @@ CBERGAlefHandle cberg_scrape_result_images_get(CBERGAlefHandle handle,
 char *cberg_scrape_result_feeds(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `feeds` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_scrape_result_feeds_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `feeds` list as an owned `FeedInfo` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_feed_info_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_feed_info_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -4246,10 +4412,17 @@ CBERGAlefHandle cberg_scrape_result_feeds_get(CBERGAlefHandle handle,
 char *cberg_scrape_result_json_ld(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `json_ld` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_scrape_result_json_ld_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `json_ld` list as an owned `JsonLdEntry` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_json_ld_entry_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_json_ld_entry_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
@@ -4355,10 +4528,17 @@ CBERGAlefHandle cberg_scrape_result_response_meta(CBERGAlefHandle handle);
 char *cberg_scrape_result_assets(CBERGAlefHandle handle);
 
 /**
+ * Number of elements in the `assets` list. Returns 0 for `None` or an invalid handle.
+ * # Safety
+ * `handle` must be a valid handle returned by this library.
+ */
+uintptr_t cberg_scrape_result_assets_len(CBERGAlefHandle handle);
+
+/**
  * Get one element of the `assets` list as an owned `DownloadedAsset` handle.
  *
- * Returns 0 when `index` is out of range or `handle` is invalid. The returned handle must be
- * freed with `cberg_downloaded_asset_free`.
+ * Returns 0 when `index` is out of range, the list is `None`, or `handle` is invalid. The
+ * returned handle must be freed with `cberg_downloaded_asset_free`.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
