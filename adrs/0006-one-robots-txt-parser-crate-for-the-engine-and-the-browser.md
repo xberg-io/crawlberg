@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-09-29
-decision-makers: ["Tobias Perelstein"]
+decision-makers: ["Tobias Perlstein"]
 ---
 
 # One robots.txt parser crate for the engine and the browser

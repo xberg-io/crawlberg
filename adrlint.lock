@@ -34,7 +34,7 @@ blake3 = "cffbf82a02be5d52f579544417d86aaf6857ac9af7b942169c923018b4744c7e"
 [adrs."adrs/0006-one-robots-txt-parser-crate-for-the-engine-and-the-browser.md"]
 number = 6
 status = "accepted"
-blake3 = "77afcc51d438a871b307acd385843c2d631920310842a77dcb9f3a3834957241"
+blake3 = "f5158eec00ea3d929212ba1ff1a113e4f7560fcf20ff5fd5f8c6b18733113801"
 
 [adrs."adrs/0008-bound-the-2-0-0-breaking-set.md"]
 number = 8
