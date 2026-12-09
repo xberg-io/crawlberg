@@ -10,6 +10,9 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio_rustls::TlsAcceptor;
 
 async fn tls_origin() -> (String, tokio::task::JoinHandle<()>) {
+    // This fixture only needs a crypto provider; rustls marks `ring` deprecated in favour of a
+    // post-quantum-capable default, which this dev-dependency does not enable. ~keep
+    #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()

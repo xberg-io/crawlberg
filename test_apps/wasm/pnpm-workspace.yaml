@@ -9,7 +9,7 @@ allowBuilds:
   esbuild: true
   tree-sitter: true
 minimumReleaseAgeExclude:
-  - "@xberg-io/crawlberg-wasm@1.12.2 || 1.13.2"
+  - "@xberg-io/crawlberg-wasm@1.12.2 || 1.13.2 || 2.0.0"
   - "@rollup/rollup-android-arm-eabi@4.65.1"
   - "@rollup/rollup-android-arm64@4.65.1"
   - "@rollup/rollup-darwin-arm64@4.65.1"
