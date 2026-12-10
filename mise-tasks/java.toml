@@ -40,4 +40,3 @@ run = [
 description = "Run Java E2E tests"
 dir = "{{config_root}}/e2e/java"
 run = "mvn -B -DtrimStackTrace=false -Dsurefire.useFile=false test"
-

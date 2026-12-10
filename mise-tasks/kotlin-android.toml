@@ -6,4 +6,3 @@ description = "Run kotlin-android E2E tests as host JVM unit tests (no emulator)
 # environment, auto-spawning a mock server if unset. ~keep
 dir = "{{config_root}}/e2e/kotlin_android"
 run = "gradle test --no-daemon"
-

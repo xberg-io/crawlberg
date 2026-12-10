@@ -15,4 +15,3 @@ description = "Run generated Elixir E2E tests"
 dir = "{{config_root}}/e2e/elixir"
 env = { CRAWLBERG_BUILD = "1", CRAWLBERG_ALLOW_PRIVATE_NETWORK = "true" }
 run = ["mix deps.get", "mix test"]
-

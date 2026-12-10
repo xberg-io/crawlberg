@@ -10,4 +10,3 @@ run_windows = "{{vars.unix_only}}"
 description = "Run C E2E tests"
 run = 'make -C e2e/c LIBDIR="$PWD/target/debug" clean all test'
 run_windows = "{{vars.unix_only}}"
-

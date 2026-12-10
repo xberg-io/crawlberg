@@ -4,7 +4,6 @@
 # without it a fingerprint decides every status. It exists for the fingerprints whose only signal
 # proves CDN presence rather than a block, which must not decide a 429, a 503 or a 2xx (crawlberg#197).
 
-
 [[fingerprint]]
 id = "cloudflare_challenge_v1"
 vendor = "cloudflare"
@@ -106,7 +105,6 @@ kind = "response_header"
 name = "server"
 value_contains = "cloudflare"
 
-
 [[fingerprint]]
 id = "datadome_header"
 vendor = "datadome"
@@ -168,7 +166,6 @@ weight = 0.9
 kind = "body_substring"
 pattern = "datadome"
 
-
 [[fingerprint]]
 id = "perimeterx_header"
 vendor = "perimeterx"
@@ -206,7 +203,6 @@ statuses = [403, 429, 503]
 [[fingerprint.signals]]
 kind = "body_substring"
 pattern = "perimeterx"
-
 
 [[fingerprint]]
 id = "imperva_sucuri_header"
@@ -312,7 +308,6 @@ kind = "response_header"
 name = "server"
 value_contains = "incapsula"
 
-
 [[fingerprint]]
 id = "aws_waf_action_header"
 vendor = "aws-waf"
@@ -346,7 +341,6 @@ weight = 0.8
 kind = "body_substring"
 pattern = "awselb"
 
-
 # ~keep `server: AkamaiGHost` is on every response Akamai serves, so it decides a 403 only.
 [[fingerprint]]
 id = "akamai_server_ghost"
@@ -357,7 +351,6 @@ statuses = [403]
 kind = "response_header"
 name = "server"
 value_contains = "akamaighost"
-
 
 # ~keep `server: BIG-IP` is on every response the load balancer serves, so it decides a 403 only.
 [[fingerprint]]
@@ -378,7 +371,6 @@ weight = 0.9
 [[fingerprint.signals]]
 kind = "body_substring"
 pattern = "bigipserver"
-
 
 [[fingerprint]]
 id = "generic_request_blocked"

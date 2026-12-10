@@ -19,4 +19,3 @@ run = "swift test --filter ReleasedConstructorTests"
 description = "Run generated Swift E2E tests"
 run = "bash scripts/e2e/swift/test.sh"
 run_windows = "{{vars.unix_only}}"
-

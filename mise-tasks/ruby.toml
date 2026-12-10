@@ -20,4 +20,3 @@ run = [
 description = "Run Ruby E2E tests"
 dir = "{{config_root}}/e2e/ruby"
 run = 'BUNDLE_GEMFILE="../../packages/ruby/Gemfile" bundle exec rspec'
-

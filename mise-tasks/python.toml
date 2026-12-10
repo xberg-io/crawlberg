@@ -30,4 +30,3 @@ run = [
 description = "Run Python E2E tests"
 dir = "{{config_root}}/e2e/python"
 run = ["uv run pytest", "uv run pytest ../../packages/python/tests"]
-

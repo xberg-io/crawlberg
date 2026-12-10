@@ -9,4 +9,3 @@ run = "shellcheck *.sh *.bats"
 description = "Run brew E2E tests (crawlberg CLI; auto-builds and prepends to PATH)"
 depends = ["rust:cli:build", "e2e:build"]
 run = 'PATH="$PWD/target/release:$PATH" bash scripts/task/brew-e2e-test.sh'
-

@@ -24,4 +24,3 @@ run = [
 description = "Run TypeScript E2E tests"
 dir = "{{config_root}}/e2e/node"
 run = ["pnpm install --silent", "pnpm test"]
-

@@ -10,4 +10,3 @@ run = "zig build test"
 description = "Run generated Zig E2E tests"
 run = "bash scripts/e2e/zig/test.sh"
 run_windows = "{{vars.unix_only}}"
-
