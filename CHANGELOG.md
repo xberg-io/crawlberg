@@ -8,8 +8,8 @@ All notable changes to crawlberg are documented here.
 
 - Regenerate every binding on alef 0.135.13 and follow the toolchains v1.27.3 baseline: ten tool pins, the shared
   task file and the package manifests' pnpm version move, and the generated bindings, stubs, docs, e2e suites and
-  registry-mode test apps are re-emitted at that version. The PHP binding picks up the structural-newtype fixes
-  (alef#1082, alef#1086), and `test_apps/python/uv.lock` is re-resolved against 2.0.0.
+  registry-mode test apps are re-emitted at that version. The PHP binding picks up the structural-newtype
+  constructor fix (alef#1082), and `test_apps/python/uv.lock` is re-resolved against 2.0.0.
 
 ## [2.0.0] - 2026-12-08
 
