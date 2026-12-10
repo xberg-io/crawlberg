@@ -37,4 +37,3 @@ dir = "{{config_root}}/e2e/wasm"
 # packages (CI defaults install to --frozen-lockfile, which fails pre-publish and on
 # regen-bumped devDeps). ~keep
 run = ["pnpm install --no-frozen-lockfile", "pnpm exec vitest run"]
-

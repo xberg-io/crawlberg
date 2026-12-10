@@ -44,4 +44,3 @@ run_windows = [
   "composer install --no-progress --prefer-dist",
   'php -c php-crawlberg.ini vendor\bin\phpunit.bat',
 ]
-

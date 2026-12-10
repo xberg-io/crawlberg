@@ -16,4 +16,3 @@ run = ["go clean", """python -c "import shutil; shutil.rmtree('bin', ignore_erro
 description = "Run Go E2E tests"
 run = "bash scripts/e2e/go/test.sh"
 run_windows = 'pwsh -Command "cd e2e/go; go test -timeout 30m -v ./..."'
-

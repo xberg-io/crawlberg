@@ -35,11 +35,14 @@ run = "python scripts/ci/rust/windows766.py verify"
 
 ["binding-compatibility:declarations"]
 description = "Test the released-call reader and check tagged Python and Swift declarations"
-run = ["""\
+run = [
+  """\
   uv run --no-project --with-requirements scripts/ci/requirements-released-constructors.txt \
-  python -m unittest discover -s scripts/ci -p 'test_released_constructors.py'""", """\
+  python -m unittest discover -s scripts/ci -p 'test_released_constructors.py'""",
+  """\
   uv run --no-project --with-requirements scripts/ci/requirements-released-constructors.txt \
-  python scripts/ci/check_released_constructors.py"""]
+  python scripts/ci/check_released_constructors.py""",
+]
 
 ["binding-compatibility:python"]
 description = "Execute the canonical Python released-call gate on the freshly built extension"
@@ -53,4 +56,3 @@ run = "cargo build --locked --release -p crawlberg-swift -p crawlberg-ffi"
 ["binding-compatibility:swift"]
 description = "Execute the canonical Swift released-call gate without regenerating bindings"
 run = ["swift --version", { task = "swift:test:released-constructors" }]
-

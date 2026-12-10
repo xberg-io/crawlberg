@@ -36,4 +36,3 @@ description = "Run C# E2E tests"
 env = { CRAWLBERG_ALLOW_PRIVATE_NETWORK = "true" }
 run = "bash scripts/e2e/csharp/test.sh"
 run_windows = "cd e2e/csharp && dotnet test Crawlberg.E2eTests.csproj -c Release"
-

@@ -129,4 +129,3 @@ description = "Run Rust E2E tests"
 dir = "{{config_root}}/e2e/rust"
 env = { RUST_TEST_THREADS = "1" }
 run = "cargo test --release"
-

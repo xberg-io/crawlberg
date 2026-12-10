@@ -4248,6 +4248,7 @@ owned_paths = [
   "e2e/brew/test_stream.bats",
   "e2e/brew/test_validation.bats",
   "e2e/c/Makefile",
+  "e2e/java/.mvn/wrapper/maven-wrapper.properties",
   "e2e/node/.npmrc",
   "e2e/php/phpunit.xml",
   "packages/csharp/README.md",
@@ -4276,6 +4277,8 @@ owned_paths = [
   "test_apps/brew/test_scrape.bats",
   "test_apps/c/Makefile",
   "test_apps/csharp/XbergIo.Crawlberg.E2eTests.csproj",
+  "test_apps/java/.mvn/wrapper/maven-wrapper.properties",
+  "test_apps/kotlin_android/gradle/wrapper/gradle-wrapper.jar",
   "test_apps/node/.npmrc",
   "test_apps/php/phpunit.xml",
 ]

@@ -36,4 +36,3 @@ description = "Run generated Dart E2E tests"
 depends = ["e2e:build", "dart:build"]
 env = { DYLD_FALLBACK_LIBRARY_PATH = "{{config_root}}/target/release", LD_LIBRARY_PATH = "{{config_root}}/target/release", FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR = "{{config_root}}/target/release" }
 run = ["cd e2e/dart && dart pub get", "bash scripts/task/dart-e2e-test.sh"]
-
