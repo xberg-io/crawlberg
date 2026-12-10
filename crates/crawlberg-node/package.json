@@ -10,7 +10,7 @@
     }
   ],
   "name": "@xberg-io/crawlberg",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "High-performance web crawling engine",
   "license": "MIT",
   "repository": {
@@ -35,11 +35,11 @@
     "*.node"
   ],
   "optionalDependencies": {
-    "@xberg-io/crawlberg-darwin-arm64": "2.0.0",
-    "@xberg-io/crawlberg-linux-arm64-gnu": "2.0.0",
-    "@xberg-io/crawlberg-linux-x64-gnu": "2.0.0",
-    "@xberg-io/crawlberg-win32-arm64-msvc": "2.0.0",
-    "@xberg-io/crawlberg-win32-x64-msvc": "2.0.0"
+    "@xberg-io/crawlberg-darwin-arm64": "2.0.1",
+    "@xberg-io/crawlberg-linux-arm64-gnu": "2.0.1",
+    "@xberg-io/crawlberg-linux-x64-gnu": "2.0.1",
+    "@xberg-io/crawlberg-win32-arm64-msvc": "2.0.1",
+    "@xberg-io/crawlberg-win32-x64-msvc": "2.0.1"
   },
   "napi": {
     "packageName": "@xberg-io/crawlberg",

@@ -531,7 +531,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "ahash",
  "aho-corasick",
@@ -627,7 +627,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-e2e-rust"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "axum",
  "brotli",
@@ -642,7 +642,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-robots"
-version = "2.0.0"
+version = "2.0.1"
 
 [[package]]
 name = "crc32fast"
