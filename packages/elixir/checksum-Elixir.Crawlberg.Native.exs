@@ -1,26 +1,26 @@
 %{
-  "libcrawlberg_nif-v2.0.0-nif-2.16-aarch64-apple-darwin.so.tar.gz" =>
-    "sha256:efe4f44f6daed23078b26e3e87d79358048e3de3d7c4d846eb30a8c0f68a46c4",
-  "libcrawlberg_nif-v2.0.0-nif-2.16-aarch64-unknown-linux-gnu.so.tar.gz" =>
-    "sha256:64856454442058770d000ba10e35c14af4c1bb4a4e8d2a69790dd10f82e4deed",
-  "libcrawlberg_nif-v2.0.0-nif-2.16-aarch64-unknown-linux-musl.so.tar.gz" =>
-    "sha256:87b27bad054cf4db3dc151f7deae8b54cea6b3bbb92983ffe5a9205aa7a8549e",
-  "libcrawlberg_nif-v2.0.0-nif-2.16-x86_64-pc-windows-msvc.dll.tar.gz" =>
-    "sha256:139547e961bf3b58c108a6ff7eb53428c10a987ba4c3a7236d204c2e94a53fbf",
-  "libcrawlberg_nif-v2.0.0-nif-2.16-x86_64-unknown-linux-gnu.so.tar.gz" =>
-    "sha256:4557adac861e560a282b6b2a12053e83dbf15934b990203baee0b9ffc0402d7e",
-  "libcrawlberg_nif-v2.0.0-nif-2.16-x86_64-unknown-linux-musl.so.tar.gz" =>
-    "sha256:49254ad8c7b28dfc84e2947080b92d29141f16bf99706ba2a3a3c901a6e7a790",
-  "libcrawlberg_nif-v2.0.0-nif-2.17-aarch64-apple-darwin.so.tar.gz" =>
-    "sha256:012cb2ec5826d52ebd06c0ea2defbc3efccbfcaf7ff567013d6f362ca1b85c64",
-  "libcrawlberg_nif-v2.0.0-nif-2.17-aarch64-unknown-linux-gnu.so.tar.gz" =>
-    "sha256:381e0546d4517713be7149f152d8c236154488d348eb395cfa11b8bc212f2253",
-  "libcrawlberg_nif-v2.0.0-nif-2.17-aarch64-unknown-linux-musl.so.tar.gz" =>
-    "sha256:220d4bd22f2690a6239d25b003ac0587b84b74115a9f124e9de43fa7bb07cb09",
-  "libcrawlberg_nif-v2.0.0-nif-2.17-x86_64-pc-windows-msvc.dll.tar.gz" =>
-    "sha256:c8285e484a7905f73dd37c100326b5ce71274530b634b4f0acdedcfe9081ec29",
-  "libcrawlberg_nif-v2.0.0-nif-2.17-x86_64-unknown-linux-gnu.so.tar.gz" =>
-    "sha256:910679bc706f9102f0f4478264b09e90432b5ee628475679f34a55f7ce38b09f",
-  "libcrawlberg_nif-v2.0.0-nif-2.17-x86_64-unknown-linux-musl.so.tar.gz" =>
-    "sha256:ec8ed7e6d1db725b712e248f3e1ffcbe059ea3804fb8b7d8303a47ce6ae04e3d"
+  "libcrawlberg_nif-v2.0.1-nif-2.16-aarch64-apple-darwin.so.tar.gz" =>
+    "sha256:f3d13b45d2d17779a2f3c9883e78fd13d1febc2312f1bb750e76980bc1bc2d7a",
+  "libcrawlberg_nif-v2.0.1-nif-2.16-aarch64-unknown-linux-gnu.so.tar.gz" =>
+    "sha256:a33b56ece314dcd7c5a916debcfaca412285dc1eac8bbb1e0afd3a882a6d65e9",
+  "libcrawlberg_nif-v2.0.1-nif-2.16-aarch64-unknown-linux-musl.so.tar.gz" =>
+    "sha256:9d914930f22b9486464be1f9a018f3d3cd6525183fd5e9ba8fdaf07dbe4e6ddb",
+  "libcrawlberg_nif-v2.0.1-nif-2.16-x86_64-pc-windows-msvc.dll.tar.gz" =>
+    "sha256:45b706d58e9ae237e567c518a97ab28ffd9843f072351b2010c795d3cda88683",
+  "libcrawlberg_nif-v2.0.1-nif-2.16-x86_64-unknown-linux-gnu.so.tar.gz" =>
+    "sha256:2d4a047230b9d3e454ddc7f90aa75484d3ea199f3b5ef85b1a34939fe5c45753",
+  "libcrawlberg_nif-v2.0.1-nif-2.16-x86_64-unknown-linux-musl.so.tar.gz" =>
+    "sha256:4236296170311d50b6b0dfc96f9796b96c695b4f347aaf04b5858e91eba32ea7",
+  "libcrawlberg_nif-v2.0.1-nif-2.17-aarch64-apple-darwin.so.tar.gz" =>
+    "sha256:9760b5b2b42924c8ca9da8460df5da878ed4a00c40f74660a3fd5e36a283e836",
+  "libcrawlberg_nif-v2.0.1-nif-2.17-aarch64-unknown-linux-gnu.so.tar.gz" =>
+    "sha256:ba8fa2a1152c1597a2f7f6fb7c56dd33c672dd4fa6a5172a247248396a3cdf97",
+  "libcrawlberg_nif-v2.0.1-nif-2.17-aarch64-unknown-linux-musl.so.tar.gz" =>
+    "sha256:c54d6d06875006ac21ca6b4abaa096f0f1525cfa1078dd77675bfc19474dc0ca",
+  "libcrawlberg_nif-v2.0.1-nif-2.17-x86_64-pc-windows-msvc.dll.tar.gz" =>
+    "sha256:c7d42d729f77d0c3c55dd9565ff31e79d90bde7282326414815ceb750737e1b0",
+  "libcrawlberg_nif-v2.0.1-nif-2.17-x86_64-unknown-linux-gnu.so.tar.gz" =>
+    "sha256:10b8ac594199de4782073c499d26616bafcb10cbe2175a167cb216b090a7d145",
+  "libcrawlberg_nif-v2.0.1-nif-2.17-x86_64-unknown-linux-musl.so.tar.gz" =>
+    "sha256:67238c197ab8bb3685cf04bd9aba2c094627dfe588c6dc294cceb29e050ca9a6"
 }
