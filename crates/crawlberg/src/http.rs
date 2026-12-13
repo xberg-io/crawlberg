@@ -710,7 +710,7 @@ async fn unfollowed_redirect_response(
 }
 
 /// Apply the same soft error flag to browser-rendered and HTTP error responses.
-#[cfg(any(feature = "browser", feature = "browser-native"))]
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
 pub(crate) fn rendered_status_outcome(
     response: HttpResponse,
     _redirected: bool,
@@ -1568,7 +1568,7 @@ mod tests {
 
     /// A 403 page a browser rendered raises the error the HTTP fetch raises for it, with the
     /// same status attached, so a custom retry policy reads 403 whichever tier fetched the page.
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     #[test]
     fn a_rendered_403_carries_its_status_as_the_http_fetch_does() {
         let rendered = |headers: &[(&str, &str)]| HttpResponse {
@@ -1608,7 +1608,7 @@ mod tests {
     }
 
     /// Rendered error pages retain their bodies only when soft errors are enabled.
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     #[test]
     fn a_rendered_404_or_410_keeps_its_body_under_soft_http_errors() {
         let rendered = |status: u16| HttpResponse {

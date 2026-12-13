@@ -206,13 +206,13 @@ impl CookieInfo {
 /// every fetch backend. ~keep
 #[derive(Clone)]
 pub(crate) struct BrowserCookie {
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) params: chromiumoxide::cdp::browser_protocol::network::CookieParam,
 }
 
 impl std::fmt::Debug for BrowserCookie {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         {
             let mut debug = f.debug_struct("BrowserCookie");
             debug
@@ -229,7 +229,7 @@ impl std::fmt::Debug for BrowserCookie {
                 .field("partition_key", &self.params.partition_key);
             debug.finish()
         }
-        #[cfg(not(feature = "browser"))]
+        #[cfg(not(feature = "browser-chromiumoxide"))]
         {
             f.debug_struct("BrowserCookie").finish()
         }

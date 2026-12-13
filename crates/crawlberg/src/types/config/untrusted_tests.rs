@@ -205,9 +205,9 @@ fn should_adopt_every_runtime_operator_owned_field() {
     let operator = CrawlConfig {
         dispatch: Some(operator_dispatch),
         proxy_provider: Some(operator_provider.clone()),
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         browser_pool: Some(crate::BrowserPool::new(crate::BrowserPoolConfig::default())),
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         browser_session_pool: Some(Arc::new(crate::BrowserSessionPool::new())),
         ..CrawlConfig::default()
     };
@@ -226,7 +226,7 @@ fn should_adopt_every_runtime_operator_owned_field() {
             .as_ref()
             .expect("operator proxy provider configured")
     ));
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     {
         assert!(Arc::ptr_eq(
             caller.browser_pool.as_ref().expect("operator browser pool copied"),
@@ -328,10 +328,10 @@ fn adding_a_config_field_requires_an_explicit_trust_classification() {
         credential_scope: _,
         #[cfg(not(target_arch = "wasm32"))]
             cookie_store: _,
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
             browser_pool: _,
         proxy_provider: _,
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
             browser_session_pool: _,
     } = CrawlConfig::default();
 

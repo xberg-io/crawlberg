@@ -40,7 +40,7 @@ pub struct CrawlEngineBuilder {
     map_rate_limiter: Option<Arc<dyn RateLimiter>>,
     /// The limiter of the browser paths, when it is not the decision of `build`: the one of
     /// another engine, shared through `politeness`.
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     browser_rate_limiter: Option<Arc<dyn RateLimiter>>,
     store: Option<Arc<dyn CrawlStore>>,
     event_emitter: Option<Arc<dyn EventEmitter>>,
@@ -51,7 +51,7 @@ pub struct CrawlEngineBuilder {
     #[cfg(not(target_arch = "wasm32"))]
     event_sink: Option<Arc<dyn EventSink>>,
     page_budget: Option<Arc<dyn crate::budget::PageBudget>>,
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     browser_pool: Option<Arc<crate::browser_pool::BrowserPool>>,
     #[cfg(all(not(target_arch = "wasm32"), feature = "browser-native"))]
     native_executor: Option<Arc<crawlberg_browser::adapter::NativeBrowserExecutor>>,
@@ -68,7 +68,7 @@ impl CrawlEngineBuilder {
             frontier: None,
             rate_limiter: None,
             map_rate_limiter: None,
-            #[cfg(any(feature = "browser", feature = "browser-native"))]
+            #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
             browser_rate_limiter: None,
             store: None,
             event_emitter: None,
@@ -79,7 +79,7 @@ impl CrawlEngineBuilder {
             #[cfg(not(target_arch = "wasm32"))]
             event_sink: None,
             page_budget: None,
-            #[cfg(feature = "browser")]
+            #[cfg(feature = "browser-chromiumoxide")]
             browser_pool: None,
             #[cfg(all(not(target_arch = "wasm32"), feature = "browser-native"))]
             native_executor: None,
@@ -94,7 +94,7 @@ impl CrawlEngineBuilder {
     pub(crate) fn politeness(mut self, politeness: super::Politeness) -> Self {
         self.rate_limiter = Some(politeness.rate_limiter);
         self.map_rate_limiter = Some(politeness.map_rate_limiter);
-        #[cfg(any(feature = "browser", feature = "browser-native"))]
+        #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
         {
             self.browser_rate_limiter = Some(politeness.browser_rate_limiter);
         }
@@ -120,7 +120,7 @@ impl CrawlEngineBuilder {
     #[allow(dead_code)]
     pub fn rate_limiter(mut self, rate_limiter: impl RateLimiter + 'static) -> Self {
         let rate_limiter: Arc<dyn RateLimiter> = Arc::new(rate_limiter);
-        #[cfg(any(feature = "browser", feature = "browser-native"))]
+        #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
         {
             self.browser_rate_limiter = Some(Arc::clone(&rate_limiter));
         }
@@ -224,7 +224,7 @@ impl CrawlEngineBuilder {
     /// The injected pool takes precedence over any pool stored in `CrawlConfig.browser_pool`.
     ///
     /// [`BrowserPool`]: crate::browser_pool::BrowserPool
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub fn with_browser_pool(mut self, pool: Arc<crate::browser_pool::BrowserPool>) -> Self {
         self.browser_pool = Some(pool);
         self
@@ -267,11 +267,11 @@ impl CrawlEngineBuilder {
         #[allow(unused_mut)]
         let mut config = self.config.unwrap_or_default();
 
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         if let Some(pool) = self.browser_pool {
             config.browser_pool = Some(pool);
         }
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         let owned_browser_pool = owned_browser_pool(&mut config)?;
 
         if let Some(provider) = self.proxy_provider {
@@ -298,7 +298,7 @@ impl CrawlEngineBuilder {
         // ~keep `rate_limit_ms` or installed a limiter: with the default settings, browser mode
         // ~keep loads the pages of one host with no delay, as before #622 (the owner refused a
         // ~keep slower default). HTTP mode keeps its default delay.
-        #[cfg(any(feature = "browser", feature = "browser-native"))]
+        #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
         let browser_rate_limiter: Arc<dyn RateLimiter> = match self.browser_rate_limiter {
             Some(shared) => shared,
             None if config.rate_limit_ms.is_some() => Arc::clone(&rate_limiter),
@@ -333,7 +333,7 @@ impl CrawlEngineBuilder {
             ),
             rate_limiter,
             map_rate_limiter,
-            #[cfg(any(feature = "browser", feature = "browser-native"))]
+            #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
             browser_rate_limiter,
             store: self.store.unwrap_or_else(|| Arc::new(defaults::NoopStore)),
             event_emitter: self.event_emitter.unwrap_or_else(|| Arc::new(defaults::NoopEmitter)),
@@ -357,9 +357,9 @@ impl CrawlEngineBuilder {
             native_browser_executor,
             #[cfg(all(not(target_arch = "wasm32"), feature = "browser-native"))]
             native_cookies: None,
-            #[cfg(feature = "browser")]
+            #[cfg(feature = "browser-chromiumoxide")]
             crawl_cookies: None,
-            #[cfg(feature = "browser")]
+            #[cfg(feature = "browser-chromiumoxide")]
             owned_browser_pool,
         })
     }
@@ -379,7 +379,7 @@ impl CrawlEngineBuilder {
 /// ~keep clone of their engine's configuration, and a pool in that clone would serve the pages
 /// ~keep of every request from one Chrome with one budget of page permits. A configuration
 /// ~keep carries only a pool the caller gave; each engine built from it makes its own.
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 fn owned_browser_pool(config: &mut CrawlConfig) -> Result<Option<Arc<crate::browser_pool::BrowserPool>>, CrawlError> {
     if config.browser_pool.is_some()
         || config.browser.backend != crate::types::BrowserBackend::Chromiumoxide
@@ -409,7 +409,7 @@ fn owned_browser_pool(config: &mut CrawlConfig) -> Result<Option<Arc<crate::brow
     ))))
 }
 
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 fn owned_browser_pool_config(config: &CrawlConfig) -> crate::browser_pool::BrowserPoolConfig {
     let defaults = crate::browser_pool::BrowserPoolConfig::default();
     crate::browser_pool::BrowserPoolConfig {
@@ -631,7 +631,7 @@ mod cookie_store_tests {
     }
 }
 
-#[cfg(all(test, feature = "browser"))]
+#[cfg(all(test, feature = "browser-chromiumoxide"))]
 mod owned_browser_pool_tests {
     use std::sync::Arc;
 
@@ -1104,7 +1104,7 @@ mod rate_limiter_plumbing_tests {
 /// The delay of the domain in browser mode: the Chrome page and the native render take a turn
 /// of the limiter the builder gives the browser paths. These tests observe that limiter under a
 /// paused tokio clock, as `rate_limiter_plumbing_tests` does: the wait is the computed one.
-#[cfg(all(test, any(feature = "browser", feature = "browser-native")))]
+#[cfg(all(test, any(feature = "browser-chromiumoxide", feature = "browser-native")))]
 mod browser_rate_limiter_tests {
     use std::sync::Arc;
     use std::time::Duration;

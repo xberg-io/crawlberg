@@ -164,7 +164,7 @@ pub(crate) struct InterceptOutcome {
 ///
 /// ~keep The headers are read by `browser::navigation`, which needs the `browser` feature;
 /// ~keep a `browser-chromiumoxide`-only build has just `interact`, which reads the URL and status.
-#[cfg_attr(not(feature = "browser"), allow(dead_code))]
+#[cfg_attr(not(feature = "browser-chromiumoxide"), allow(dead_code))]
 pub(crate) struct StoppedResponse {
     /// The URL that answered.
     pub(crate) url: String,
@@ -210,7 +210,7 @@ impl std::fmt::Debug for StoppedResponse {
 
 /// The status and headers of a main-frame document response.
 #[derive(Clone)]
-#[cfg_attr(not(feature = "browser"), allow(dead_code))]
+#[cfg_attr(not(feature = "browser-chromiumoxide"), allow(dead_code))]
 pub(crate) struct DocumentResponse {
     pub(crate) url: String,
     pub(crate) status: u16,
@@ -347,7 +347,7 @@ impl PageContext {
     /// The context a one-shot session with `config` opens its page in: an external browser's
     /// cookies reach the page, a named profile's storage is the page's, a launched browser
     /// without a profile gives it nothing.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) fn of(config: &CrawlConfig) -> Self {
         if config.browser.endpoint.is_some() {
             Self::Copied
@@ -393,7 +393,7 @@ pub(crate) struct Watch {
     child_commands: mpsc::Sender<ChildCommand>,
     commands: mpsc::UnboundedSender<Command>,
     shared: Arc<Shared>,
-    #[cfg_attr(not(feature = "browser"), allow(dead_code))]
+    #[cfg_attr(not(feature = "browser-chromiumoxide"), allow(dead_code))]
     browser: Weak<Browser>,
     page: Arc<WatchedPage>,
     ended: bool,
@@ -828,7 +828,7 @@ impl Registry {
 
 /// The exact context registered for `root`. An entry containing `None` is the browser's shared
 /// context; no entry is an ownership failure and must never fall back to that shared jar. ~keep
-#[cfg_attr(not(feature = "browser"), allow(dead_code))]
+#[cfg_attr(not(feature = "browser-chromiumoxide"), allow(dead_code))]
 fn registered_context(registry: &Registry, root: &TargetId) -> Result<Option<BrowserContextId>, CrawlError> {
     registry
         .opened
@@ -1781,7 +1781,7 @@ async fn disable_primary_child_attach(page: &chromiumoxide::Page) -> Result<(), 
 impl Watch {
     /// The browser context this watched page owns, or `None` when it uses the browser's shared
     /// context. Storage-domain cookie commands need this because they run at browser scope. ~keep
-    #[cfg_attr(not(feature = "browser"), allow(dead_code))]
+    #[cfg_attr(not(feature = "browser-chromiumoxide"), allow(dead_code))]
     pub(crate) fn cookie_store(&self) -> Result<(Arc<Browser>, Option<BrowserContextId>), CrawlError> {
         let context = registered_context(&lock(&self.shared.registry), &self.page.root)?;
         let browser = self
@@ -1807,7 +1807,7 @@ impl Watch {
         }
     }
 
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) fn has_intentional_terminal_response(&self) -> bool {
         lock(&self.page.outcome)
             .stopped_response
@@ -1816,7 +1816,7 @@ impl Watch {
     }
 
     /// Whether the navigation stopped on a response that is ready to be taken.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) fn has_stopped_response(&self) -> bool {
         lock(&self.page.outcome)
             .stopped_response
@@ -1863,7 +1863,7 @@ impl Watch {
 
     /// The redirects the main frame has followed since the watch began: HTTP redirects, and
     /// the navigations after the first.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) fn redirects_followed(&self) -> usize {
         lock(&self.page.outcome).redirects_followed
     }
@@ -1923,21 +1923,21 @@ impl Watch {
             biased;
             navigated = &mut error_page_committed => {
                 record_commit(&self.page, &navigated);
-                #[cfg(feature = "browser")]
+                #[cfg(feature = "browser-chromiumoxide")]
                 {
                     lock(&self.page.outcome).goto_unsettled = true;
                 }
                 Ok(())
             }
             () = &mut document_failed => {
-                #[cfg(feature = "browser")]
+                #[cfg(feature = "browser-chromiumoxide")]
                 {
                     lock(&self.page.outcome).goto_unsettled = true;
                 }
                 Ok(())
             }
             () = stopped_after_a_drop => {
-                #[cfg(feature = "browser")]
+                #[cfg(feature = "browser-chromiumoxide")]
                 {
                     lock(&self.page.outcome).goto_unsettled = true;
                 }
@@ -1961,7 +1961,7 @@ impl Watch {
     /// ~keep [`Watch::goto`] ended on a frame's stop or an error-page commit: chromiumoxide then
     /// ~keep waits on the old navigation until its own 30 s deadline, and the page's next `goto`
     /// ~keep waits behind it.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) fn page_reusable(&self) -> bool {
         !lock(&self.page.outcome).goto_unsettled
     }
@@ -2067,7 +2067,7 @@ impl Watch {
     /// Close the popups the page opened and end the watch, keeping the page open for reuse. The
     /// page's requests are refused until it is watched again; the page, and a context of its
     /// own, go when Chrome destroys the page, or with the check.
-    #[cfg(any(feature = "browser", test))]
+    #[cfg(any(feature = "browser-chromiumoxide", test))]
     pub(crate) async fn park(self) {
         self.end(false).await;
     }
@@ -14090,7 +14090,7 @@ mod race_tests {
     ///
     /// ~keep The verdict gate holds the fetch before its verdict until the read has started, so
     /// ~keep a busy host cannot judge it first.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     #[tokio::test(flavor = "multi_thread")]
     async fn the_refused_urls_include_a_request_still_being_judged() {
         let test_name = "the_refused_urls_include_a_request_still_being_judged";

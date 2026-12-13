@@ -198,7 +198,7 @@ pub fn create_engine(config: Option<CrawlConfig>) -> Result<CrawlEngineHandle, C
 /// Shutting down one clone also disables the engine-made pool shared by its sibling clones.
 #[cfg_attr(alef, alef(skip))]
 pub async fn shutdown_engine(engine: CrawlEngineHandle) {
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     if let Some(pool) = engine.inner.owned_browser_pool.as_ref() {
         pool.shutdown().await;
     }
@@ -317,7 +317,7 @@ pub async fn batch_crawl(engine: &CrawlEngineHandle, urls: Vec<String>) -> Resul
     Ok(BatchCrawlResults::from(per_url))
 }
 
-#[cfg(all(test, feature = "browser"))]
+#[cfg(all(test, feature = "browser-chromiumoxide"))]
 mod tests {
     use std::sync::Arc;
 

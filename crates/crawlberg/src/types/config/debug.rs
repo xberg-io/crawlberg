@@ -73,10 +73,10 @@ impl std::fmt::Debug for CrawlConfig {
             credential_scope,
             #[cfg(not(target_arch = "wasm32"))]
             cookie_store,
-            #[cfg(feature = "browser")]
+            #[cfg(feature = "browser-chromiumoxide")]
             browser_pool,
             proxy_provider,
-            #[cfg(feature = "browser")]
+            #[cfg(feature = "browser-chromiumoxide")]
             browser_session_pool,
         } = self;
         let mut debug = f.debug_struct("CrawlConfig");
@@ -142,10 +142,10 @@ impl std::fmt::Debug for CrawlConfig {
         // ~keep Whether the engine holds a store, never the store: its cookies are session secrets.
         #[cfg(not(target_arch = "wasm32"))]
         debug.field("cookie_store", &cookie_store.is_some());
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         debug.field("browser_pool", browser_pool);
         debug.field("proxy_provider", proxy_provider);
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         debug.field("browser_session_pool", browser_session_pool);
         debug.finish()
     }

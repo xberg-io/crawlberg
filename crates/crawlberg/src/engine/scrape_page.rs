@@ -50,7 +50,7 @@ impl CrawlEngine {
         // ~keep requested: the generic `fetch_response`/`follow_redirects` path converts to
         // ~keep `CrawlResponse`, which drops the screenshot bytes captured on `HttpResponse`
         // ~keep (see `browser_http_to_crawl`).
-        #[cfg(all(not(target_arch = "wasm32"), feature = "browser"))]
+        #[cfg(all(not(target_arch = "wasm32"), feature = "browser-chromiumoxide"))]
         if self.config.capture_screenshot
             && self.config.browser.backend == crate::types::BrowserBackend::Chromiumoxide
             && matches!(
@@ -157,7 +157,7 @@ impl CrawlEngine {
         }
 
         // ~keep Without the browser feature, BrowserMode::Always still reports browser_used for binding parity.
-        #[cfg(not(feature = "browser"))]
+        #[cfg(not(feature = "browser-chromiumoxide"))]
         if self.config.browser.mode == crate::types::BrowserMode::Always {
             result.browser_used = true;
         }
@@ -185,7 +185,7 @@ impl CrawlEngine {
         if !self.config.capture_screenshot {
             return;
         }
-        let will_capture = cfg!(feature = "browser")
+        let will_capture = cfg!(feature = "browser-chromiumoxide")
             && self.config.browser.backend == crate::types::BrowserBackend::Chromiumoxide
             && matches!(
                 self.config.browser.mode,
@@ -273,7 +273,7 @@ impl CrawlEngine {
     }
 
     /// Scrape through chromiumoxide, keeping the screenshot it captured.
-    #[cfg(all(not(target_arch = "wasm32"), feature = "browser"))]
+    #[cfg(all(not(target_arch = "wasm32"), feature = "browser-chromiumoxide"))]
     async fn chromiumoxide_screenshot_scrape(&self, url: &str) -> Result<ScrapeResult, CrawlError> {
         let mut page = self.browser_fetch(url, None, true).await?;
 

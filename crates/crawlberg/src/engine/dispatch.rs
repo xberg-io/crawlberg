@@ -54,7 +54,7 @@ pub(super) fn content_density(body: &str) -> f32 {
 /// ~keep `crate::browser::browser_fetch` below actually sends, never a rotated pick.
 /// ~keep `resolve_robots_outcome` is also what `admits` calls to judge the tier chosen at
 /// ~keep admission, so the two never resolve the same origin two different ways.
-#[cfg(any(feature = "browser", feature = "browser-native"))]
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
 async fn robots_disallows_browser_agent(engine: &CrawlEngine, url: &str) -> Result<Option<String>, CrawlError> {
     let Ok(parsed) = url::Url::parse(url) else {
         return Ok(Some(format!(
@@ -71,7 +71,7 @@ async fn robots_disallows_browser_agent(engine: &CrawlEngine, url: &str) -> Resu
 impl CrawlEngine {
     /// Fetch `url` with the configured browser backend: through the engine's browser pool, and,
     /// inside a crawl that keeps cookies, with the cookies of that crawl.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(super) async fn browser_fetch(
         &self,
         url: &str,
@@ -116,7 +116,7 @@ impl CrawlEngine {
     ) -> Result<(crate::tower::CrawlResponse, bool), CrawlError> {
         #[cfg(not(feature = "browser-native"))]
         let _ = native_state;
-        #[cfg(not(feature = "browser"))]
+        #[cfg(not(feature = "browser-chromiumoxide"))]
         let _ = browser_cookies;
         match tier {
             crate::types::Tier::Http => {
@@ -148,7 +148,7 @@ impl CrawlEngine {
                 // ~keep A provider's response does not pass the HTTP fetch service, so this is the
                 // ~keep second place a response fetched without the browser arrives. It reports
                 // ~keep the cookies the target set before anything can read the crawl's cookies.
-                #[cfg(feature = "browser")]
+                #[cfg(feature = "browser-chromiumoxide")]
                 if let Some(crawl_cookies) = self.crawl_cookies.as_deref() {
                     let landed = [bypass_resp.final_url.as_str(), url]
                         .into_iter()
@@ -161,7 +161,7 @@ impl CrawlEngine {
                 Ok((bypass_resp.into_crawl_response(), false))
             }
             crate::types::Tier::Browser => {
-                #[cfg(any(feature = "browser", feature = "browser-native"))]
+                #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
                 {
                     // ~keep A hop that reaches this arm by escalating mid-crawl (`BrowserMode::Auto`
                     // ~keep with `EscalationStrategy::BrowserOnly`/`BypassThenBrowser`) had its robots
@@ -187,16 +187,16 @@ impl CrawlEngine {
                     {
                         return self.native_render(url, state).await;
                     }
-                    #[cfg(feature = "browser")]
+                    #[cfg(feature = "browser-chromiumoxide")]
                     {
                         let page = self.browser_fetch(url, browser_cookies, false).await?;
                         let (crawl_resp, _extras) = Self::browser_http_to_crawl(page);
                         Ok((crawl_resp, true))
                     }
-                    #[cfg(not(feature = "browser"))]
+                    #[cfg(not(feature = "browser-chromiumoxide"))]
                     Err(CrawlError::unsupported("Browser tier requires the 'browser' feature"))
                 }
-                #[cfg(not(any(feature = "browser", feature = "browser-native")))]
+                #[cfg(not(any(feature = "browser-chromiumoxide", feature = "browser-native")))]
                 Err(CrawlError::unsupported("Browser tier requires the 'browser' feature"))
             }
         }
@@ -204,7 +204,7 @@ impl CrawlEngine {
 
     /// Convert a page from the browser path into the `CrawlResponse` shape expected by
     /// the extraction pipeline.
-    #[cfg(all(not(target_arch = "wasm32"), feature = "browser"))]
+    #[cfg(all(not(target_arch = "wasm32"), feature = "browser-chromiumoxide"))]
     pub(super) fn browser_http_to_crawl(
         page: crate::browser::BrowserPage,
     ) -> (crate::tower::CrawlResponse, Option<crate::types::BrowserExtras>) {
@@ -448,7 +448,7 @@ mod error_tests {
     }
 }
 
-#[cfg(all(test, feature = "browser"))]
+#[cfg(all(test, feature = "browser-chromiumoxide"))]
 mod tests {
     use super::CrawlEngine;
 

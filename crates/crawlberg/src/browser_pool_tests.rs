@@ -1547,7 +1547,7 @@ fn a_teardown_during_a_launch_stops_a_helper_that_does_not_name_the_directory() 
 /// Wait until this process lists a profile directory, and return it. A launch creates the directory
 /// before it starts its Chrome.
 #[cfg_attr(
-    not(feature = "browser"),
+    not(feature = "browser-chromiumoxide"),
     expect(dead_code, reason = "the binding exit tests require the browser feature")
 )]
 pub(crate) fn a_listed_profile() -> std::path::PathBuf {
@@ -1570,7 +1570,7 @@ pub(crate) fn a_listed_profile() -> std::path::PathBuf {
 /// ~keep The table is read only once a directory has been listed for two seconds with no
 /// ~keep process, so the wait also ends when the list never learns the process.
 #[cfg_attr(
-    not(feature = "browser"),
+    not(feature = "browser-chromiumoxide"),
     expect(dead_code, reason = "the binding exit tests require the browser feature")
 )]
 pub(crate) fn a_profile_whose_chrome_is_launching() -> std::path::PathBuf {
@@ -1609,7 +1609,7 @@ pub(crate) fn a_profile_whose_chrome_is_launching() -> std::path::PathBuf {
 /// Lock the list of live profile directories on a thread that never releases it, as a thread
 /// that ended while it held the lock does.
 #[cfg_attr(
-    not(feature = "browser"),
+    not(feature = "browser-chromiumoxide"),
     expect(dead_code, reason = "the binding exit tests require the browser feature")
 )]
 pub(crate) fn hold_the_live_profile_list_for_good() {
@@ -1627,7 +1627,7 @@ pub(crate) fn hold_the_live_profile_list_for_good() {
 
 /// Kill every process that names `path` as its profile, so a failed assertion leaves none behind.
 #[cfg_attr(
-    not(feature = "browser"),
+    not(feature = "browser-chromiumoxide"),
     expect(dead_code, reason = "the binding exit tests require the browser feature")
 )]
 pub(crate) fn kill_processes_naming_profile(path: &std::path::Path) {
@@ -1641,18 +1641,18 @@ pub(crate) fn kill_processes_naming_profile(path: &std::path::Path) {
 
 /// The markers before what [`try_a_profile_and_a_launch_after_the_exit_hook`] prints: `refused`,
 /// or `created` and `started`.
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 pub(crate) const AFTER_EXIT_HOOK_CREATE_LINE: &str = "crawlberg-after-exit-hook-create: ";
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 pub(crate) const AFTER_EXIT_HOOK_LAUNCH_LINE: &str = "crawlberg-after-exit-hook-launch: ";
 /// The marker before the outcome of a preference write into the directory listed before the exit:
 /// `refused` or `written`.
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 pub(crate) const AFTER_EXIT_HOOK_WRITE_LINE: &str = "crawlberg-after-exit-hook-write: ";
 
 /// The profile directory, and the launch config for it, that
 /// [`try_a_profile_and_a_launch_after_the_exit_hook`] lists before the process exits.
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 static LISTED_BEFORE_EXIT: std::sync::Mutex<Option<(ScratchProfileDir, BrowserConfig)>> = std::sync::Mutex::new(None);
 
 /// Arrange for this process to try two things after its exit hook has run: to create a profile
@@ -1662,7 +1662,7 @@ static LISTED_BEFORE_EXIT: std::sync::Mutex<Option<(ScratchProfileDir, BrowserCo
 /// ~keep C runs exit functions in the reverse order of their registration. The function is
 /// ~keep registered here before the first profile directory of the process exists, so it runs
 /// ~keep after crawlberg's hook. Call it before anything else makes a profile directory.
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 #[allow(unsafe_code)]
 #[allow(
     clippy::print_stdout,
@@ -5215,7 +5215,7 @@ async fn a_closed_cdp_socket_cancels_a_command_waiting_for_its_response() {
     assert!(matches!(ended, Ok(Ok(()))), "the handler must end, got {ended:?}");
 }
 
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 #[tokio::test(flavor = "multi_thread")]
 async fn should_refetch_both_inflight_pages_after_the_pooled_browser_crashes() {
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -5416,7 +5416,7 @@ async fn a_dropped_page_retains_its_permit_until_its_context_is_disposed() {
 /// A page that is parked for its site when Chrome dies belongs to the dead Chrome. The next fetch
 /// of the site must open a page on the new Chrome. With no retry configured, a fetch that took
 /// the parked page would fail.
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_page_parked_on_a_crashed_browser_is_not_used_for_the_next_fetch() {
     use wiremock::{Mock, MockServer, ResponseTemplate};

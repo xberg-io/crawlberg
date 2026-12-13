@@ -716,7 +716,7 @@ mod tests {
 
     #[tokio::test]
     async fn should_request_a_free_host_when_all_active_chains_redirect_to_a_waiting_host() {
-        use super::super::redirect::{Hop, RedirectCursor, RedirectResolution, RedirectStep, url_host};
+        use super::super::redirect::{RedirectCursor, RedirectResolution, RedirectStep, url_host};
         use wiremock::matchers::path;
         use wiremock::{Mock, MockServer, ResponseTemplate};
         let server = MockServer::start().await;
@@ -768,7 +768,7 @@ mod tests {
                 let mut engine = engine.clone();
                 engine.rate_limiter = grant.primary();
                 async move {
-                    match cursor.step(&engine, None, None, Hop::Fetch).await? {
+                    match cursor.step(&engine, None, None, engine.crawl_hop()).await? {
                         RedirectStep::Continue(cursor) => Ok(HostStep::Continue(HostJob {
                             host: url_host(cursor.url()),
                             data: cursor,

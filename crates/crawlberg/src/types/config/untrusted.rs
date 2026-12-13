@@ -73,7 +73,7 @@ impl CrawlConfig {
         self.warc_output = operator.warc_output.clone();
         self.dispatch = operator.dispatch.clone();
         self.proxy_provider = operator.proxy_provider.clone();
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         {
             self.browser_pool = operator.browser_pool.clone();
             self.browser_session_pool = operator.browser_session_pool.clone();

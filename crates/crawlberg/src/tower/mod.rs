@@ -30,7 +30,7 @@ pub use tracing_layer::CrawlTracingLayer;
 pub use types::CrawlRequest;
 #[cfg(all(
     not(target_arch = "wasm32"),
-    any(feature = "browser", feature = "browser-native", test)
+    any(feature = "browser-chromiumoxide", feature = "browser-native", test)
 ))]
 pub use types::Landing;
 pub use types::{BodyText, CrawlResponse, ResponseBody};

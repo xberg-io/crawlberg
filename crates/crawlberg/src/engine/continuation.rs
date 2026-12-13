@@ -70,7 +70,7 @@ impl LimiterRouting {
 
     pub(super) fn bind_engine(&self, mut engine: super::CrawlEngine) -> super::CrawlEngine {
         engine.rate_limiter = self.wrap(engine.rate_limiter.clone());
-        #[cfg(any(feature = "browser", feature = "browser-native"))]
+        #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
         {
             engine.browser_rate_limiter = self.wrap(engine.browser_rate_limiter.clone());
         }

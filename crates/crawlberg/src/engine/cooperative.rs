@@ -89,7 +89,7 @@ pub(super) struct CooperativeContext {
     changed: Notify,
     active: AtomicUsize,
     pub(super) base_limiter: Option<Arc<dyn crate::traits::RateLimiter>>,
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     pub(super) browser_base_limiter: Option<Arc<dyn crate::traits::RateLimiter>>,
     progress: Option<Arc<SeedProgress>>,
 }
@@ -115,7 +115,7 @@ impl CooperativeContext {
             seeds,
             None,
             None,
-            #[cfg(any(feature = "browser", feature = "browser-native"))]
+            #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
             None,
         )
     }
@@ -129,7 +129,7 @@ impl CooperativeContext {
             seeds,
             Some(engine.rate_limiter.clone()),
             Some(progress),
-            #[cfg(any(feature = "browser", feature = "browser-native"))]
+            #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
             Some(engine.browser_rate_limiter.clone()),
         )
     }
@@ -138,7 +138,7 @@ impl CooperativeContext {
         seeds: Arc<Semaphore>,
         base_limiter: Option<Arc<dyn crate::traits::RateLimiter>>,
         progress: Option<Arc<SeedProgress>>,
-        #[cfg(any(feature = "browser", feature = "browser-native"))] browser_base_limiter: Option<
+        #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))] browser_base_limiter: Option<
             Arc<dyn crate::traits::RateLimiter>,
         >,
     ) -> Arc<Self> {
@@ -148,7 +148,7 @@ impl CooperativeContext {
             changed: Notify::new(),
             active: AtomicUsize::new(0),
             base_limiter,
-            #[cfg(any(feature = "browser", feature = "browser-native"))]
+            #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
             browser_base_limiter,
             progress,
         })

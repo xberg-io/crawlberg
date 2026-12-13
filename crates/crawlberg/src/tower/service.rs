@@ -20,7 +20,7 @@ pub struct HttpFetchService {
     client: reqwest::Client,
     config: Arc<CrawlConfig>,
     /// The cookies of the crawl this service fetches for, when that crawl keeps cookies.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     crawl_cookies: Option<Arc<crate::browser::CrawlCookies>>,
     #[cfg(feature = "browser-native")]
     native_cookies: Option<crawlberg_browser::adapter::NativeRenderState>,
@@ -31,7 +31,7 @@ impl HttpFetchService {
         Self {
             client,
             config: Arc::new(config),
-            #[cfg(feature = "browser")]
+            #[cfg(feature = "browser-chromiumoxide")]
             crawl_cookies: None,
             #[cfg(feature = "browser-native")]
             native_cookies: None,
@@ -46,7 +46,7 @@ impl HttpFetchService {
 
     /// Fetch for the crawl that has `crawl_cookies`: each response reports the cookies it set
     /// there as soon as its headers arrive.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) fn for_crawl(mut self, crawl_cookies: Option<Arc<crate::browser::CrawlCookies>>) -> Self {
         self.crawl_cookies = crawl_cookies;
         self
@@ -213,7 +213,7 @@ fn apply_native_cookies(
     }
 }
 
-#[cfg(any(feature = "browser", feature = "browser-native"))]
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
 fn absorb_response_cookies(service: &HttpFetchService, url: &url::Url, headers: &HashMap<String, Vec<String>>) {
     #[cfg(feature = "browser-native")]
     if let Some(cookies) = &service.native_cookies {
@@ -226,7 +226,7 @@ fn absorb_response_cookies(service: &HttpFetchService, url: &url::Url, headers: 
     // ~keep a response fetched without the browser arrives. It reports the cookies it set here,
     // ~keep before its status can turn it into an error, a redirect, a retry or a browser fetch
     // ~keep of the same address: none of those can read the crawl's cookies first.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     if let Some(crawl_cookies) = service.crawl_cookies.as_deref() {
         crawl_cookies.absorb_http_response(url.as_str(), headers);
     }
@@ -268,7 +268,7 @@ async fn do_fetch(service: &HttpFetchService, req: &CrawlRequest) -> Result<Craw
     let status = resp.status().as_u16();
     let content_type = content_type_of(&resp);
     let headers = crate::http::build_headers_map(resp.headers());
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     absorb_response_cookies(service, &url, &headers);
 
     // ~keep Return 3xx responses as-is so redirect handling stays caller-owned.

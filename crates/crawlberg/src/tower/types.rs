@@ -199,7 +199,10 @@ impl CrawlResponse {
 
     /// This response, from a fetcher that followed redirects itself.
     #[cfg_attr(
-        any(target_arch = "wasm32", not(any(feature = "browser", feature = "browser-native"))),
+        any(
+            target_arch = "wasm32",
+            not(any(feature = "browser-chromiumoxide", feature = "browser-native"))
+        ),
         allow(dead_code)
     )]
     pub fn with_landed(mut self, landed: Option<Box<Landing>>) -> Self {
@@ -280,7 +283,10 @@ impl std::fmt::Debug for CrawlResponse {
 /// ~keep Only a browser tier builds one, so without a browser feature nothing does.
 #[derive(Debug, Clone)]
 #[cfg_attr(
-    any(target_arch = "wasm32", not(any(feature = "browser", feature = "browser-native"))),
+    any(
+        target_arch = "wasm32",
+        not(any(feature = "browser-chromiumoxide", feature = "browser-native"))
+    ),
     allow(dead_code)
 )]
 pub struct Landing {

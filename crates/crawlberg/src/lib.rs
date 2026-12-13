@@ -15,16 +15,16 @@ use {getrandom as _, getrandom03 as _};
 pub(crate) mod api;
 mod assets;
 pub(crate) mod bindings;
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 mod browser;
 mod browser_detect;
 // ~keep Gated on `browser-chromiumoxide`, not `browser`: `browser` implies it, and the
 // ~keep interact launcher is gated on the narrower feature, so both callers can reach this.
 #[cfg(feature = "browser-chromiumoxide")]
 pub mod browser_pool;
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 pub mod browser_profile;
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 pub mod browser_session_pool;
 pub mod budget;
 #[cfg(feature = "browser-chromiumoxide")]
@@ -88,11 +88,11 @@ pub use bindings::{
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use bindings::{batch_crawl_stream, crawl_stream};
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 pub use browser_pool::{BrowserPool, BrowserPoolConfig};
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 pub use browser_profile::BrowserProfile;
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 pub use browser_session_pool::{BrowserSessionPool, SessionKey};
 pub use budget::{BudgetError, DefaultPageBudget, PageBudget};
 pub use citations::{CitationReference, CitationResult, generate_citations};

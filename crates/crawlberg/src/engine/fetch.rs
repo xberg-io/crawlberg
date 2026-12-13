@@ -286,7 +286,7 @@ impl CrawlEngine {
         native_state: Option<&mut NativeRenderState>,
         browser_cookies: Option<&[BrowserCookie]>,
     ) -> Result<(crate::tower::CrawlResponse, bool), CrawlError> {
-        #[cfg(any(feature = "browser", feature = "browser-native"))]
+        #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
         if self.request_will_use_browser() {
             #[cfg(feature = "browser-native")]
             if self.config.browser.backend == BrowserBackend::Native
@@ -294,13 +294,13 @@ impl CrawlEngine {
             {
                 return self.native_render(url, state).await;
             }
-            #[cfg(feature = "browser")]
+            #[cfg(feature = "browser-chromiumoxide")]
             {
                 let page = self.browser_fetch(url, browser_cookies, false).await?;
                 let (crawl_resp, _extras) = Self::browser_http_to_crawl(page);
                 return Ok((crawl_resp, true));
             }
-            #[cfg(not(feature = "browser"))]
+            #[cfg(not(feature = "browser-chromiumoxide"))]
             return Err(CrawlError::browser_error(
                 "native browser render state is not available",
             ));

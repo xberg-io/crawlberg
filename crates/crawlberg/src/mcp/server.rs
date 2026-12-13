@@ -120,7 +120,7 @@ impl CrawlbergMcp {
             config.content.preprocessing_preset = "aggressive".to_owned();
         }
 
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         let config = {
             let mut config = config;
             if let Some(true) = params.use_browser {

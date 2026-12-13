@@ -175,7 +175,7 @@ impl Drop for PooledSession {
 
 /// Bounded LRU-ish session pool. Default idle timeout 5 min; sessions
 /// older than the timeout are evicted on next acquire.
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 #[derive(Debug)]
 pub struct BrowserSessionPool {
     sessions: Mutex<HashMap<PoolEntryKey, PooledSession>>,
@@ -183,7 +183,7 @@ pub struct BrowserSessionPool {
     max_sessions: usize,
 }
 
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 impl BrowserSessionPool {
     /// Create a new session pool with a default idle timeout of 5 minutes
     /// and a max of 100 sessions.
@@ -319,14 +319,14 @@ impl BrowserSessionPool {
     }
 }
 
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 impl Default for BrowserSessionPool {
     fn default() -> Self {
         Self::new()
     }
 }
 
-#[cfg(all(test, feature = "browser"))]
+#[cfg(all(test, feature = "browser-chromiumoxide"))]
 mod tests {
     use super::*;
 

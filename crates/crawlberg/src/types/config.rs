@@ -477,7 +477,7 @@ pub struct CrawlConfig {
     pub cookie_store: Option<std::sync::Arc<crate::net::cookie::PolicyCookieStore>>,
     /// Shared browser pool for reusing Chrome across requests (not serializable).
     /// A session pool is optional: without one, requests reuse Chrome with fresh Pages.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     #[serde(skip)]
     #[cfg_attr(alef, alef(skip))]
     pub browser_pool: Option<std::sync::Arc<crate::browser_pool::BrowserPool>>,
@@ -493,7 +493,7 @@ pub struct CrawlConfig {
     /// When set alongside `session_affinity: true` in BrowserConfig, the pool
     /// is used to cache Pages by (domain, proxy) so cookies and fingerprint
     /// persist across requests.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     #[serde(skip)]
     #[cfg_attr(alef, alef(skip))]
     pub browser_session_pool: Option<std::sync::Arc<crate::browser_session_pool::BrowserSessionPool>>,
@@ -577,9 +577,9 @@ impl Default for CrawlConfig {
             credential_scope: None,
             #[cfg(not(target_arch = "wasm32"))]
             cookie_store: None,
-            #[cfg(feature = "browser")]
+            #[cfg(feature = "browser-chromiumoxide")]
             browser_pool: None,
-            #[cfg(feature = "browser")]
+            #[cfg(feature = "browser-chromiumoxide")]
             browser_session_pool: None,
             proxy_provider: None,
         }

@@ -34,9 +34,7 @@ use super::crawl_state::{
     receiver_gone,
 };
 use super::host_turn::{HostGrant, HostJob, HostTurns, TurnError};
-use super::redirect::{
-    Hop, PolicyRefusal, RedirectOutcome, RedirectPolicy, RedirectResolution, follow_redirects, url_host,
-};
+use super::redirect::{PolicyRefusal, RedirectOutcome, RedirectPolicy, RedirectResolution, follow_redirects, url_host};
 use super::redirect::{RedirectCursor, RedirectPolicyState, RedirectStep};
 use futures::FutureExt;
 
@@ -201,7 +199,7 @@ impl CrawlEngine {
             if let Some(limiter) = &schedule.base_limiter {
                 traversal.rate_limiter = limiter.clone();
             }
-            #[cfg(any(feature = "browser", feature = "browser-native"))]
+            #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
             if let Some(limiter) = &schedule.browser_base_limiter {
                 traversal.browser_rate_limiter = limiter.clone();
             }
@@ -393,7 +391,7 @@ impl CrawlEngine {
         policy: &mut RedirectPolicy<'_>,
     ) -> Result<(Option<RedirectOutcome>, String), PolicyRefusal> {
         let mut final_url = url.to_owned();
-        let resolution = match follow_redirects(self, url, max_redirects, Some(policy), None, Hop::Fetch).await {
+        let resolution = match follow_redirects(self, url, max_redirects, Some(policy), None, self.crawl_hop()).await {
             Ok(RedirectResolution::Refused {
                 refusal,
                 redirect_count,
@@ -1124,7 +1122,7 @@ async fn perform_hop(
     let mut policy = RedirectPolicy::from_state(&engine, &client, &exclude, &include, hop.policy);
     match hop
         .cursor
-        .step(&engine, Some(&mut policy), None, Hop::Fetch)
+        .step(&engine, Some(&mut policy), None, engine.crawl_hop())
         .await
         .map_err(|error| Box::new((hop.entry.clone(), error)))?
     {

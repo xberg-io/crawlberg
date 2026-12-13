@@ -3,7 +3,7 @@
 
 use std::future::Future;
 use std::pin::Pin;
-#[cfg(any(test, feature = "browser"))]
+#[cfg(any(test, feature = "browser-chromiumoxide"))]
 use std::sync::Arc;
 use std::task::{Context, Poll};
 
@@ -75,7 +75,7 @@ impl CrawlEngine {
     /// Every entry point that invokes `crawl_with_sender` must route through this helper.
     pub(super) fn for_one_crawl(&self) -> Self {
         let engine = self.with_isolated_frontier();
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         let engine = {
             let mut engine = engine;
             if self.config.cookies_enabled && self.config.browser.mode != BrowserMode::Never {
@@ -91,7 +91,7 @@ impl CrawlEngine {
                 .then(|| crawlberg_browser::adapter::NativeRenderState::new(&[])),
             ..engine
         };
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         let engine = Self {
             crawl_cookies: self.config.cookies_enabled.then(Arc::default),
             ..engine
@@ -346,22 +346,22 @@ fn refused_first<T>(
 mod tests {
     use super::*;
 
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     fn configured_test_browser(mode: BrowserMode) -> CrawlConfig {
         let mut config = CrawlConfig::default();
         config.browser.mode = mode;
-        #[cfg(all(feature = "browser-native", not(feature = "browser")))]
+        #[cfg(all(feature = "browser-native", not(feature = "browser-chromiumoxide")))]
         {
             config.browser.backend = BrowserBackend::Native;
         }
         config
     }
 
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     #[derive(Clone, Default)]
     struct BrowserAdmissionCount(Arc<std::sync::atomic::AtomicUsize>);
 
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     #[async_trait::async_trait]
     impl crate::traits::RateLimiter for BrowserAdmissionCount {
         async fn acquire(&self, _: &str) -> Result<(), CrawlError> {
@@ -378,7 +378,7 @@ mod tests {
         }
     }
 
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     #[tokio::test(start_paused = true)]
     async fn should_keep_default_browser_batch_turns_free_of_the_http_delay() {
         let mut config = configured_test_browser(BrowserMode::Always);
@@ -396,7 +396,7 @@ mod tests {
         assert_eq!(start.elapsed(), std::time::Duration::ZERO);
     }
 
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     #[tokio::test]
     async fn should_acquire_an_installed_browser_batch_limiter_once_per_operation() {
         let config = configured_test_browser(BrowserMode::Always);
@@ -416,7 +416,7 @@ mod tests {
         assert_eq!(count.0.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
 
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     #[derive(Default)]
     struct FallbackAdmission {
         slow_calls: std::sync::atomic::AtomicUsize,
@@ -424,7 +424,7 @@ mod tests {
         pending: tokio::sync::Notify,
     }
 
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     #[async_trait::async_trait]
     impl crate::traits::RateLimiter for Arc<FallbackAdmission> {
         async fn acquire(&self, host: &str) -> Result<(), CrawlError> {
@@ -444,7 +444,7 @@ mod tests {
         }
     }
 
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     #[tokio::test]
     async fn should_release_batch_capacity_when_an_automatic_browser_fallback_waits_for_its_turn() {
         let limiter = Arc::new(FallbackAdmission::default());

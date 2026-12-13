@@ -1121,7 +1121,7 @@ mod tests {
     use super::*;
     use crate::tracing_capture::{assert_logged_without_secret, capture_events};
 
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     #[test]
     fn an_http_hop_clears_the_previous_browser_cookie_snapshot() {
         let mut cookies = vec![crate::types::BrowserCookie {
@@ -1198,13 +1198,13 @@ mod tests {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
         use tokio::net::TcpListener;
 
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         let modes = [
             crate::types::BrowserMode::Always,
             crate::types::BrowserMode::Stealth,
             crate::types::BrowserMode::Auto,
         ];
-        #[cfg(not(feature = "browser"))]
+        #[cfg(not(feature = "browser-chromiumoxide"))]
         let modes = [crate::types::BrowserMode::Always, crate::types::BrowserMode::Stealth];
         for mode in modes {
             let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");

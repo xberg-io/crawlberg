@@ -207,7 +207,7 @@ mod tests {
 
     /// Each request engine owns a browser pool of its own: one Chrome for each request, not the
     /// startup engine's Chrome for all of them.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     #[tokio::test]
     async fn request_engines_own_a_browser_pool_each() {
         let config = CrawlConfig {

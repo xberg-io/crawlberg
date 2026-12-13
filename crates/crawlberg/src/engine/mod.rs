@@ -73,7 +73,7 @@ pub struct CrawlEngine {
     /// `rate_limiter` when the caller set `rate_limit_ms` or installed a limiter, and a limiter
     /// that grants every turn at once otherwise: with the default settings, browser mode loads
     /// the pages of one host with no delay, as it did before the delay reached the browser paths.
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     pub(crate) browser_rate_limiter: Arc<dyn RateLimiter>,
     pub(crate) store: Arc<dyn CrawlStore>,
     pub(crate) event_emitter: Arc<dyn EventEmitter>,
@@ -101,7 +101,7 @@ pub struct CrawlEngine {
     native_cookies: Option<crawlberg_browser::adapter::NativeRenderState>,
     /// The cookies the Chrome pages of one crawl have in common, when `cookies_enabled` is set.
     /// `None` outside a crawl: each crawl call gets its own, so no two crawls share a cookie.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     crawl_cookies: Option<Arc<crate::browser::CrawlCookies>>,
     /// The browser pool the builder made for this engine, when the caller gave none: one Chrome
     /// for every page of the engine, launched at the first browser fetch. Its Chrome stops and
@@ -109,7 +109,7 @@ pub struct CrawlEngine {
     /// A pool the caller gave is the caller's and is not here. This pool is engine state, not
     /// part of `config`: an engine built from a clone of this engine's configuration makes a
     /// pool of its own.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) owned_browser_pool: Option<Arc<crate::browser_pool::BrowserPool>>,
 }
 
@@ -124,7 +124,7 @@ pub struct CrawlEngine {
 pub(crate) struct Politeness {
     rate_limiter: Arc<dyn RateLimiter>,
     map_rate_limiter: Arc<dyn RateLimiter>,
-    #[cfg(any(feature = "browser", feature = "browser-native"))]
+    #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     browser_rate_limiter: Arc<dyn RateLimiter>,
     robots_cache: Arc<robots_cache::RobotsCache>,
 }
@@ -132,7 +132,7 @@ pub(crate) struct Politeness {
 impl CrawlEngine {
     /// The browser pool the Chrome pages of this engine come from: the pool the caller gave,
     /// else the engine's own. `None` for an engine that launches a Chrome for each page.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) fn browser_pool(&self) -> Option<&crate::browser_pool::BrowserPool> {
         self.config
             .browser_pool
@@ -142,7 +142,7 @@ impl CrawlEngine {
 
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn scheduling_limiter(&self) -> Arc<dyn RateLimiter> {
-        #[cfg(any(feature = "browser", feature = "browser-native"))]
+        #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
         if self.request_will_use_browser() {
             return self.browser_rate_limiter.clone();
         }
@@ -155,7 +155,7 @@ impl CrawlEngine {
         Politeness {
             rate_limiter: self.rate_limiter.clone(),
             map_rate_limiter: self.map_rate_limiter.clone(),
-            #[cfg(any(feature = "browser", feature = "browser-native"))]
+            #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
             browser_rate_limiter: self.browser_rate_limiter.clone(),
             robots_cache: self.robots_cache.clone(),
         }
@@ -185,7 +185,7 @@ impl CrawlEngine {
         use tower::ServiceBuilder;
 
         let fetch = crate::tower::HttpFetchService::new(client.clone(), self.config.clone());
-        #[cfg(feature = "browser")]
+        #[cfg(feature = "browser-chromiumoxide")]
         let fetch = fetch.for_crawl(self.crawl_cookies.clone());
         #[cfg(feature = "browser-native")]
         let fetch = fetch.for_native_crawl(
@@ -218,9 +218,23 @@ impl CrawlEngine {
     /// does (crawlberg#423).
     #[cfg(not(target_arch = "wasm32"))]
     fn request_will_use_browser(&self) -> bool {
-        let available = cfg!(feature = "browser")
+        let available = cfg!(feature = "browser-chromiumoxide")
             || (cfg!(feature = "browser-native") && self.config.browser.backend == BrowserBackend::Native);
         available && matches!(self.config.browser.mode, BrowserMode::Always | BrowserMode::Stealth)
+    }
+
+    /// The hop every crawl page takes: the native browser when the configured mode requires it and
+    /// that backend is selected, otherwise the configured fetch tiers. The crawl loop and the batch
+    /// scheduler used to hardcode `Fetch`, so `mode = always` silently served plain HTTP.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn crawl_hop(&self) -> redirect::Hop {
+        #[cfg(feature = "browser-native")]
+        if self.config.browser.backend == BrowserBackend::Native
+            && matches!(self.config.browser.mode, BrowserMode::Always | BrowserMode::Stealth)
+        {
+            return redirect::Hop::NativeRender;
+        }
+        redirect::Hop::Fetch
     }
 
     /// Decide the agent the next request should send.

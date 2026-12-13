@@ -614,7 +614,7 @@ fn validate_skips_the_chrome_launch_options_when_they_are_ignored() {
         .expect_err("a launching config must still check its launch options");
 }
 
-#[cfg(feature = "browser")]
+#[cfg(feature = "browser-chromiumoxide")]
 #[test]
 fn validate_still_checks_the_chrome_launch_options_with_a_shared_browser_pool() {
     let config = CrawlConfig {

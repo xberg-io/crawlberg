@@ -4,7 +4,7 @@
 //! ~keep the module level in `lib.rs` (the narrower flag -- `browser` implies it, see the
 //! ~keep `~keep` there). Three methods compiled under this module, `PooledPage::into_parts`,
 //! ~keep `BrowserPool::firewall` and `HandlerEnd::cause`, are only called from code gated on the
-//! ~keep wider `browser` feature, so each carries its own `#[cfg(feature = "browser")]` inline
+//! ~keep wider `browser` feature, so each carries its own `#[cfg(feature = "browser-chromiumoxide")]` inline
 //! ~keep (`HandlerEnd::cause` adds `test`, because a test of this module reads it too). The field
 //! ~keep `PooledPage::handler_end` carries the gate of `HandlerEnd::cause`: `into_parts` and a
 //! ~keep test are its only readers. Those are the sanctioned in-file feature gates, not a
@@ -1526,7 +1526,7 @@ struct BrowserHandles {
     generation: u64,
     firewall: crate::ssrf_intercept::FirewallHandle,
     // ~keep Read by `PooledPage`, which keeps it under the same features.
-    #[cfg(any(feature = "browser", test))]
+    #[cfg(any(feature = "browser-chromiumoxide", test))]
     handler_end: HandlerEnd,
     pending_closes: PendingCloses,
     remote_warned: Arc<std::sync::Once>,
@@ -1558,7 +1558,7 @@ impl BrowserState {
         BrowserHandles {
             generation: self.generation,
             firewall: self.firewall.handle(),
-            #[cfg(any(feature = "browser", test))]
+            #[cfg(any(feature = "browser-chromiumoxide", test))]
             handler_end: self.handler_end.clone(),
             pending_closes: Arc::clone(&self.pending_closes),
             remote_warned: Arc::clone(&self.remote_warned),
@@ -1753,7 +1753,7 @@ impl HandlerEnd {
     /// ~keep Its callers are the one-shot fetch in `browser.rs`, which the wider `browser` feature
     /// ~keep compiles, and a test of this module. Under `browser-chromiumoxide` alone it has no
     /// ~keep caller and would be dead code.
-    #[cfg(any(feature = "browser", test))]
+    #[cfg(any(feature = "browser-chromiumoxide", test))]
     pub(crate) fn cause(&self) -> Option<&str> {
         self.0.cause.get().map(String::as_str)
     }
@@ -2330,7 +2330,7 @@ impl BrowserPool {
         })
     }
 
-    #[cfg_attr(not(feature = "browser"), allow(dead_code))]
+    #[cfg_attr(not(feature = "browser-chromiumoxide"), allow(dead_code))]
     pub(crate) fn uses_launch_options(&self, browser: &crate::types::BrowserConfig) -> bool {
         // ~keep An external endpoint owns its process flags even if both configs happen to
         // ~keep retain identical values, so those values still need the ignored-option warning.
@@ -2408,7 +2408,7 @@ impl BrowserPool {
     }
 
     /// How many browsers this pool has launched or connected to so far.
-    #[cfg(all(test, feature = "browser"))]
+    #[cfg(all(test, feature = "browser-chromiumoxide"))]
     pub(crate) fn launches(&self) -> u64 {
         self.next_generation.load(Ordering::Relaxed) - 1
     }
@@ -2458,7 +2458,7 @@ impl BrowserPool {
     }
 
     /// The SSRF check of the running browser, which a page of this pool must be watched by.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) async fn firewall(&self) -> Result<crate::ssrf_intercept::FirewallHandle, CrawlError> {
         self.state
             .lock()
@@ -2503,7 +2503,7 @@ impl BrowserPool {
             CrawlError::browser_error("timeout opening page")
         })??;
         Ok(PooledPage {
-            #[cfg(any(feature = "browser", test))]
+            #[cfg(any(feature = "browser-chromiumoxide", test))]
             handler_end: browser.handler_end,
             page: Some(page),
             watch: Some(watch),
@@ -2703,7 +2703,7 @@ impl std::fmt::Debug for BrowserPool {
 pub struct PooledPage {
     // ~keep Read by `into_parts`, which the wider `browser` feature compiles, and by a test of
     // ~keep this module. Under `browser-chromiumoxide` alone it has no reader and would be dead code.
-    #[cfg(any(feature = "browser", test))]
+    #[cfg(any(feature = "browser-chromiumoxide", test))]
     handler_end: HandlerEnd,
     page: Option<chromiumoxide::Page>,
     watch: Option<crate::ssrf_intercept::Watch>,
@@ -2743,7 +2743,7 @@ impl PooledPage {
     // ~keep Gated on `browser`, like its only callers in browser.rs and the session pool it hands
     // ~keep off to. This module is compiled under the narrower `browser-chromiumoxide`, where the
     // ~keep method has no caller and would be dead code.
-    #[cfg(feature = "browser")]
+    #[cfg(feature = "browser-chromiumoxide")]
     pub(crate) fn into_parts(
         mut self,
     ) -> (
