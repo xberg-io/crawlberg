@@ -166,8 +166,15 @@ class ForkPublicationTests(unittest.TestCase):
             "version": "${{ needs.prepare.outputs.version }}",
             "dry-run": "${{ needs.prepare.outputs.dry_run }}",
         }
-        assert FORK_NAME not in self.workflow["env"]["CRATES_TO_PUBLISH"].split()
-        assert len(self.workflow["env"]["CRATES_TO_PUBLISH"].split()) == 6
+        published = self.workflow["env"]["CRATES_TO_PUBLISH"].split()
+        assert FORK_NAME not in published
+        assert published == [
+            "crawlberg-robots",
+            "crawlberg-browser",
+            "crawlberg",
+            "crawlberg-bypass",
+            "crawlberg-cli",
+        ]
         assert self.steps.index(self.metadata_step()) < self.steps.index(fork) < self.steps.index(core)
 
     def test_metadata_reads_the_fork_version_instead_of_the_release_version(self) -> None:
