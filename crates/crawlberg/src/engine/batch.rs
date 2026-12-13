@@ -171,7 +171,23 @@ impl CrawlEngine {
     where
         F: Fn(CrawlEngine, SeedUrl) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<T, CrawlError>> + Send + 'static,
-        T: Send + 'static,
+        T: Clone + Send + 'static,
+    {
+        self.run_batch_with_results(urls, operation, None).await
+    }
+
+    /// [`Self::run_batch`] that also reports every finished item, refusals included, as it
+    /// completes. The returned vector is unchanged so the grouped callers keep working.
+    async fn run_batch_with_results<T, F, Fut>(
+        &self,
+        urls: &[&str],
+        operation: F,
+        results: Option<tokio::sync::mpsc::Sender<(String, Result<T, CrawlError>)>>,
+    ) -> Vec<(String, Result<T, CrawlError>)>
+    where
+        F: Fn(CrawlEngine, SeedUrl) -> Fut + Send + Sync + 'static,
+        Fut: Future<Output = Result<T, CrawlError>> + Send + 'static,
+        T: Clone + Send + 'static,
     {
         use super::continuation::run_resumable_jobs;
         use super::host_turn::{HostJob, HostStep};
@@ -181,16 +197,24 @@ impl CrawlEngine {
         // operation starts after the first admission, not after the last one. The closure
         // takes an index, not `&&str`: a closure over a reference inside a spawned future
         // trips "implementation of `FnOnce` is not general enough".
-        let jobs = (0..urls.len()).filter_map(|index| match self.admit(urls[index]) {
-            Ok((engine, seed)) => Some(HostJob {
-                host: super::redirect::url_host(seed.as_str()),
-                data: (engine, seed),
-            }),
-            Err(error) => {
-                refused.push((admission_key(urls[index], None), Err(error)));
-                None
+        let jobs = (0..urls.len())
+            .filter_map(|index| match self.admit(urls[index]) {
+                Ok((engine, seed)) => Some(HostJob {
+                    host: super::redirect::url_host(seed.as_str()),
+                    data: (engine, seed),
+                }),
+                Err(error) => {
+                    refused.push((admission_key(urls[index], None), Err(error)));
+                    None
+                }
+            })
+            .collect::<Vec<_>>();
+        if let Some(tx) = &results {
+            for (url, result) in &refused {
+                let _ = tx.send((url.clone(), result.clone())).await;
             }
-        });
+        }
+        let completion_tx = results.clone();
         let completed = run_resumable_jobs(
             jobs,
             self.config.max_concurrent.unwrap_or(DEFAULT_MAX_CONCURRENT),
@@ -199,12 +223,17 @@ impl CrawlEngine {
             move |(engine, seed), routing| {
                 let engine = routing.bind_engine(engine);
                 let url = seed.as_str().to_owned();
+                let tx = completion_tx.clone();
                 let future = operation(engine, seed);
                 async move {
-                    match std::panic::AssertUnwindSafe(future).catch_unwind().await {
-                        Ok(result) => result.map(HostStep::Done),
+                    let result = match std::panic::AssertUnwindSafe(future).catch_unwind().await {
+                        Ok(result) => result,
                         Err(_) => Err(CrawlError::other(format!("task panicked while processing {url}"))),
+                    };
+                    if let Some(tx) = &tx {
+                        let _ = tx.send((url, result.clone())).await;
                     }
+                    result.map(HostStep::Done)
                 }
             },
         )
@@ -326,6 +355,102 @@ impl CrawlEngine {
 
         ReceiverStream::new(rx)
     }
+
+    /// Scrape multiple URLs and receive each URL's result as it completes.
+    ///
+    /// The grouped [`Self::batch_scrape`] can stay; this is the same scheduler with a channel
+    /// at the completion point. Dropping the stream stops scheduling exactly like
+    /// [`Self::batch_crawl_stream`].
+    pub fn batch_scrape_results_stream(&self, urls: &[&str]) -> ReceiverStream<ScrapeBatchItem> {
+        let (raw_tx, raw_rx) = tokio::sync::mpsc::channel::<(String, Result<ScrapeResult, CrawlError>)>(
+            self.config.max_concurrent.unwrap_or(DEFAULT_MAX_CONCURRENT),
+        );
+        let engine = self.clone();
+        let owned: Vec<String> = urls.iter().map(|url| url.to_string()).collect();
+        tokio::spawn(async move {
+            let borrowed: Vec<&str> = owned.iter().map(String::as_str).collect();
+            engine
+                .run_batch_with_results(
+                    &borrowed,
+                    |engine, seed| async move { engine.scrape_seed(&seed).await },
+                    Some(raw_tx),
+                )
+                .await;
+        });
+        map_scrape_items(raw_rx)
+    }
+
+    /// Crawl multiple seed URLs and receive each seed's result as it completes.
+    ///
+    /// Streams results rather than [`Self::batch_crawl_stream`]'s events; the concurrency,
+    /// per-host politeness and error isolation are the same scheduler.
+    pub fn batch_crawl_results_stream(&self, urls: &[&str]) -> ReceiverStream<CrawlBatchItem> {
+        let (raw_tx, raw_rx) =
+            tokio::sync::mpsc::channel::<(String, Result<CrawlResult, CrawlError>)>(urls.len().max(1));
+        let engine = self.clone();
+        let owned: Vec<String> = urls.iter().map(|url| url.to_string()).collect();
+        tokio::spawn(async move {
+            let borrowed: Vec<&str> = owned.iter().map(String::as_str).collect();
+            engine
+                .run_scheduled_crawls_with_results(&borrowed, None, Some(raw_tx))
+                .await;
+        });
+        map_crawl_items(raw_rx)
+    }
+}
+
+/// Turn the raw scrape channel into binding-friendly items.
+fn map_scrape_items(
+    mut raw: tokio::sync::mpsc::Receiver<(String, Result<ScrapeResult, CrawlError>)>,
+) -> ReceiverStream<ScrapeBatchItem> {
+    let (tx, rx) = tokio::sync::mpsc::channel(1);
+    tokio::spawn(async move {
+        while let Some((url, outcome)) = raw.recv().await {
+            let item = match outcome {
+                Ok(result) => ScrapeBatchItem {
+                    url,
+                    result: Some(result),
+                    error: None,
+                },
+                Err(error) => ScrapeBatchItem {
+                    url,
+                    result: None,
+                    error: Some(error.to_string()),
+                },
+            };
+            if tx.send(item).await.is_err() {
+                break;
+            }
+        }
+    });
+    ReceiverStream::new(rx)
+}
+
+/// Turn the raw crawl channel into binding-friendly items.
+fn map_crawl_items(
+    mut raw: tokio::sync::mpsc::Receiver<(String, Result<CrawlResult, CrawlError>)>,
+) -> ReceiverStream<CrawlBatchItem> {
+    let (tx, rx) = tokio::sync::mpsc::channel(1);
+    tokio::spawn(async move {
+        while let Some((url, outcome)) = raw.recv().await {
+            let item = match outcome {
+                Ok(result) => CrawlBatchItem {
+                    url,
+                    result: Some(result),
+                    error: None,
+                },
+                Err(error) => CrawlBatchItem {
+                    url,
+                    result: None,
+                    error: Some(error.to_string()),
+                },
+            };
+            if tx.send(item).await.is_err() {
+                break;
+            }
+        }
+    });
+    ReceiverStream::new(rx)
 }
 
 /// The results of a batch: the URLs that admission refused first, then the completed
@@ -345,6 +470,36 @@ fn refused_first<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn batch_scrape_results_stream_reports_a_refused_url_then_closes() {
+        use futures::StreamExt;
+        let engine = CrawlEngine::builder().build().expect("engine");
+        let mut stream = engine.batch_scrape_results_stream(&["http://127.0.0.1:9/never"]);
+        let item = stream.next().await.expect("one item");
+        assert_eq!(item.url, "http://127.0.0.1:9/never");
+        assert!(item.result.is_none(), "a refused URL carries no result");
+        assert!(item.error.is_some(), "a refused URL carries its error");
+        assert!(stream.next().await.is_none(), "the stream closes after the last item");
+    }
+
+    #[tokio::test]
+    async fn batch_crawl_results_stream_yields_one_item_per_seed() {
+        use futures::StreamExt;
+        let engine = CrawlEngine::builder().build().expect("engine");
+        let urls = ["http://127.0.0.1:9/one", "http://127.0.0.1:9/two"];
+        let mut stream = engine.batch_crawl_results_stream(&urls);
+        let mut seen = Vec::new();
+        while let Some(item) = stream.next().await {
+            assert!(
+                item.result.is_some() || item.error.is_some(),
+                "each item carries a result or an error"
+            );
+            seen.push(item.url);
+        }
+        seen.sort();
+        assert_eq!(seen, vec!["http://127.0.0.1:9/one", "http://127.0.0.1:9/two"]);
+    }
 
     #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
     fn configured_test_browser(mode: BrowserMode) -> CrawlConfig {

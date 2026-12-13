@@ -36,6 +36,8 @@ struct SeedSchedule {
     active: FuturesUnordered<BoxFuture<'static, CrawlAdvance>>,
     turns: HostTurns<Waiting<CrawlOutcome>>,
     results: Vec<(String, CrawlOutcome)>,
+    /// Optional per-seed result sink for the streaming batch API.
+    results_tx: Option<mpsc::Sender<(String, CrawlOutcome)>>,
     tx: Option<mpsc::Sender<CrawlEvent>>,
 }
 
@@ -45,7 +47,18 @@ impl CrawlEngine {
         urls: &[&str],
         tx: Option<mpsc::Sender<CrawlEvent>>,
     ) -> Vec<(String, CrawlOutcome)> {
-        let mut schedule = SeedSchedule::new(self, urls, tx);
+        self.run_scheduled_crawls_with_results(urls, tx, None).await
+    }
+
+    /// [`Self::run_scheduled_crawls`] that also reports each finished seed, as it completes, on
+    /// `results_tx`. The returned vector is unchanged so the grouped callers keep working.
+    pub(super) async fn run_scheduled_crawls_with_results(
+        &self,
+        urls: &[&str],
+        tx: Option<mpsc::Sender<CrawlEvent>>,
+        results_tx: Option<mpsc::Sender<(String, CrawlOutcome)>>,
+    ) -> Vec<(String, CrawlOutcome)> {
+        let mut schedule = SeedSchedule::new(self, urls, tx, results_tx);
         let mut cancelled = false;
         loop {
             let progress = schedule.progress.clone();
@@ -102,7 +115,12 @@ impl CrawlEngine {
 }
 
 impl SeedSchedule {
-    fn new(engine: &CrawlEngine, urls: &[&str], tx: Option<mpsc::Sender<CrawlEvent>>) -> Self {
+    fn new(
+        engine: &CrawlEngine,
+        urls: &[&str],
+        tx: Option<mpsc::Sender<CrawlEvent>>,
+        results_tx: Option<mpsc::Sender<(String, CrawlOutcome)>>,
+    ) -> Self {
         let concurrency = engine
             .config
             .max_concurrent
@@ -134,6 +152,7 @@ impl SeedSchedule {
             active: Default::default(),
             turns: HostTurns::new(engine.scheduling_limiter()),
             results: Vec::with_capacity(urls.len()),
+            results_tx,
             tx,
         }
     }
@@ -257,7 +276,11 @@ impl SeedSchedule {
                 result = Err(TurnError::Panicked.into_error(&self.keys[id]));
             }
         }
-        self.results.push((self.keys[id].clone(), result));
+        let item = (self.keys[id].clone(), result);
+        if let Some(tx) = &self.results_tx {
+            let _ = tx.send(item.clone()).await;
+        }
+        self.results.push(item);
     }
 }
 
