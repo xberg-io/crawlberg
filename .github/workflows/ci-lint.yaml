@@ -89,6 +89,9 @@ jobs:
     with:
       # ~keep Ubuntu 26.04's Clang headers fail PHP bindgen in workspace Clippy.
       runner: ubuntu-24.04
+      # ~keep The reusable workflow defaults to v0.36.1; this repository pins 0.38.0 in mise.toml,
+      # ~keep and the two releases format TOML differently.
+      poly-version: "v0.38.0"
       setup-rust: true
       rust-use-sccache: false
       setup-python: true
