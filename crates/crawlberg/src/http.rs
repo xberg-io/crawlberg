@@ -1371,6 +1371,9 @@ mod tests {
     fn install_crypto_provider() {
         static ONCE: Once = Once::new();
         ONCE.call_once(|| {
+            // ~keep ring stays the provider this crate ships; the deprecation only announces that
+            // ~keep ring has no post-quantum algorithms, and switching backends is a separate change.
+            #[allow(deprecated)]
             let _ = rustls::crypto::ring::default_provider().install_default();
         });
     }
