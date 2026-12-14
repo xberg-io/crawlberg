@@ -6,7 +6,7 @@ name: crawlberg-automating-the-browser
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:a333d7ec586948ca3e195c02441494ee99272b227c25bf6037f920dc15d80b5b
-Source-Hash: blake3:3e542a3b9b0561f2201ea59b47cd2e7430b2bb70889fe435a07cfcf599e44264
+Source-Hash: blake3:66cf4872876bb10ab20840d0cd386a992cd0c8e588eb473ba6b304d28d55c1d4
 Schema-Version: v1
 -->
 
