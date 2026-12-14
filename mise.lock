@@ -231,33 +231,29 @@ url_api = "https://api.github.com/repos/rustwasm/wasm-pack/releases/assets/69107
 provenance = "github-attestations"
 
 [[tools."github:xberg-io/alef"]]
-version = "0.135.22"
+version = "0.135.23"
 backend = "github:xberg-io/alef"
-specifiers = ["0.135.22"]
+specifiers = ["0.135.23"]
 
 [tools."github:xberg-io/alef"."platforms.linux-arm64"]
-checksum = "sha256:193e247434d51115b8a402cc02cfd068feabbea99433f9aa4cf1e3c8a5662771"
-checksum_source = "mise-versions"
-url = "https://github.com/xberg-io/alef/releases/download/v0.135.22/alef-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/874309086"
+checksum = "sha256:400cbb94a084ebd04162266bebe63caaa292addc0ed2942880012ea33a32b197"
+url = "https://github.com/xberg-io/alef/releases/download/v0.135.23/alef-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/881146884"
 
 [tools."github:xberg-io/alef"."platforms.linux-x64"]
-checksum = "sha256:848907c51e020a32a59e1904a836dd69fca752122ae4d20a0c335eb98e2c309d"
-checksum_source = "mise-versions"
-url = "https://github.com/xberg-io/alef/releases/download/v0.135.22/alef-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/874308864"
+checksum = "sha256:1f4297653f802f6c7d87941be82ee23a7589db43cf452f6a5d76cd026ab0af92"
+url = "https://github.com/xberg-io/alef/releases/download/v0.135.23/alef-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/881146722"
 
 [tools."github:xberg-io/alef"."platforms.macos-arm64"]
-checksum = "sha256:acf42007a47e52167f50acbaf1864215e183e19376abfe5e7340425000091c71"
-checksum_source = "mise-versions"
-url = "https://github.com/xberg-io/alef/releases/download/v0.135.22/alef-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/874309739"
+checksum = "sha256:da5f43bbb178e8294845a5f80d91b90fc2c3b62cf8d8c277a90668b2fd4549f6"
+url = "https://github.com/xberg-io/alef/releases/download/v0.135.23/alef-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/881147560"
 
 [tools."github:xberg-io/alef"."platforms.windows-x64"]
-checksum = "sha256:4ce51d5ee9872b29c8b8d8360b974038ac103b31873a6c8e3dfeb44e82a65911"
-checksum_source = "mise-versions"
-url = "https://github.com/xberg-io/alef/releases/download/v0.135.22/alef-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/874309940"
+checksum = "sha256:443386849be62a6a1df7088830f15163edd8e06e033003a0c371dc2b66221225"
+url = "https://github.com/xberg-io/alef/releases/download/v0.135.23/alef-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/xberg-io/alef/releases/assets/881147780"
 
 [[tools.go]]
 version = "1.27.5"
