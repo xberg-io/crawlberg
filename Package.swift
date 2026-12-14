@@ -34,7 +34,7 @@ let package = Package(
     .binaryTarget(
       name: "RustBridgeBinary",
       url: "https://github.com/xberg-io/crawlberg/releases/download/v2.1.0/Crawlberg-rs.artifactbundle.zip",
-      checksum: "600328e80a66e3247bf51be46a6542017848dc309588a90d0d4e129cbd7d05b9"
+      checksum: "4d40fff3a7dca413361e1965a482d2f09637784aabbf0a9629f2f614473e8477"
     ),
     // RustBridge: Swift wrapper module owning the swift-bridge generated
     // sources. Depends on RustBridgeC for C type declarations and on
