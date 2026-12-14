@@ -4,6 +4,14 @@ All notable changes to crawlberg are documented here.
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-14
+
+### Fixed
+
+- The WASM package builds again. The batch result item types are produced by the native-only batch engine, so on
+  `wasm32` they were never constructed and both the structs and their re-export failed the build's `-D warnings`;
+  they are now gated like the engine. `@xberg-io/crawlberg-wasm@2.1.0` never reached npm.
+
 ## [2.1.0] - 2026-12-14
 
 ### Added

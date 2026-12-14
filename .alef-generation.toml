@@ -11,4 +11,4 @@
 # Do not hand-edit; it is rewritten by `alef generate`/`alef all` on every successful run.
 
 [crates]
-crawlberg = "fdb122910c3f623168405a38cffb086a5c20516e47f003a415b54e54ac4be366"
+crawlberg = "cff5f61ed88ea3c384fe3ffe034aca607027fa139c685629b0b88aed04ba352a"

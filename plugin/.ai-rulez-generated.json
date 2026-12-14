@@ -1,13 +1,13 @@
 {
   "schema_version": "v1",
-  "source_hash": "blake3:66cf4872876bb10ab20840d0cd386a992cd0c8e588eb473ba6b304d28d55c1d4",
+  "source_hash": "blake3:9c59718231af23d129ed45ab0b5a5294b55801694d4f51d62130c35d8f683dd5",
   "outputs": {
     ".claude-plugin/plugin.json": {
-      "content_hash": "blake3:f958dd0fb2e6641a5fd69c4e985b6f0619829ec2ede4c72a21b0e660e0aaa215",
+      "content_hash": "blake3:56d1d85e0c5d263ccaaec1b78c69ca686d193f031fb2314dfed888a372690275",
       "mode": "0644"
     },
     ".codex-plugin/plugin.json": {
-      "content_hash": "blake3:2fe6f0d9185eddbb4e655f51c60563ab3c16fb7c5a4f6d2cfd7910bab7e95a90",
+      "content_hash": "blake3:1c894f70ef351c634b34b9a7044aec90fae22d6e7ecfbf850a3477656abca139",
       "mode": "0644"
     },
     ".cursor-plugin/commands/crawlberg-crawl.md": {
@@ -19,7 +19,7 @@
       "mode": "0644"
     },
     ".cursor-plugin/plugin.json": {
-      "content_hash": "blake3:d4f842d7cad4d00b0087f6aabd4ff94933b139042d2e615df0c679e8ac8275c8",
+      "content_hash": "blake3:10d8f75685cc193920710d6c815be89a119de01e83aa991f36fdb6a22a1fc9a4",
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-automating-the-browser/SKILL.md": {
@@ -79,15 +79,15 @@
       "mode": "0644"
     },
     ".factory-plugin/plugin.json": {
-      "content_hash": "blake3:73293c642c470e3e8938e76ada814ed657259fb96d4217422635902fe9fdb4a2",
+      "content_hash": "blake3:e087195df743dfe753a05effaec048731ad29876152ab43778c113e0b7f3c751",
       "mode": "0644"
     },
     ".hermes/package/pyproject.toml": {
-      "content_hash": "blake3:82ab4c0685dfe13cb975324cd45358880c264d8d9e7946f0823ad7bab000f749",
+      "content_hash": "blake3:19a5899e50a3b46585525eeddf729219f0703f16ac13add2137e9b508ed2eb73",
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/__init__.py": {
-      "content_hash": "blake3:d62cd3deda902805190083548f3ea2f43652db923ad15087ce22a69dc16983d1",
+      "content_hash": "blake3:9011db255b5b75bb5f8e5578d05ed0d0e8bb7e310e336666a3f077ce2755eebc",
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/commands/crawlberg-crawl.md": {
@@ -103,7 +103,7 @@
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/plugin.yaml": {
-      "content_hash": "blake3:18d829f6214b63810b37116e8610e21cbe881d35b425755dcd9ad726b259e399",
+      "content_hash": "blake3:7e1d8b12ecdf436bd4088981e325efbeaa5bc401179f0dc84368f25cecd4c53f",
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-automating-the-browser/SKILL.md": {
@@ -163,7 +163,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/__init__.py": {
-      "content_hash": "blake3:d62cd3deda902805190083548f3ea2f43652db923ad15087ce22a69dc16983d1",
+      "content_hash": "blake3:9011db255b5b75bb5f8e5578d05ed0d0e8bb7e310e336666a3f077ce2755eebc",
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/commands/crawlberg-crawl.md": {
@@ -179,7 +179,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/plugin.yaml": {
-      "content_hash": "blake3:18d829f6214b63810b37116e8610e21cbe881d35b425755dcd9ad726b259e399",
+      "content_hash": "blake3:7e1d8b12ecdf436bd4088981e325efbeaa5bc401179f0dc84368f25cecd4c53f",
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-automating-the-browser/SKILL.md": {
@@ -407,11 +407,11 @@
       "mode": "0644"
     },
     "gemini-extension.json": {
-      "content_hash": "blake3:4ac84d7453e48ef31661d5a676de07cb1603062b94d1b044c728d63d47ce0d9f",
+      "content_hash": "blake3:792d45bdb2b0d373ee54dc5f95212818ad592c103495e38ec926e4a2553c5de0",
       "mode": "0644"
     },
     "kimi.plugin.json": {
-      "content_hash": "blake3:e66036fc54c287b672d6e7246bea47c2f3875c946e67b0a17a94ab2904d2c691",
+      "content_hash": "blake3:1a86b11e96c14c058f62d4bf21fbbf595fdace732d91b98b5f515393d68e0ede",
       "mode": "0644"
     },
     "mcp.json": {
@@ -419,15 +419,15 @@
       "mode": "0644"
     },
     "package.json": {
-      "content_hash": "blake3:e3da740ab0c7d338e033a96667b7710ea208f75a292f36f83fda4b23d9d87b49",
+      "content_hash": "blake3:cb40009c131d1cb5f5d2b5b33f5b7abefc52e987717813fd241ff04cea5ca83d",
       "mode": "0644"
     },
     "plugin.json": {
-      "content_hash": "blake3:25e30b69a79523f0e37b3c7360c3bc8778a2381cc92991f80d8f6dfe7d3bba4c",
+      "content_hash": "blake3:f685f44be1480a3848d3b0c203e7aec54a9c09df9619488205579b3e665eada9",
       "mode": "0644"
     },
     "scripts/mcp-launch.sh": {
-      "content_hash": "blake3:19fe10ec35717cc332421dfa8ace0ea9c65304ef89960c7ce52d777d6ba490f3",
+      "content_hash": "blake3:60ab3fc1f4fd4ba8abee2166af60160ad6d9adc2ecd66ca582a624e1e0e2a02d",
       "mode": "0755"
     },
     "skills/crawlberg-automating-the-browser/SKILL.md": {

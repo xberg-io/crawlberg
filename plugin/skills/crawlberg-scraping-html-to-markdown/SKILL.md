@@ -6,7 +6,7 @@ name: crawlberg-scraping-html-to-markdown
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:224ebdcfa5f54c0f4fa72540ffcd0252493b48e6e1c78a8ad4649b7873c28432
-Source-Hash: blake3:66cf4872876bb10ab20840d0cd386a992cd0c8e588eb473ba6b304d28d55c1d4
+Source-Hash: blake3:9c59718231af23d129ed45ab0b5a5294b55801694d4f51d62130c35d8f683dd5
 Schema-Version: v1
 -->
 

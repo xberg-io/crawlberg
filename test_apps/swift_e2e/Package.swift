@@ -8,7 +8,7 @@ let package = Package(
     .iOS(.v16),
   ],
   dependencies: [
-    .package(url: "https://github.com/xberg-io/crawlberg", branch: "release/swift/2.1.0"),
+    .package(url: "https://github.com/xberg-io/crawlberg", branch: "release/swift/2.1.1"),
   ],
   targets: [
     .testTarget(

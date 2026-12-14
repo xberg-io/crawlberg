@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "@xberg-io/crawlberg": "^2.1.0",
+    "@xberg-io/crawlberg": "^2.1.1",
     "vitest": "^5.0.5"
   },
   "packageManager": "pnpm@12.29.0"
