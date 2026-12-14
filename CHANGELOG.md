@@ -4,6 +4,27 @@ All notable changes to crawlberg are documented here.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-14
+
+### Added
+
+- `batch_scrape_results_stream` and `batch_crawl_results_stream` yield each URL's result as it completes, as a
+  `ScrapeBatchItem` / `CrawlBatchItem` carrying the URL and either the result or its error. Concurrency, per-host
+  politeness and error isolation are the existing scheduler's; the grouped `batch_scrape` / `batch_crawl` are
+  unchanged (#824).
+
+### Fixed
+
+- Browser mode `always` and `stealth` now actually render. Every browser path was gated on the `browser` umbrella
+  feature while every binding, test app and e2e manifest enables `browser-chromiumoxide`, so
+  `request_will_use_browser()` always answered no and the crawl served plain HTTP; the gates now use the leaf
+  feature the umbrella also enables. Crawl pages also take the configured browser hop through `crawl_hop()` instead
+  of hardcoding a plain fetch (#825).
+
+### Changed
+
+- Regenerate every binding, stub, e2e suite and test app on alef 0.135.22.
+
 ## [2.0.1] - 2026-12-10
 
 ### Changed
