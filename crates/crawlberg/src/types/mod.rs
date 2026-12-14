@@ -1,6 +1,7 @@
 //! Public types used across the crawlberg crate.
 
 pub mod antibot;
+#[cfg(not(target_arch = "wasm32"))]
 mod batch_results;
 mod builder;
 mod bypass;
@@ -14,6 +15,7 @@ mod streaming;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use antibot::{AntibotStrategy, Decision};
+#[cfg(not(target_arch = "wasm32"))]
 pub use batch_results::{CrawlBatchItem, ScrapeBatchItem};
 pub use builder::{CrawlConfigBuilder, DispatchProfileBuilder};
 pub use bypass::{BypassBody, BypassProvider, BypassResponse, DynBypassProvider};
