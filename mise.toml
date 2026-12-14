@@ -161,6 +161,12 @@ run = [
   # above refreshed it. Every 1.6.x release was tagged with a stale lock, and `uv sync
   # --locked` fails against such a lock with "the lockfile is not up-to-date".
   "uv lock",
+  # ~keep `sync_public_skills.py` and the plugin generator both rewrite files whose digests
+  # `.ai-rulez/ai-rulez.lock` records, and the publish workflow's plugin-artifact job refuses a
+  # stale lock. Refreshing it last keeps a release commit self-consistent; refreshing it before
+  # those two left every tag failing `ai-rulez lock --check` (2.1.1's plugin archive never
+  # reached its release).
+  "npx -y ai-rulez@latest -C .ai-rulez lock",
   { task = "alef:verify:strict" },
 ]
 
