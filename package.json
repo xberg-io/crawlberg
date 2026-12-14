@@ -3,7 +3,7 @@
   "version": "2.1.0",
   "private": true,
   "devDependencies": {
-    "@napi-rs/cli": "^3.11.1",
+    "@napi-rs/cli": "^3.12.0",
     "@textlint-rule/textlint-rule-no-invalid-control-character": "^3.0.0",
     "@xberg-io/crawlberg": "workspace:*",
     "textlint": "^16.1.4",
