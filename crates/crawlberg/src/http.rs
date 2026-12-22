@@ -1383,7 +1383,12 @@ mod tests {
 
         let cert = CertificateDer::from(CERT_DER.to_vec());
         let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(KEY_DER.to_vec()));
-        let config = ServerConfig::builder()
+        // ~keep ring is deprecated only for lacking post-quantum algorithms; this dev-dependency enables no other.
+        #[allow(deprecated)]
+        let provider = Arc::new(rustls::crypto::ring::default_provider());
+        let config = ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .expect("the ring provider must support the default protocol versions")
             .with_no_client_auth()
             .with_single_cert(vec![cert], key)
             .expect("the self-signed server config must build");
