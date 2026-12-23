@@ -2,19 +2,19 @@
   "source": "plugin/skills",
   "skill_count": 7,
   "files": {
-    "crawlberg/SKILL.md": "f77fc4aa184688e3d1f214246759315a6c2c469b5f5e0fc0633a0db12d2b5f7c",
-    "crawlberg/index.md": "44b7e3e2a14cfc8c0da760e4a39b9847ab4fb99dd05aca1bfee1dabb61f6f3c4",
-    "crawlberg-automating-the-browser/SKILL.md": "ba5969d203c18fd3a636fe013628f1b0b222d0282a0e42eb49d762e03af30230",
-    "crawlberg-automating-the-browser/index.md": "2aef284753004f656cfbc375de3d1d2ee81932b08780b0ea49c78f8723d02d96",
-    "crawlberg-crawling-a-site/SKILL.md": "7b78569b4ff6716f0dbc36088a387573cf6bc5f1dec0d9ec4f75e7e0b15afabc",
-    "crawlberg-crawling-a-site/index.md": "45a2e4ca7727023e296dfd63e2e3d35aad356d3a62684817ade7269ce530c65d",
-    "crawlberg-headless-fallback/SKILL.md": "07d28bd9ac9b5dad27d89fb5c4cf793a584a395f5101eeb01afa81d80acac474",
-    "crawlberg-headless-fallback/index.md": "c9a1cbfa70ee5041121b458e658f5890b00a3db0e3f4d3a85f57ec350e67ced5",
-    "crawlberg-mapping-urls/SKILL.md": "cea9e3012516a023777d4273691cc05750458a873af5fff79df9d67d42e4c183",
-    "crawlberg-mapping-urls/index.md": "570ef5c4d120645ae827382b81499a0fac9c404342683065917dfecb0d9540d6",
-    "crawlberg-scraping-html-to-markdown/SKILL.md": "dfd768c0fb53470c1fbbdb6a25877782d95537f80c2cd026dbcf6bbd418b1887",
-    "crawlberg-scraping-html-to-markdown/index.md": "0c350c3dd37f2479240fb6b6a431a51a88067910a3d3f44294ad49ae96d26457",
-    "crawlberg-serving-the-api/SKILL.md": "50f9940e5c0ff5b9928c766468f20922d63e4df1af74dcfc7ef618dd4c25fe8b",
-    "crawlberg-serving-the-api/index.md": "8b01b386d2090b3922d691290c62369c229ac9457f262555d8390ff715795e46"
+    "crawlberg/SKILL.md": "b25946237d41f737af1a12789c3bc2a1b75dc9fca934585eee1bde3b67f5a096",
+    "crawlberg/index.md": "6449f8f04b18db6a0e94eb4bd4959ac1c00bdd4fe1f585c6227b5002866a37b6",
+    "crawlberg-automating-the-browser/SKILL.md": "2c2c8ba19a1c59abd5e80e66c0b2ffa450d1257bbcc47ec675b42b75de81dd33",
+    "crawlberg-automating-the-browser/index.md": "9df174010064d7d7c3491bbd1eb2e4663c247b489d14313a0bac5caa013eb596",
+    "crawlberg-crawling-a-site/SKILL.md": "ebfc088140ea8ddd77e52884b72487f39ea35cfd44851829c1208177c8ee1234",
+    "crawlberg-crawling-a-site/index.md": "2e3b725fa8036ec4d1a5784304236ce5d98109ab10926e2d59d607d6f42a3068",
+    "crawlberg-headless-fallback/SKILL.md": "407a2c58d1acccccaf7df439391e74c8349527a888bd2cf2fbd5d59cc25821ea",
+    "crawlberg-headless-fallback/index.md": "bca1973718b0f45463bf8c07a612bb7cf13bd66e13af82fdbc3b746428dc004f",
+    "crawlberg-mapping-urls/SKILL.md": "806813b1b74bdad8507af18af4526d62cdbd8bbb8a17598f8cbb7e9feddab11b",
+    "crawlberg-mapping-urls/index.md": "4e998f54d67450c551b3d79cc11600070acbb11637530838d467f5760d906ec6",
+    "crawlberg-scraping-html-to-markdown/SKILL.md": "112b84cbb0e0420918924d1237e83fe274d9331c83cfaf1c2384a2dea8f7958f",
+    "crawlberg-scraping-html-to-markdown/index.md": "c8c93c9d8100affda7d707dd993439ec92f024d02beeaf99a29166602ace32b6",
+    "crawlberg-serving-the-api/SKILL.md": "054a6b3758c3d2e85c8590f7b5bd0191a60d940e9af72514ee8939602ea6d612",
+    "crawlberg-serving-the-api/index.md": "f4a2dd69f1258d74674a6718c6b0389b6a8d0da3d27141c0ce5de08b67b56600"
   }
 }

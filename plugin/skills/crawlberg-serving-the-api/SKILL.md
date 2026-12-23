@@ -6,7 +6,7 @@ name: crawlberg-serving-the-api
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:1985fa0ec5929f7949a6ffe17c9473bfef3221180eabd504f8ca01e3821d8618
-Source-Hash: blake3:9c59718231af23d129ed45ab0b5a5294b55801694d4f51d62130c35d8f683dd5
+Source-Hash: blake3:d1001a790663e74043a86e95598b9a0a5ad80f53b36cce416533113da99251ff
 Schema-Version: v1
 -->
 

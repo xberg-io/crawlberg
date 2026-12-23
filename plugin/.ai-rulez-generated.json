@@ -1,9 +1,9 @@
 {
   "schema_version": "v1",
-  "source_hash": "blake3:9c59718231af23d129ed45ab0b5a5294b55801694d4f51d62130c35d8f683dd5",
+  "source_hash": "blake3:d1001a790663e74043a86e95598b9a0a5ad80f53b36cce416533113da99251ff",
   "outputs": {
     ".claude-plugin/plugin.json": {
-      "content_hash": "blake3:56d1d85e0c5d263ccaaec1b78c69ca686d193f031fb2314dfed888a372690275",
+      "content_hash": "blake3:49f3a19f9f97bc7eb308515069b59f61c01aa2b431ca6fbda110c1f635be6d96",
       "mode": "0644"
     },
     ".codex-plugin/plugin.json": {
@@ -19,7 +19,7 @@
       "mode": "0644"
     },
     ".cursor-plugin/plugin.json": {
-      "content_hash": "blake3:10d8f75685cc193920710d6c815be89a119de01e83aa991f36fdb6a22a1fc9a4",
+      "content_hash": "blake3:6f9326f1a091098155635717065773b9be7c6bdca0ba6871b80d092db35312d2",
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-automating-the-browser/SKILL.md": {

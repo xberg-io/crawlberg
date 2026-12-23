@@ -17,6 +17,7 @@
     "html-to-markdown",
     "headless-chrome"
   ],
+  "logo": "assets/logo.png",
   "skills": "./skills/",
   "mcpServers": {
     "crawlberg": {
