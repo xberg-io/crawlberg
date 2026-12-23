@@ -2,9 +2,9 @@
 # Refresh it with `ai-rulez lock`; `ai-rulez generate --locked` fails when it is stale.
 
 version = 1
-ai_rulez_version = '5.18.0'
+ai_rulez_version = '5.20.0'
 scope = 'all'
-tree = 'sha256:644739b4cf7b45069f31c24c1ed118f152bc397385bd4a91ff6502092e2f687a'
+tree = 'sha256:17ff9788388754e9536a891c2030f22bb7af7a110da82f830d808c7e12dfdaef'
 
 [[include]]
 name = 'xberg-bindings'
@@ -165,43 +165,43 @@ digest = 'sha256:e3a5e0529537b94cc26ece24934b3eeaf8b4c4e3dc59235b4e22a38b3e0cf8f
 name = 'crawlberg'
 source = 'skills/crawlberg'
 commit = ''
-digest = 'sha256:506ab51fdda6b9d85844962ce2c4f2ab36d1eb8843875639ac3f39edadd30244'
+digest = 'sha256:145e44e87ad49401b882f4fc9d19d244dece10d532a1d1cd7e995fa73876e31c'
 
 [[served]]
 name = 'crawlberg-automating-the-browser'
 source = 'skills/crawlberg-automating-the-browser'
 commit = ''
-digest = 'sha256:59e205deca648f3a4ee34416d87e4121130db4e15d0dc9303c18481965eb0508'
+digest = 'sha256:dd7300456ff8cda8ea7e8d8abe4b55b648c894236bce02c1f902ab0f0440015f'
 
 [[served]]
 name = 'crawlberg-crawling-a-site'
 source = 'skills/crawlberg-crawling-a-site'
 commit = ''
-digest = 'sha256:662b4d69128da4370cc02bbfcf1a56f338f369733c95dfc64053c2d30908245b'
+digest = 'sha256:39e58c09ee93bcc33acdab1d7461f7fd47a7f9078cab0d8bee829a9120c133b4'
 
 [[served]]
 name = 'crawlberg-headless-fallback'
 source = 'skills/crawlberg-headless-fallback'
 commit = ''
-digest = 'sha256:fe3660a9d8a85bdd17cd19d9ac01d6d1712e31f8193edfcd0c00b22bbbf02a97'
+digest = 'sha256:b23f63e5ed45cca7242898bcb1540e00af7139ddb8a4d81d39e560f15003d5b8'
 
 [[served]]
 name = 'crawlberg-mapping-urls'
 source = 'skills/crawlberg-mapping-urls'
 commit = ''
-digest = 'sha256:96624727d6b027c79433e4b09659db249fba1d4a456adde75f62f8a1150a6a0e'
+digest = 'sha256:1525c5b1d15ca9508196ad5a0db07d77a01a89f59f5d45a1b2766eee43598f48'
 
 [[served]]
 name = 'crawlberg-scraping-html-to-markdown'
 source = 'skills/crawlberg-scraping-html-to-markdown'
 commit = ''
-digest = 'sha256:e8676757c018e48cd71b55532351cd4443d421bac8014d9a964970525708940a'
+digest = 'sha256:5b609ff84600eec56299f1b4ddf4f24eb6972a0768aec266818635919d698dfb'
 
 [[served]]
 name = 'crawlberg-serving-the-api'
 source = 'skills/crawlberg-serving-the-api'
 commit = ''
-digest = 'sha256:6340d3fa82e32639002b5e06b5793678cc8b45e140b54238e3b2ff62b91f9859'
+digest = 'sha256:b348d18a1f3ee0e8ca67f3688508c3b43161cdebf4cae25990543f7bec2a9568'
 
 [[served]]
 name = 'dependency-awareness'
@@ -297,169 +297,169 @@ digest = 'sha256:2700d984ba10baa2e16ed19b48cc8fd5f7351776f2ce03f6712394d3912f91c
 name = 'plugin.hermes.package.src.crawlberg_hermes_plugin.skills.crawlberg'
 source = 'plugin/.hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg'
 commit = ''
-digest = 'sha256:4a4050dd60e2c0563e6fc43e8cf4063c1bc0aabee686739b4278d9731141d182'
+digest = 'sha256:19d1ebe195637873cf69deb55a62bf5f0c27b17a877ad43d269e91de5da2b9fb'
 
 [[served]]
 name = 'plugin.hermes.package.src.crawlberg_hermes_plugin.skills.crawlberg-automating-the-browser'
 source = 'plugin/.hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-automating-the-browser'
 commit = ''
-digest = 'sha256:3137d289cd530ac434542706c3ba95ac22e0b4ac1f657435dfbcd4abe97b5b20'
+digest = 'sha256:bc36479bda6762fce29d6e015d1f7102df2061b5ba5017ff376760579beb808f'
 
 [[served]]
 name = 'plugin.hermes.package.src.crawlberg_hermes_plugin.skills.crawlberg-crawling-a-site'
 source = 'plugin/.hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-crawling-a-site'
 commit = ''
-digest = 'sha256:183f84f6586c6491c72a370df913605680046e4c4ae5335d20d23ba855c8e638'
+digest = 'sha256:260185c518099b9a4f017c77dec2c6e59d269b6da9c11d6a93874c3120a09099'
 
 [[served]]
 name = 'plugin.hermes.package.src.crawlberg_hermes_plugin.skills.crawlberg-headless-fallback'
 source = 'plugin/.hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-headless-fallback'
 commit = ''
-digest = 'sha256:9c1d278364f172920613f910bf278034239d749b72c404beb42a4ebe8a66f0be'
+digest = 'sha256:079455a535720f0697073387111f8b90fed7f7ee5e1e26c706267772dbf3863d'
 
 [[served]]
 name = 'plugin.hermes.package.src.crawlberg_hermes_plugin.skills.crawlberg-mapping-urls'
 source = 'plugin/.hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-mapping-urls'
 commit = ''
-digest = 'sha256:86c1533e8a09ef5c21aa8bcb8a12574a99ae11a349484e03bec3fd54b7604fb8'
+digest = 'sha256:243aa8f66160d8179b4bb383bbf78a4f1a0411b2535eba77c966e5a7819519e4'
 
 [[served]]
 name = 'plugin.hermes.package.src.crawlberg_hermes_plugin.skills.crawlberg-scraping-html-to-markdown'
 source = 'plugin/.hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-scraping-html-to-markdown'
 commit = ''
-digest = 'sha256:e454944523e35241a37bbd4ecf0abaf36c928093aaac8c087cdc54b36c9f1541'
+digest = 'sha256:d33780e2f46b077d09b44fa37bce9d7f448eb09ad97f1c62f71fbb2cb480d973'
 
 [[served]]
 name = 'plugin.hermes.package.src.crawlberg_hermes_plugin.skills.crawlberg-serving-the-api'
 source = 'plugin/.hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-serving-the-api'
 commit = ''
-digest = 'sha256:d0e8f4c23dc93545bf1e584f34c54eafaec44d322f0665dd999d03352f079e96'
+digest = 'sha256:8ca4d8b621af3eead8abd6b664a2714d134195037bedc5e3fd2e34116a760b6c'
 
 [[served]]
 name = 'plugin.hermes.plugins.crawlberg.skills.crawlberg'
 source = 'plugin/.hermes/plugins/crawlberg/skills/crawlberg'
 commit = ''
-digest = 'sha256:9f2756c56b2c8ae2e4445f695b7618a7f35dc3eb116903d1021b9af3c6a84dc2'
+digest = 'sha256:a97851acd4944d588855a056fa1d897baedd383bc7d817921730bae9eec9f476'
 
 [[served]]
 name = 'plugin.hermes.plugins.crawlberg.skills.crawlberg-automating-the-browser'
 source = 'plugin/.hermes/plugins/crawlberg/skills/crawlberg-automating-the-browser'
 commit = ''
-digest = 'sha256:caddc773e025e3b2008106bbb5e2facdc7619b53ad0e8d6c8c8aea1b7f63aae8'
+digest = 'sha256:cb78b2b3fd435905e32ca15f7c3f0c9c60e031999c27ba429f08f501886fc422'
 
 [[served]]
 name = 'plugin.hermes.plugins.crawlberg.skills.crawlberg-crawling-a-site'
 source = 'plugin/.hermes/plugins/crawlberg/skills/crawlberg-crawling-a-site'
 commit = ''
-digest = 'sha256:17c03f8e3bd346673dda89a3aac332630f73c21e0dd9ec287d7e6bdf15a2c248'
+digest = 'sha256:d43322a152c2414d0f27a93665b579afc1f8e0f29b7a41837721fe1c59c8d769'
 
 [[served]]
 name = 'plugin.hermes.plugins.crawlberg.skills.crawlberg-headless-fallback'
 source = 'plugin/.hermes/plugins/crawlberg/skills/crawlberg-headless-fallback'
 commit = ''
-digest = 'sha256:c098fc6aaed41a153c211ccaa62f639cbca7b2580a524ed92e4c417c079c50e4'
+digest = 'sha256:060ada241c04a073940f5e6e1c2b8b7e291fe826529b09fb52de575bd8cb15a6'
 
 [[served]]
 name = 'plugin.hermes.plugins.crawlberg.skills.crawlberg-mapping-urls'
 source = 'plugin/.hermes/plugins/crawlberg/skills/crawlberg-mapping-urls'
 commit = ''
-digest = 'sha256:4e48c635e7772c51779f426c98ba049985bf2aa6e06b1177f228c3aa707b764d'
+digest = 'sha256:248f3def2cfde6590f1f3de0e1a08249b482cb488fbf857508576ef3168d6b87'
 
 [[served]]
 name = 'plugin.hermes.plugins.crawlberg.skills.crawlberg-scraping-html-to-markdown'
 source = 'plugin/.hermes/plugins/crawlberg/skills/crawlberg-scraping-html-to-markdown'
 commit = ''
-digest = 'sha256:d96ac1fef6b0c5f2b0f691125566fd6fb3236d3a47a2eb5a53943e03fe8aa913'
+digest = 'sha256:ccd311301e1d9824c3a6c5303ada7c4266fb782cc1714b2a57214d503ac6d24e'
 
 [[served]]
 name = 'plugin.hermes.plugins.crawlberg.skills.crawlberg-serving-the-api'
 source = 'plugin/.hermes/plugins/crawlberg/skills/crawlberg-serving-the-api'
 commit = ''
-digest = 'sha256:c06915ad11b249c207b26e9ea55779a6f50222f67ffb5f8780211be8343de5ef'
+digest = 'sha256:7737663864ad3e15900657f0c533a8bff68e70e75d725645c1b2e7e79f7a5b7c'
 
 [[served]]
 name = 'plugin.opencode.skills.crawlberg'
 source = 'plugin/.opencode/skills/crawlberg'
 commit = ''
-digest = 'sha256:7aee9b51d08509700fe3a83ba774bf117d34d10ee696d2e9588c3616443020d7'
+digest = 'sha256:755201e67e4eceb3e99f81ff129dc6848ebc6e43cdaedd78411e70d2d247d9fc'
 
 [[served]]
 name = 'plugin.opencode.skills.crawlberg-automating-the-browser'
 source = 'plugin/.opencode/skills/crawlberg-automating-the-browser'
 commit = ''
-digest = 'sha256:199879e22f482f9bc0bf70a255b3492b1ec932c95a18d166e6476dac253b5bda'
+digest = 'sha256:83624d3f86df2081085fef7d8507e27b08ecbaa0b729bc173b58ea82fa09045d'
 
 [[served]]
 name = 'plugin.opencode.skills.crawlberg-crawling-a-site'
 source = 'plugin/.opencode/skills/crawlberg-crawling-a-site'
 commit = ''
-digest = 'sha256:9cbd6d83932522360880bbb3fb721563d1545e057cdbed693ab1da6b64d63a68'
+digest = 'sha256:8fc93164ee50fe489bc9ef177d527998d0f513d0873a3d8bdd23c81e44d24b0d'
 
 [[served]]
 name = 'plugin.opencode.skills.crawlberg-headless-fallback'
 source = 'plugin/.opencode/skills/crawlberg-headless-fallback'
 commit = ''
-digest = 'sha256:bcac0d790960deba23b332e657476d39d5b475441a7dc1ac0c001c57d0775c82'
+digest = 'sha256:086078f8e5418b2188fa8642b1f2f07de614e4d4de239556aa31dfa8bf895743'
 
 [[served]]
 name = 'plugin.opencode.skills.crawlberg-mapping-urls'
 source = 'plugin/.opencode/skills/crawlberg-mapping-urls'
 commit = ''
-digest = 'sha256:71b6080c5e06a8118af0470d203e0d531fa07d3691391ed5479bec7558c1e650'
+digest = 'sha256:e1eda2681987cfbbf7b659c71cf908b917f91e86721905580128c88bf8c1871b'
 
 [[served]]
 name = 'plugin.opencode.skills.crawlberg-scraping-html-to-markdown'
 source = 'plugin/.opencode/skills/crawlberg-scraping-html-to-markdown'
 commit = ''
-digest = 'sha256:bcf2207167ee83f9b6cd2296f3717ddbb82de4dc36b2563a67238f7421fa8a09'
+digest = 'sha256:f8b6fc32dd1bbe3abb0ac83367c8a97d6a9ede8bcd55d7f50a2da3bba129f262'
 
 [[served]]
 name = 'plugin.opencode.skills.crawlberg-serving-the-api'
 source = 'plugin/.opencode/skills/crawlberg-serving-the-api'
 commit = ''
-digest = 'sha256:a4f04c336cfe9346ae54df7cbfb47ebebffda275772e66fce66cacd1f90fef16'
+digest = 'sha256:49af85697714b3969191a4b0329a66d2f9a2dfd4e1af6758057e05906b9ffe6c'
 
 [[served]]
 name = 'plugin.skills.crawlberg'
 source = 'plugin/skills/crawlberg'
 commit = ''
-digest = 'sha256:8b4685c009831810e96426449111ffd2f424dae56ad4ad162ad4b7c0dbe3e193'
+digest = 'sha256:b04c8f4501b533d7393bee7424a3335bf2c5d24ba6689dde31c8c463480ce5dc'
 
 [[served]]
 name = 'plugin.skills.crawlberg-automating-the-browser'
 source = 'plugin/skills/crawlberg-automating-the-browser'
 commit = ''
-digest = 'sha256:2c2139eb9fb4ec0d6971ab6e44b3eba3a4648340eb52affd310e3c87ba816763'
+digest = 'sha256:1c2ffcc3242c5591df9b995ea6855561c72de3c127cf3c22d17225410d99c52b'
 
 [[served]]
 name = 'plugin.skills.crawlberg-crawling-a-site'
 source = 'plugin/skills/crawlberg-crawling-a-site'
 commit = ''
-digest = 'sha256:9c23626804171d04fb6786ffddf1cdc2b7fe1f13a7ef003de44ef6a4e142cdde'
+digest = 'sha256:84b53f3a9d3a9f73ac3262699d74c87dde463f5c02a1db00a1dd264450044a78'
 
 [[served]]
 name = 'plugin.skills.crawlberg-headless-fallback'
 source = 'plugin/skills/crawlberg-headless-fallback'
 commit = ''
-digest = 'sha256:a5d7786cf7d86ea938d92c5e1362602ab3445088b89591e2bacdc304e82b80e8'
+digest = 'sha256:89386f62db526d13e2012469c86f25cd5bceaa4e0094d469a9bef75083d9974c'
 
 [[served]]
 name = 'plugin.skills.crawlberg-mapping-urls'
 source = 'plugin/skills/crawlberg-mapping-urls'
 commit = ''
-digest = 'sha256:4b9c465cd41ef04a38aa0c25ff13d5b367e88c9293847edb662625197b4bde71'
+digest = 'sha256:601ce1258c93225c877fe107b02de74354920959355dbec7b4fd00a693f6a432'
 
 [[served]]
 name = 'plugin.skills.crawlberg-scraping-html-to-markdown'
 source = 'plugin/skills/crawlberg-scraping-html-to-markdown'
 commit = ''
-digest = 'sha256:7f52c51f19eee16a76afac8581c14eac123936c7eb442ec149df61c0db94e16a'
+digest = 'sha256:ccfa992a068d5396cf436756d8c34a52a7fc11604bec509d66e2995daa928cd8'
 
 [[served]]
 name = 'plugin.skills.crawlberg-serving-the-api'
 source = 'plugin/skills/crawlberg-serving-the-api'
 commit = ''
-digest = 'sha256:58c2d1c58c649d771541216d6b1fd6ab86cfc9d9f47bafdeaa674d0f441ac592'
+digest = 'sha256:94337201c000c1b484db503520c999458996764a9e3369f10ec5f60b21ae8fd1'
 
 [[served]]
 name = 'poly-lint-format'
