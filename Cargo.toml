@@ -59,7 +59,7 @@ crawlberg-robots = { path = "crates/crawlberg-robots", version = "2.1.1" }
 # ~keep versions split the type graph and make those trait implementations uncompilable.
 cssparser = "0.38"
 dashmap = "6"
-deno_core = "0.414"
+deno_core = "0.415"
 deno_error = "0.7"
 dirs = "7"
 encoding_rs = "0.8"
@@ -79,7 +79,7 @@ idna = "1"
 ipnet = "2"
 jiff = "1.1"
 libc = "0.2.192"
-liter-llm = { version = "3.0.7", features = ["native-http"] }
+liter-llm = { version = "3.1.0", features = ["native-http"] }
 memchr = "2"
 minijinja = "3"
 notify = "9"
@@ -103,7 +103,7 @@ regex-syntax = "0.8"
 # `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`.
 reqwest = { version = "0.13", default-features = false, features = ["cookies", "gzip", "brotli", "deflate"] }
 # ~keep default-features = false drops the default `chrono` feature (and schemars/chrono04); the rest of the defaults are re-listed.
-rmcp = { version = "3.16", default-features = false, features = ["base64", "macros", "server", "transport-io", "transport-streamable-http-server"] }
+rmcp = { version = "3.17", default-features = false, features = ["base64", "macros", "server", "transport-io", "transport-streamable-http-server"] }
 rustix = { version = "1", default-features = false }
 schemars = "1.2"
 selectors = "0.44"
@@ -134,4 +134,4 @@ tracing-opentelemetry = "0.34"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
 url = "2"
 utoipa = { version = "6", features = ["axum_extras"] }
-uuid = { version = "1.29", features = ["v4"] }
+uuid = { version = "1.30", features = ["v4"] }
