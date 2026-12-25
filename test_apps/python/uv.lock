@@ -13,14 +13,14 @@ wheels = [
 
 [[package]]
 name = "crawlberg"
-version = "2.0.0"
+version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/58/a3/c4d1a6588427eee007d78253e86131e24d857ccef945335a9f500dfdc64d/crawlberg-2.0.0.tar.gz", hash = "sha256:7e8f7972dad5d860ac88a3b372198b2dfc841f7dbb8530ddb6fd56dcb921e056", size = 130822, upload-time = "2026-12-09T06:18:21.909Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e3/5a/7805cad300903ba9cbf64b0436d99d497270f70d039d17ccd534bb6dc80f/crawlberg-2.1.1.tar.gz", hash = "sha256:51682ef21524b51b1c9f0bc72c69f76736c5b84ea5014d01ed8f97fc446671f7", size = 142022, upload-time = "2026-12-14T14:13:18.053Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/bb/c560e548351aa2339c690d83384ee2af469967659eb01d794c5e30c8aebc/crawlberg-2.0.0-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:7d4755cd68d2a026fd1a729eb351ac75ca623d459b5ed26e8b1fa3a2645f858e", size = 12069353, upload-time = "2026-12-09T06:18:12.67Z" },
-    { url = "https://files.pythonhosted.org/packages/26/8c/13dd96c71e6ddf4f675529f84e4a5df705635f37bb7b22d3ad2b85bc54fc/crawlberg-2.0.0-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:628e43f75aad969ba30ecd280154e187f2506c4d32529134da69dc697985c399", size = 13643088, upload-time = "2026-12-09T06:18:15.52Z" },
-    { url = "https://files.pythonhosted.org/packages/53/25/c19aebce811e9225ec51fc45c4168406c684dbd292518ba5d2e2584be2fe/crawlberg-2.0.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:a449cc0b50e9fab21303b252651e47a26aa59afb9425f82607ad71e575edfdb9", size = 13258343, upload-time = "2026-12-09T06:18:17.667Z" },
-    { url = "https://files.pythonhosted.org/packages/d8/a3/289945782912b3c619d7d27aeec9e483fea0e715757856bdb6a9a3b72c29/crawlberg-2.0.0-cp311-abi3-win_amd64.whl", hash = "sha256:759606315cd71c13068979259f0a9e167e46e5ad832a459c20e176423a0f17cf", size = 19599466, upload-time = "2026-12-09T06:18:19.946Z" },
+    { url = "https://files.pythonhosted.org/packages/9d/c2/5496903d7d7b935d2c91f84621e2a6ea2062cfb81aeeebf1471acb725ff1/crawlberg-2.1.1-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:3ccd6083e61cc355f728abe021fc1ee21348236a465f375b6a6add97cff2ddc3", size = 13498366, upload-time = "2026-12-14T14:13:09.066Z" },
+    { url = "https://files.pythonhosted.org/packages/f0/af/2db6f713d84b03b800dbcaee8f04d234cf80105e3a14ba62b0cc3ff8c806/crawlberg-2.1.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:00c9fed689b2c3209ac784615d24f62978683b5d75794e0276a6cddf82fe418e", size = 15256730, upload-time = "2026-12-14T14:13:11.309Z" },
+    { url = "https://files.pythonhosted.org/packages/92/81/217510b8577577f147acacc4c2997d3fa90e149b0c5ca57271dfaf1a701c/crawlberg-2.1.1-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:67359a6d88c0ee6ae56b24270efedda6d11235cbacd7cdfbde73b73dc3458cbc", size = 14832058, upload-time = "2026-12-14T14:13:13.553Z" },
+    { url = "https://files.pythonhosted.org/packages/30/94/288e61561a83ef8f743654119e6a162a8bafd3989ee981e82a190e9f3fc9/crawlberg-2.1.1-cp311-abi3-win_amd64.whl", hash = "sha256:ea50f7e2a0edb2cd19074f9c036ccfc6684128b3569b3c9892875010e6ad3cea", size = 21339245, upload-time = "2026-12-14T14:13:16.127Z" },
 ]
 
 [[package]]
@@ -36,7 +36,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "crawlberg", specifier = ">=2.0.0" },
+    { name = "crawlberg", specifier = ">=2.1.1" },
     { name = "pytest", specifier = ">=7.4" },
     { name = "pytest-asyncio", specifier = ">=0.23" },
     { name = "pytest-timeout", specifier = ">=2.1" },
@@ -53,11 +53,11 @@ wheels = [
 
 [[package]]
 name = "packaging"
-version = "26.3"
+version = "26.4"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/7d/fa/3944b40b07da9ce895c0e6303a5ab7d53da063554f534556b134a54d6093/packaging-26.3.tar.gz", hash = "sha256:94edc256424af38762eb31306eed28beb9f0efc50a8837492c9d6fd6004aed79", size = 313412, upload-time = "2026-08-04T18:15:28.737Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/75/ffb1dc0ed12352139fb4ca0e3fde4325a23e3d0f3f40efe89717bc4f557b/packaging-26.4.tar.gz", hash = "sha256:c4b671c41ddb9bf26e543c37723610d28fb6bf7affc4da17cf048d419d2c062a", size = 355877, upload-time = "2026-11-23T21:44:11.152Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl", hash = "sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c", size = 129956, upload-time = "2026-08-04T18:15:27.159Z" },
+    { url = "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl", hash = "sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2", size = 140049, upload-time = "2026-11-23T21:44:09.531Z" },
 ]
 
 [[package]]
@@ -71,11 +71,11 @@ wheels = [
 
 [[package]]
 name = "pygments"
-version = "2.21.0"
+version = "2.21.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/49/2e/ced460408999b33da6b31b0021b0f37d329e202d4169aeb164493778f25b/pygments-2.21.0.tar.gz", hash = "sha256:610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c", size = 5005329, upload-time = "2026-08-17T08:02:48.824Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/79/ed/5d12f19e8ad5e6a2ba0e1e10cdb1de6ee77a266065dc893645412aeb82bc/pygments-2.21.1.tar.gz", hash = "sha256:53c6f74de0141a082ac434e208b3f467b4698804b75b40e5e1570f331b04243d", size = 5025033, upload-time = "2026-12-22T15:22:01.358Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/71/46/17f022dd3e953bf20a04a028a21ec746d942f8d2af30fa0f124fa0e6a684/pygments-2.21.0-py3-none-any.whl", hash = "sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9", size = 1250147, upload-time = "2026-08-17T08:02:44.912Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/69/7571ad1e4f4bc84a53d917d18e4cf0b75c2c71b2ee5baeb44637a91c47f6/pygments-2.21.1-py3-none-any.whl", hash = "sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6", size = 1256096, upload-time = "2026-12-22T15:21:59.604Z" },
 ]
 
 [[package]]
@@ -96,15 +96,15 @@ wheels = [
 
 [[package]]
 name = "pytest-asyncio"
-version = "1.4.1"
+version = "1.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pytest" },
     { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f8/9a/887535e477847f5159377ab35303923644840b13c0ca03c0a467f84d4680/pytest_asyncio-1.4.1.tar.gz", hash = "sha256:e8266eb094e5ee9ffdb2068c9836f33e209ea77a970eb846933d416b5602669b", size = 145237, upload-time = "2026-10-25T21:05:37.135Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2c/de/80724f9b5b9eca1a654179cae6edc51aaa0a355a9834a736e2a188b91780/pytest_asyncio-1.5.0.tar.gz", hash = "sha256:92c8fa83ca419fd0d4bd6a34df6520dae435841d3733c319343249492adf37f7", size = 146227, upload-time = "2026-11-12T16:35:49.845Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/46/d7/cd9e2708afdbf059658adaf08bdb0792ca52489871051d6ce7d498b51277/pytest_asyncio-1.4.1-py3-none-any.whl", hash = "sha256:507afa78ec77c6661164ef1a2368bc7820383fd1a14b2a7f813de8b5a92949cc", size = 17061, upload-time = "2026-10-25T21:05:35.473Z" },
+    { url = "https://files.pythonhosted.org/packages/27/2d/e600d8f47597a803641704aba367c7266cd621f86561ec36da9888f160ec/pytest_asyncio-1.5.0-py3-none-any.whl", hash = "sha256:557f255ee03cc84f84a8d5f438bc9c6e0f714bf86970ae743c7ecb5a38d7e07d", size = 17215, upload-time = "2026-11-12T16:35:48.446Z" },
 ]
 
 [[package]]
