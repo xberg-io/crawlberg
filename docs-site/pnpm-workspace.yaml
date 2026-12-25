@@ -11,3 +11,10 @@ minimumReleaseAgeExclude:
 # ~keep The plugin only uses isMatch; Picomatch preserves it without vulnerable braces (GHSA-vfj7-8cjw-p6xm).
 overrides:
   "starlight-llms-txt>micromatch": "npm:picomatch@^4.0.7"
+  # ~keep svgo 4.1.0 (the newest) still ranges over vulnerable css-what 7 and, through css-select 6,
+  # domutils 3. Drop these once svgo ranges over css-select 7.
+  "svgo>css-select": "^7.0.0"
+  "svgo>css-what": "^8.1.0"
+  "css-select>domutils": "^4.1.0"
+  # ~keep Starlight 0.43.4 ranges over markdown-satteri 0.4 but its @astrojs/mdx wants ^0.5.0.
+  "@astrojs/starlight>@astrojs/markdown-satteri": "^0.5.1"
