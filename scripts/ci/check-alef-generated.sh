@@ -11,7 +11,7 @@ report="$(mktemp)"
 trap 'rm -f "$report"' EXIT
 
 set +e
-alef verify --exit-code 2>&1 | tee "$report"
+alef verify 2>&1 | tee "$report"
 pipeline_status=("${PIPESTATUS[@]}")
 alef_status="${pipeline_status[0]}"
 tee_status="${pipeline_status[1]}"

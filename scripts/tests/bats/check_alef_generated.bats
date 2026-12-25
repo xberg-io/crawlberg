@@ -16,7 +16,7 @@ stub_alef_verify() {
 		'  printf "%s\n" "alef 0.103.12"' \
 		'  exit 0' \
 		'fi' \
-		'[ "$*" = "verify --exit-code" ] || exit 99' \
+		'[ "$*" = "verify" ] || exit 99' \
 		'printf "%s\n" "$VERIFY_OUTPUT"' \
 		'exit "$VERIFY_STATUS"'
 }
