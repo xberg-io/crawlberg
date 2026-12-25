@@ -4,6 +4,16 @@ All notable changes to crawlberg are documented here.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-25
+
+### Changed
+
+- Require liter-llm 3.1.0 (was 3.0.7), and raise deno_core to 0.415, rmcp to 3.17 and uuid to 1.30.
+- Raise fancy-regex to 0.22, quick-xml to 0.43 and selectors to 0.44.
+- Refresh the Rust, Node, Python, Ruby, PHP, Elixir and Dart lockfiles.
+- The Claude plugin manifest carries an icon and the Cursor manifest a logo.
+- Render the documentation's Mermaid diagrams.
+
 ## [2.1.1] - 2026-12-14
 
 ### Fixed
