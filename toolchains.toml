@@ -1,4 +1,4 @@
-baseline = "v1.27.13"
+baseline = "v1.29.0"
 task_sets = [
   "alef",
   "alef-bindings",
@@ -19,3 +19,7 @@ task_sets = [
 "version:bump:major" = "runs alef:pin:check before alef sync-versions"
 "version:bump:minor" = "runs alef:pin:check before alef sync-versions"
 "version:bump:patch" = "runs alef:pin:check before alef sync-versions"
+
+[overrides."github:xberg-io/alef"]
+version = "0.135.23"
+reason = "matches alef_version in alef.toml, which generated the committed bindings; moves with the regeneration on alef 1.2.0"
