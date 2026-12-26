@@ -4,7 +4,7 @@ All notable changes to crawlberg are documented here.
 
 ## [Unreleased]
 
-## [2.2.0] - 2026-12-25
+## [2.2.0] - 2026-12-26
 
 ### Changed
 
@@ -30,6 +30,17 @@ All notable changes to crawlberg are documented here.
 - C# and Java: invalid arguments and invalid JSON throw `NativeArgumentException` and `NativeJsonException`, both
   subclasses of `CrawlbergException`. In C#, an unknown error (code 2) throws `CrawlbergException`, not
   `CrawlErrorException`.
+- C ABI: a null pointer, invalid UTF-8, an unknown enum value or an out-of-range index reports
+  `CbergErrorCodeInvalidArgument` (6, was 1), JSON that does not parse reports `CbergErrorCodeInvalidJson` (7, was
+  2), and a result that cannot be serialized reports `CbergErrorCodeConversion` (1, was 2). Regenerate anything
+  built against the old header and rename the types above in hand-written C.
+- Node: a `u64` or `usize` value that a JavaScript number cannot hold exactly throws instead of being returned
+  rounded or negative.
+- PHP and Dart: a number that the Rust type cannot hold throws instead of being wrapped or truncated.
+- WebAssembly: an export no longer consumes a class argument. Code that relied on the call to release it must call
+  `free()`.
+- C and Python: after a `fork`, polling a stream opened in the parent fails, and in Python an async call in a child
+  forked after the parent used the runtime raises `RuntimeError`.
 
 ## [2.1.1] - 2026-12-14
 

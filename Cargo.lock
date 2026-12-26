@@ -417,7 +417,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
 name = "benchmark-harness"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "ahash",
  "async-trait",
@@ -1160,7 +1160,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "ahash",
  "aho-corasick",
@@ -1244,7 +1244,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-browser"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1275,7 +1275,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-bypass"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "async-trait",
  "crawlberg",
@@ -1321,7 +1321,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-cli"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "clap",
  "crawlberg",
@@ -1342,7 +1342,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-dart"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "crawlberg",
  "flutter_rust_bridge",
@@ -1353,7 +1353,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-ffi"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "cbindgen",
  "crawlberg",
@@ -1366,7 +1366,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-jni"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "async-trait",
  "crawlberg",
@@ -1378,7 +1378,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-node"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "crawlberg",
  "futures-util",
@@ -1392,7 +1392,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-php"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "crawlberg",
  "ext-php-rs",
@@ -1405,7 +1405,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-py"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "crawlberg",
  "futures",
@@ -1418,11 +1418,11 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-robots"
-version = "2.1.1"
+version = "2.2.0"
 
 [[package]]
 name = "crawlberg-swift"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "crawlberg",
  "crawlberg-ffi",
@@ -1437,7 +1437,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-wasm"
-version = "2.1.1"
+version = "2.2.0"
 dependencies = [
  "crawlberg",
  "futures-util",

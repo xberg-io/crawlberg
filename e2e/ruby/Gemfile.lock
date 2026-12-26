@@ -1,7 +1,7 @@
 PATH
   remote: ../../packages/ruby
   specs:
-    crawlberg (2.1.1)
+    crawlberg (2.2.0)
       rb_sys (>= 0.9.130)
       sorbet-runtime (~> 0.6)
 
@@ -91,7 +91,7 @@ DEPENDENCIES
 CHECKSUMS
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
   bundler (4.0.23) sha256=407ba8a1d928f412847f819aa5f8b6aef7c59fb51feb517112af8a165487287b
-  crawlberg (2.1.1)
+  crawlberg (2.2.0)
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   faraday (2.17.0) sha256=03133b59bf91442cc161eca7300b5c923024d2f67100b651baf584ce3d6c081d
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36

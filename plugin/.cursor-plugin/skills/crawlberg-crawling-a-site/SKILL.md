@@ -6,7 +6,7 @@ name: crawlberg-crawling-a-site
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
 Content-Hash: blake3:2628052269400e6cc4a837754bced7419c8a9d1b56c546462dbe8fbf01c7f4f8
-Source-Hash: blake3:451dbd56c4c1840a49c128d5d33998a226903cc90aebc69ff0626c55a891e855
+Source-Hash: blake3:402c2c04a6f08382470e55471f153ca352280aab39d81c55850fb2422954a5cf
 Schema-Version: v1
 -->
 
