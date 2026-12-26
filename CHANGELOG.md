@@ -9,13 +9,25 @@ All notable changes to crawlberg are documented here.
 ### Changed
 
 - Require html-to-markdown-rs 4.2.0 (was 4.1.1) and html5ever 0.40.1, the parser it builds on.
-- Build with Rust 1.101.0 and lint with poly 0.40.0, which checks Ruby with rbcop. The Ruby gem's `Gemfile` no
+- Build with Rust 1.101.0 and lint with poly 0.40.1, which checks Ruby with rbcop. The Ruby gem's `Gemfile` no
   longer lists the RuboCop gems.
 - Require liter-llm 3.1.0 (was 3.0.7), and raise deno_core to 0.415, rmcp to 3.17 and uuid to 1.30.
 - Raise fancy-regex to 0.22, quick-xml to 0.43 and selectors to 0.44.
 - Refresh the Rust, Node, Python, Ruby, PHP, Elixir and Dart lockfiles.
 - The Claude plugin manifest carries an icon and the Cursor manifest a logo.
 - Render the documentation's Mermaid diagrams.
+- Regenerate the bindings with alef 1.2.0 (was 0.135.23). The async crawl, scrape, map, interact and batch calls
+  accept a cancellation handle: an `AbortSignal` in Node, a `CancellationToken` in C#, a
+  `NativeCancellationToken` in Java.
+
+### Breaking changes in the bindings
+
+- C ABI (C, Go, Java, C#, Zig): `CBERGAlefHandle` is now `CbergHandle`, `CBERGAlefFfiErrorCode` is
+  `CbergErrorCode` (members `CbergErrorCodeNone`, `CbergErrorCodeConversion`, ...) and `CBERGCbergStreamCallback`
+  is `CbergStreamCallback`. Invalid arguments and invalid JSON now report the codes 6 and 7.
+- C# and Java: invalid arguments and invalid JSON throw `NativeArgumentException` and `NativeJsonException`, both
+  subclasses of `CrawlbergException`. In C#, an unknown error (code 2) throws `CrawlbergException`, not
+  `CrawlErrorException`.
 
 ## [2.1.1] - 2026-12-14
 
@@ -479,7 +491,7 @@ This release was withdrawn. Its changes are included in 1.12.2.
     language packages (Python, Node, PHP, Ruby, Go, Java, C#, Kotlin, Swift, Dart, Elixir, Zig,
     WebAssembly, C) do not have it yet: a new constructor argument breaks the callers of some
     of them, and the generator release that adds an argument without that break is not out.
-  #620 and #624 are fixed only with the key on.
+    #620 and #624 are fixed only with the key on.
 - `ContentConfig` has six options for the form of the Markdown. `strip_newlines` writes a line
   break in the HTML source of a paragraph as a space. `bullets` sets the list markers for each
   level of nesting, and `list_indent_width` the spaces for each level. `strong_em_symbol` sets the
@@ -2426,7 +2438,6 @@ by construction.
   Ruby's `initialize`, the Java constructor, the Python signature — must pass `noindex_detected`
   and `nofollow_detected`. Reading a result that crawlberg returned is unaffected.
 
-
 Four changes can affect an existing setup:
 
 - **`interact()` now enforces the SSRF policy.** It previously enforced none on the default browser
@@ -2473,7 +2484,6 @@ Four changes can affect an existing setup:
 - **The markdown front matter showed the base address as written.** A page with
   `<base href="/other/">` got `base: /other/`. The front matter now shows the resolved base,
   the same address that relative links resolve against. (#94)
-
 
 - `ContentConfig.extract_metadata` leaves the YAML frontmatter out of a page's markdown when set
   to `false`. The head values remain available on `PageMetadata`, which is populated independently
@@ -2633,7 +2643,7 @@ Four changes can affect an existing setup:
   empty list they retry these failures up to `retry_count` instead of never. (#76)
 
   This narrows retries for any configuration that already sets `retry_codes`, including a list
-  written to *add* a status: `retry_codes = [503]`, meaning "also retry 503", now excludes the other
+  written to _add_ a status: `retry_codes = [503]`, meaning "also retry 503", now excludes the other
   five, so against a rate-limiting origin its 429 responses are no longer retried. List every status
   you want retried, or leave `retry_codes` empty to retry all of them. The default `retry_count` is
   0, so a configuration that never raised it sends one request either way and is unaffected.
@@ -2665,7 +2675,6 @@ Four changes can affect an existing setup:
   as ranges. These addresses were refused before and are refused now; only the reason string in the
   error and the log field changes. (#205)
 
-
 - **`allow_subdomains` had no effect.** Every cross-host link was dropped as external before the
   host-scope check ran, so a link to a subdomain of the start host was never requested. The scope
   decision is now one helper shared by both crawl loops. (#60)
@@ -2689,7 +2698,7 @@ Four changes can affect an existing setup:
   On macOS a crawl no longer shows a keychain prompt, because `--use-mock-keychain` is now among
   the defaults and actually applied. (#59)
 - **Cross-host document links stopped being followed.** The fix for #60 applied the host-scope
-  rule to every link type, but `classify_link` matches a file extension *before* it compares hosts,
+  rule to every link type, but `classify_link` matches a file extension _before_ it compares hosts,
   so a cross-host `.pdf`/`.docx`/`.zip` link is a document link rather than an external one, and
   every earlier version followed it by default. Documents served from a CDN or object store were
   silently dropped. They are followed again, and this settles what `stay_on_domain` means: it
@@ -2726,6 +2735,7 @@ Four changes can affect an existing setup:
   resolution, not a type error, so only reading the lockfile detects it. And `opentelemetry-otlp`
   0.33 turns export retries on by default (exponential backoff with jitter, three retries);
   `init_otlp` does not configure a `RetryPolicy`.
+
 - CI now builds every feature configuration, and runs the binding-parity gate when `alef.toml`
   changes — it was the only workflow whose path filter omitted the file while being the only place
   that gate runs.
@@ -3014,7 +3024,7 @@ Robots.txt handling now fails closed. `respect_robots_txt` still defaults to `fa
 
 - **`task version:set VERSION=X` could not set any version other than the one already in
   `Cargo.toml`.** `.task/config/vars.yml` defined a `VERSION` variable computed from
-  `Cargo.toml`, and Task resolves `{{.VERSION}}` inside an *included* taskfile from that
+  `Cargo.toml`, and Task resolves `{{.VERSION}}` inside an _included_ taskfile from that
   shared file in preference to a CLI-passed `VERSION=...`. Both `version:set` and
   `alef:bump` live in included taskfiles, so both read the computed value instead of the
   argument: `version:set` re-set the version it already had, and `alef:bump` would have
@@ -3190,7 +3200,7 @@ Robots.txt handling now fails closed. `respect_robots_txt` still defaults to `fa
   nothing can no longer report success.** Six places in `.github/workflows/publish.yaml` gated
   downstream build, publish and release-promotion jobs on
   `needs.publish-crates.result != 'failure'`. That expression is TRUE when the dependency was
-  *skipped*, and `publish-crates` skips for two opposite reasons: the version is already on
+  _skipped_, and `publish-crates` skips for two opposite reasons: the version is already on
   crates.io (a re-run or a resumed release, where downstream must proceed) or an upstream gate
   such as version validation or crate packaging failed (where downstream must not). `result`
   alone cannot separate them, so every one of those conditions was gating on nothing --
@@ -3271,7 +3281,7 @@ Robots.txt handling now fails closed. `respect_robots_txt` still defaults to `fa
   under `plugin/`, so the workflow was never triggered and the gate reported nothing rather
   than failing — `CI Plugin` last ran on the 1.3.1 release. `Cargo.toml` and
   `.task/tools/version-sync.yml` are now in the filter, so any core bump re-runs the gate.
-  `sync_plugin_version.py` also grew `--expect <version>`, which asserts that core *and* the
+  `sync_plugin_version.py` also grew `--expect <version>`, which asserts that core _and_ the
   plugin both equal the version being released; `publish.yaml`'s `validate-versions` job runs
   it against the tag, so a drifted plugin now fails the release instead of publishing a bundle
   that lags the version it claims to be. The 13 stale version declarations are re-synced to
@@ -3353,7 +3363,7 @@ Robots.txt handling now fails closed. `respect_robots_txt` still defaults to `fa
 - **Four SSRF/scheme fixtures asserted against the mock server address instead of the address under
   test.** `validation_ssrf_loopback_denied`, `validation_ssrf_ipv4_mapped_ipv6_denied`,
   `validation_ssrf_nat64_loopback_denied` and `error_unsupported_scheme` each declare an `input.url`
-  that *is* the subject of the assertion, but every backend's `mock_url` argument discarded it and
+  that _is_ the subject of the assertion, but every backend's `mock_url` argument discarded it and
   substituted the per-fixture mock server address. All three SSRF fixtures therefore exercised the
   same trivial IPv4-loopback case, and the IPv4-mapped-IPv6 (`::ffff:127.0.0.1`) and NAT64
   (`64:ff9b::7f00:1`) normalization paths in `crates/crawlberg/src/net/ssrf.rs` had no e2e coverage
@@ -3425,7 +3435,7 @@ Robots.txt handling now fails closed. `respect_robots_txt` still defaults to `fa
   `buildir: package "poll": unexpected expr: *ast.KeyValueExpr`. Pin v2.13.1, which handles 1.27.
 
 - **CI Lint's `Alef snippets` job can pass.** It ran `alef snippets check --strict`, and `--strict`
-  fails the run on every Skip, Unavailable *and* Downgraded result — the exact state `alef.toml`
+  fails the run on every Skip, Unavailable _and_ Downgraded result — the exact state `alef.toml`
   documents `strict = false` for while six languages are still annotated `snippet:syntax-only`.
   The command-line flag force-enabled what the config deliberately disables, so the job was
   unpassable. Dropped from the workflow.
@@ -3445,7 +3455,7 @@ Robots.txt handling now fails closed. `respect_robots_txt` still defaults to `fa
   "These are NOT generated by alef", and alef's ownership predicate
   (`core::hash::content_has_alef_marker`) is a case-insensitive substring match for
   `generated by alef` over the first 10 lines, with no negation handling. All three were therefore
-  claimed and reported permanently stale *and* orphaned, while alef could never stamp them.
+  claimed and reported permanently stale _and_ orphaned, while alef could never stamp them.
   Reworded the label; the tests themselves are untouched.
 
 - **Removed two orphaned generated files.** `InvalidInputException.java` survived the deletion of
