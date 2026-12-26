@@ -197,14 +197,14 @@ Example:
 
 Crawl multiple seed URLs concurrently.
 
-| Parameter        | Type             | Required | Description                           |
-| ---------------- | ---------------- | -------- | ------------------------------------- |
+| Parameter        | Type             | Required | Description                             |
+| ---------------- | ---------------- | -------- | --------------------------------------- |
 | `urls`           | array of strings | yes      | Seed URLs to crawl (must not be empty). |
-| `max_depth`      | integer          | no       | Maximum link depth (max 100).         |
-| `max_pages`      | integer          | no       | Maximum pages to crawl (1--100,000).  |
-| `format`         | string           | no       | `"markdown"` (default) or `"json"`.   |
-| `stay_on_domain` | boolean          | no       | Restrict crawling to the same domain. |
-| `concurrency`    | integer          | no       | Maximum concurrent seed crawls.      |
+| `max_depth`      | integer          | no       | Maximum link depth (max 100).           |
+| `max_pages`      | integer          | no       | Maximum pages to crawl (1--100,000).    |
+| `format`         | string           | no       | `"markdown"` (default) or `"json"`.     |
+| `stay_on_domain` | boolean          | no       | Restrict crawling to the same domain.   |
+| `concurrency`    | integer          | no       | Maximum concurrent seed crawls.         |
 
 #### `download`
 
@@ -231,8 +231,8 @@ Execute browser actions on a page and return per-action results plus the final D
 
 Convert markdown links to numbered citations.
 
-| Parameter  | Type   | Required | Description                       |
-| ---------- | ------ | -------- | --------------------------------- |
+| Parameter  | Type   | Required | Description                      |
+| ---------- | ------ | -------- | -------------------------------- |
 | `markdown` | string | yes      | Markdown text with inline links. |
 
 Returns markdown with inline `[link](url)` syntax converted to `[1]` with

@@ -5,8 +5,8 @@ name: crawlberg-serving-the-api
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:1985fa0ec5929f7949a6ffe17c9473bfef3221180eabd504f8ca01e3821d8618
-Source-Hash: blake3:d1001a790663e74043a86e95598b9a0a5ad80f53b36cce416533113da99251ff
+Content-Hash: blake3:7fe8273508b6cfb48f4716b5edd09d0e11d50443337b3f68d6e03bb722c53b79
+Source-Hash: blake3:451dbd56c4c1840a49c128d5d33998a226903cc90aebc69ff0626c55a891e855
 Schema-Version: v1
 -->
 
@@ -33,10 +33,10 @@ terminated. Hit `GET /health` to confirm it is up.
 
 ## Flags
 
-| Flag     | Default   | Purpose                          |
-| -------- | --------- | -------------------------------- |
-| `--host` | `0.0.0.0` | Address to bind to.              |
-| `--port` | `3000`    | Port to listen on.               |
+| Flag     | Default   | Purpose             |
+| -------- | --------- | ------------------- |
+| `--host` | `0.0.0.0` | Address to bind to. |
+| `--port` | `3000`    | Port to listen on.  |
 
 `serve` does not take the per-request crawl flags — it boots with the default
 `CrawlConfig` and accepts per-request options in each HTTP request body.
@@ -45,24 +45,24 @@ terminated. Hit `GET /health` to confirm it is up.
 
 Firecrawl v1 surface:
 
-| Method + path             | Purpose                                              |
-| ------------------------- | ---------------------------------------------------- |
-| `POST /v1/scrape`         | Scrape a single URL (synchronous).                   |
-| `POST /v1/crawl`          | Start an asynchronous crawl job → returns a job `id`. |
-| `GET /v1/crawl/{id}`      | Poll crawl job status and collect results.           |
-| `DELETE /v1/crawl/{id}`   | Cancel a running crawl job.                          |
-| `POST /v1/map`            | Discover URLs on a site (synchronous).               |
-| `POST /v1/batch/scrape`   | Start an asynchronous batch-scrape job → job `id`.   |
-| `GET /v1/batch/scrape/{id}` | Poll batch-scrape job status and results.          |
-| `POST /v1/download`       | Download a document from a URL.                      |
+| Method + path               | Purpose                                               |
+| --------------------------- | ----------------------------------------------------- |
+| `POST /v1/scrape`           | Scrape a single URL (synchronous).                    |
+| `POST /v1/crawl`            | Start an asynchronous crawl job → returns a job `id`. |
+| `GET /v1/crawl/{id}`        | Poll crawl job status and collect results.            |
+| `DELETE /v1/crawl/{id}`     | Cancel a running crawl job.                           |
+| `POST /v1/map`              | Discover URLs on a site (synchronous).                |
+| `POST /v1/batch/scrape`     | Start an asynchronous batch-scrape job → job `id`.    |
+| `GET /v1/batch/scrape/{id}` | Poll batch-scrape job status and results.             |
+| `POST /v1/download`         | Download a document from a URL.                       |
 
 Operational:
 
-| Method + path     | Purpose                                  |
-| ----------------- | ---------------------------------------- |
-| `GET /health`     | Health check (`{ status, version }`).    |
-| `GET /version`    | Version information.                     |
-| `GET /openapi.json` | OpenAPI schema for the whole surface.  |
+| Method + path       | Purpose                               |
+| ------------------- | ------------------------------------- |
+| `GET /health`       | Health check (`{ status, version }`). |
+| `GET /version`      | Version information.                  |
+| `GET /openapi.json` | OpenAPI schema for the whole surface. |
 
 Request bodies use `camelCase` fields. Scrape/crawl/map mirror the CLI:
 `url`, `formats`, `onlyMainContent`, `includeTags`/`excludeTags`, `timeout`

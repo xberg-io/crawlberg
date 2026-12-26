@@ -52,14 +52,14 @@ Scrape a single URL and extract content synchronously.
 
 **Request Body:**
 
-| Field             | Type       | Required | Default        | Description                                                             |
-| ----------------- | ---------- | -------- | -------------- | ----------------------------------------------------------------------- |
-| `url`             | `string`   | Yes      | --             | URL to scrape (must start with `http://` or `https://`, max 8192 chars) |
-| `formats`         | `string[]` | No       | Engine config  | Accepted for compatibility; the handler does not override `content.output_format` today. |
-| `onlyMainContent` | `boolean`  | No       | Engine config  | Accepted for compatibility; ignored by `POST /v1/scrape` today.         |
-| `includeTags`     | `string[]` | No       | Engine config  | Accepted for compatibility; ignored by `POST /v1/scrape` today.         |
-| `excludeTags`     | `string[]` | No       | Engine config  | Accepted for compatibility; ignored by `POST /v1/scrape` today.         |
-| `timeout`         | `integer`  | No       | Engine config  | Accepted for compatibility; ignored by `POST /v1/scrape` today.         |
+| Field             | Type       | Required | Default       | Description                                                                              |
+| ----------------- | ---------- | -------- | ------------- | ---------------------------------------------------------------------------------------- |
+| `url`             | `string`   | Yes      | --            | URL to scrape (must start with `http://` or `https://`, max 8192 chars)                  |
+| `formats`         | `string[]` | No       | Engine config | Accepted for compatibility; the handler does not override `content.output_format` today. |
+| `onlyMainContent` | `boolean`  | No       | Engine config | Accepted for compatibility; ignored by `POST /v1/scrape` today.                          |
+| `includeTags`     | `string[]` | No       | Engine config | Accepted for compatibility; ignored by `POST /v1/scrape` today.                          |
+| `excludeTags`     | `string[]` | No       | Engine config | Accepted for compatibility; ignored by `POST /v1/scrape` today.                          |
+| `timeout`         | `integer`  | No       | Engine config | Accepted for compatibility; ignored by `POST /v1/scrape` today.                          |
 
 **Response:** `200 OK`
 
@@ -92,14 +92,14 @@ Start an asynchronous crawl job. Returns a job ID for polling.
 
 **Request Body:**
 
-| Field             | Type       | Required | Default        | Description                          |
-| ----------------- | ---------- | -------- | -------------- | ------------------------------------ |
-| `url`             | `string`   | Yes      | --             | Seed URL to start crawling from      |
-| `maxDepth`        | `integer`  | No       | Engine default | Maximum link depth to follow         |
-| `maxPages`        | `integer`  | No       | Engine default | Maximum number of pages to crawl     |
+| Field             | Type       | Required | Default        | Description                                                                                                |
+| ----------------- | ---------- | -------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `url`             | `string`   | Yes      | --             | Seed URL to start crawling from                                                                            |
+| `maxDepth`        | `integer`  | No       | Engine default | Maximum link depth to follow                                                                               |
+| `maxPages`        | `integer`  | No       | Engine default | Maximum number of pages to crawl                                                                           |
 | `includePaths`    | `string[]` | No       | `[]`           | URL path patterns to include (regex). A pattern with look-around or a backreference is refused with `400`. |
 | `excludePaths`    | `string[]` | No       | `[]`           | URL path patterns to exclude (regex). A pattern with look-around or a backreference is refused with `400`. |
-| `onlyMainContent` | `boolean`  | No       | Engine config  | When `true`, sets `content.preprocessing_preset = "aggressive"` for this crawl job. |
+| `onlyMainContent` | `boolean`  | No       | Engine config  | When `true`, sets `content.preprocessing_preset = "aggressive"` for this crawl job.                        |
 
 **Response:** `202 Accepted`
 
@@ -224,11 +224,11 @@ Start an asynchronous batch scrape job for multiple URLs.
 
 **Request Body:**
 
-| Field             | Type       | Required | Default        | Description                        |
-| ----------------- | ---------- | -------- | -------------- | ---------------------------------- |
-| `urls`            | `string[]` | Yes      | --             | URLs to scrape (must not be empty) |
-| `formats`         | `string[]` | No       | Engine config  | Accepted for compatibility; ignored by `POST /v1/batch/scrape` today. |
-| `onlyMainContent` | `boolean`  | No       | Engine config  | Accepted for compatibility; ignored by `POST /v1/batch/scrape` today. |
+| Field             | Type       | Required | Default       | Description                                                           |
+| ----------------- | ---------- | -------- | ------------- | --------------------------------------------------------------------- |
+| `urls`            | `string[]` | Yes      | --            | URLs to scrape (must not be empty)                                    |
+| `formats`         | `string[]` | No       | Engine config | Accepted for compatibility; ignored by `POST /v1/batch/scrape` today. |
+| `onlyMainContent` | `boolean`  | No       | Engine config | Accepted for compatibility; ignored by `POST /v1/batch/scrape` today. |
 
 **Response:** `202 Accepted`
 
@@ -265,9 +265,9 @@ Download a document from a URL. Uses the scrape pipeline internally, which handl
 
 **Request Body:**
 
-| Field     | Type      | Required | Default | Description                    |
-| --------- | --------- | -------- | ------- | ------------------------------ |
-| `url`     | `string`  | Yes      | --      | URL to download from           |
+| Field     | Type      | Required | Default       | Description                                                                                                     |
+| --------- | --------- | -------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
+| `url`     | `string`  | Yes      | --            | URL to download from                                                                                            |
 | `maxSize` | `integer` | No       | Engine config | Accepted for compatibility; ignored by `POST /v1/download` today. Use `document_max_size` in the server config. |
 
 **Response:** `200 OK` -- Returns the full `ScrapeResult`, which includes a `downloaded_document` field for non-HTML content.

@@ -8,8 +8,8 @@ Crawlberg implements a [Model Context Protocol](https://modelcontextprotocol.io/
 
 | Field        | Value                              |
 | ------------ | ---------------------------------- |
-| Name         | `crawlberg-mcp`                   |
-| Title        | Crawlberg Web Crawling MCP Server |
+| Name         | `crawlberg-mcp`                    |
+| Title        | Crawlberg Web Crawling MCP Server  |
 | Transport    | stdio or Streamable HTTP at `/mcp` |
 | Capabilities | Tools                              |
 
@@ -168,9 +168,9 @@ Convert markdown links to numbered citations.
 
 **Parameters:**
 
-| Parameter  | Type     | Required | Description                       |
-| ---------- | -------- | -------- | --------------------------------- |
-| `markdown` | `string` | Yes      | Markdown text with inline links.  |
+| Parameter  | Type     | Required | Description                      |
+| ---------- | -------- | -------- | -------------------------------- |
+| `markdown` | `string` | Yes      | Markdown text with inline links. |
 
 **Returns:** Markdown text with inline `[link](url)` syntax converted to `[1]` with `[1]: url` references appended.
 

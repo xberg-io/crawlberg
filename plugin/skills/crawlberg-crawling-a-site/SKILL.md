@@ -5,8 +5,8 @@ name: crawlberg-crawling-a-site
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:2b9ef3346b813f235cf3e3623ee2a8bf454de3aede996c625411c127443f837f
-Source-Hash: blake3:d1001a790663e74043a86e95598b9a0a5ad80f53b36cce416533113da99251ff
+Content-Hash: blake3:2628052269400e6cc4a837754bced7419c8a9d1b56c546462dbe8fbf01c7f4f8
+Source-Hash: blake3:451dbd56c4c1840a49c128d5d33998a226903cc90aebc69ff0626c55a891e855
 Schema-Version: v1
 -->
 
@@ -37,21 +37,21 @@ Defaults you should usually override:
 
 ## Flag surface
 
-| Flag                    | Default | Purpose                                                    |
-| ----------------------- | ------- | ---------------------------------------------------------- |
-| `--depth`, `-d`         | `2`     | Maximum hop count from the seed URL.                       |
-| `--max-pages`, `-n`     | —       | Hard cap on pages fetched. Set this on any unknown site.   |
-| `--concurrent`, `-c`    | `10`    | Parallel in-flight requests.                               |
-| `--rate-limit`          | `200`   | Milliseconds between requests to the same origin.          |
-| `--stay-on-domain`      | off     | Skip links that leave the seed domain.                     |
-| `--respect-robots-txt`  | off     | Honour `robots.txt`. Pass it for any third-party host.     |
-| `--proxy`               | —       | HTTP, HTTPS, or SOCKS5 proxy URL.                          |
-| `--user-agent`          | —       | Override the request UA. Be honest.                        |
-| `--timeout`             | `30000` | Per-request timeout in ms.                                 |
-| `--browser-mode`        | `auto`  | `auto`, `always`, `never` — see the headless-fallback skill. |
-| `--browser-endpoint`    | —       | External CDP `ws://` URL.                                  |
-| `--format`              | `json`  | `json` or `markdown`.                                      |
-| `--config`              | —       | Inline JSON or `@file.json` for the full `CrawlConfig`.    |
+| Flag                   | Default | Purpose                                                      |
+| ---------------------- | ------- | ------------------------------------------------------------ |
+| `--depth`, `-d`        | `2`     | Maximum hop count from the seed URL.                         |
+| `--max-pages`, `-n`    | —       | Hard cap on pages fetched. Set this on any unknown site.     |
+| `--concurrent`, `-c`   | `10`    | Parallel in-flight requests.                                 |
+| `--rate-limit`         | `200`   | Milliseconds between requests to the same origin.            |
+| `--stay-on-domain`     | off     | Skip links that leave the seed domain.                       |
+| `--respect-robots-txt` | off     | Honour `robots.txt`. Pass it for any third-party host.       |
+| `--proxy`              | —       | HTTP, HTTPS, or SOCKS5 proxy URL.                            |
+| `--user-agent`         | —       | Override the request UA. Be honest.                          |
+| `--timeout`            | `30000` | Per-request timeout in ms.                                   |
+| `--browser-mode`       | `auto`  | `auto`, `always`, `never` — see the headless-fallback skill. |
+| `--browser-endpoint`   | —       | External CDP `ws://` URL.                                    |
+| `--format`             | `json`  | `json` or `markdown`.                                        |
+| `--config`             | —       | Inline JSON or `@file.json` for the full `CrawlConfig`.      |
 
 Multiple seed URLs are accepted positionally — the engine fans out with
 `batch_crawl` and aggregates results.

@@ -5,8 +5,8 @@ name: crawlberg-automating-the-browser
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:a333d7ec586948ca3e195c02441494ee99272b227c25bf6037f920dc15d80b5b
-Source-Hash: blake3:d1001a790663e74043a86e95598b9a0a5ad80f53b36cce416533113da99251ff
+Content-Hash: blake3:6c8d85918192402042601d4b2b2bfef335d7f7aa8775f73e2719a5d97fa2ff04
+Source-Hash: blake3:451dbd56c4c1840a49c128d5d33998a226903cc90aebc69ff0626c55a891e855
 Schema-Version: v1
 -->
 
@@ -32,14 +32,14 @@ Actions run in order. The result wraps the final page state under
 
 ## Flag surface
 
-| Flag                 | Default | Purpose                                                      |
-| -------------------- | ------- | ------------------------------------------------------------ |
-| `--actions`          | —       | Required. JSON array of action objects (see below).          |
-| `--format`           | `json`  | `json` (full result) or `markdown` (final HTML only).        |
-| `--timeout`          | `30000` | Per-request timeout in ms.                                   |
-| `--browser-mode`     | `auto`  | `auto`, `always`, `never`. Interaction needs a browser.      |
-| `--browser-endpoint` | —       | External CDP `ws://` or `wss://` URL.                        |
-| `--config`           | —       | Inline JSON or `@file.json` for the full `CrawlConfig`.      |
+| Flag                 | Default | Purpose                                                 |
+| -------------------- | ------- | ------------------------------------------------------- |
+| `--actions`          | —       | Required. JSON array of action objects (see below).     |
+| `--format`           | `json`  | `json` (full result) or `markdown` (final HTML only).   |
+| `--timeout`          | `30000` | Per-request timeout in ms.                              |
+| `--browser-mode`     | `auto`  | `auto`, `always`, `never`. Interaction needs a browser. |
+| `--browser-endpoint` | —       | External CDP `ws://` or `wss://` URL.                   |
+| `--config`           | —       | Inline JSON or `@file.json` for the full `CrawlConfig`. |
 
 There is no `--respect-robots-txt` flag on `interact`; it targets the one URL
 you point it at.
@@ -49,16 +49,16 @@ you point it at.
 Each action is a JSON object tagged by `type` (camelCase). Unknown fields are
 rejected, so match the shapes exactly:
 
-| `type`        | Fields                                                          | Notes                                                            |
-| ------------- | -------------------------------------------------------------- | --------------------------------------------------------------- |
-| `click`       | `selector`                                                     | Click the element matching the CSS selector.                    |
-| `type`        | `selector`, `text`                                             | Type `text` into the input matching `selector`.                 |
-| `press`       | `key`                                                          | Press a key, e.g. `"Enter"`, `"Tab"`, `"Escape"`.               |
-| `scroll`      | `direction` (`"up"`/`"down"`), `selector?`, `amount?`         | Scroll the page, or a scrollable element if `selector` is set.  |
-| `wait`        | `milliseconds?`, `selector?`                                   | Wait a fixed time, or until `selector` appears (`selector` wins). |
-| `screenshot`  | `fullPage?`                                                    | Capture the viewport, or the full scrollable page if `true`.    |
-| `executeJs`   | `script`                                                       | Run arbitrary JS in the page context. Trusted scripts only.     |
-| `scrape`      | —                                                             | Capture the current page HTML into the result.                  |
+| `type`       | Fields                                                | Notes                                                             |
+| ------------ | ----------------------------------------------------- | ----------------------------------------------------------------- |
+| `click`      | `selector`                                            | Click the element matching the CSS selector.                      |
+| `type`       | `selector`, `text`                                    | Type `text` into the input matching `selector`.                   |
+| `press`      | `key`                                                 | Press a key, e.g. `"Enter"`, `"Tab"`, `"Escape"`.                 |
+| `scroll`     | `direction` (`"up"`/`"down"`), `selector?`, `amount?` | Scroll the page, or a scrollable element if `selector` is set.    |
+| `wait`       | `milliseconds?`, `selector?`                          | Wait a fixed time, or until `selector` appears (`selector` wins). |
+| `screenshot` | `fullPage?`                                           | Capture the viewport, or the full scrollable page if `true`.      |
+| `executeJs`  | `script`                                              | Run arbitrary JS in the page context. Trusted scripts only.       |
+| `scrape`     | —                                                     | Capture the current page HTML into the result.                    |
 
 There is no `select` action and no `wait_for_selector` action: to wait for an
 element, use `wait` with a `selector` field. Scroll direction is `up` or

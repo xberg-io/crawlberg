@@ -552,6 +552,12 @@ public func __alef_phantom_vec_crawl_stream_request() -> RustVec<CrawlStreamRequ
 public func __alef_phantom_vec_crawl_event() -> RustVec<CrawlEvent> {
     RustVec(ptr: __swift_bridge__$__alef_phantom_vec_crawl_event())
 }
+public func __alefCloneCrawlConfig(_ value: CrawlConfigRef) -> CrawlConfig {
+    CrawlConfig(ptr: __swift_bridge__$__alef_clone_crawl_config(value.ptr))
+}
+public func __alefCloneCrawlEngineHandle(_ value: CrawlEngineHandleRef) -> CrawlEngineHandle {
+    CrawlEngineHandle(ptr: __swift_bridge__$__alef_clone_crawl_engine_handle(value.ptr))
+}
 
 public class AlefBridgeError: AlefBridgeErrorRefMut {
     public var isOwned: Bool = true

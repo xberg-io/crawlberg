@@ -90,15 +90,15 @@ The `ScrapeResult` struct contains everything extracted from a single page:
 
 ### Core response data
 
-| Field              | Type             | Description                                                             |
-| ------------------ | ---------------- | ----------------------------------------------------------------------- |
-| `status_code`      | `u16`            | HTTP response status code.                                              |
-| `content_type`     | `String`         | The Content-Type header value.                                          |
-| `html`             | `String`         | The response body (possibly truncated by `content.max_body_size`).      |
-| `body_size`        | `usize`          | Size of the response body in bytes.                                     |
+| Field              | Type             | Description                                                                                                                                                                                                                                         |
+| ------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status_code`      | `u16`            | HTTP response status code.                                                                                                                                                                                                                          |
+| `content_type`     | `String`         | The Content-Type header value.                                                                                                                                                                                                                      |
+| `html`             | `String`         | The response body (possibly truncated by `content.max_body_size`).                                                                                                                                                                                  |
+| `body_size`        | `usize`          | Size of the response body in bytes.                                                                                                                                                                                                                 |
 | `detected_charset` | `Option<String>` | The character set the page was decoded with: the label a header or a meta tag declares, or the name of the encoding detected from the bytes. In browser mode, the character set the browser used. `None` for an undeclared UTF-8 page in HTTP mode. |
-| `is_pdf`           | `bool`           | Whether the content was detected as PDF.                                |
-| `was_skipped`      | `bool`           | Whether extraction was skipped (binary or PDF content).                 |
+| `is_pdf`           | `bool`           | Whether the content was detected as PDF.                                                                                                                                                                                                            |
+| `was_skipped`      | `bool`           | Whether extraction was skipped (binary or PDF content).                                                                                                                                                                                             |
 
 ### Robots and directives
 
@@ -112,28 +112,28 @@ The `ScrapeResult` struct contains everything extracted from a single page:
 
 ### Extracted content
 
-| Field      | Type                     | Description                                                                      |
-| ---------- | ------------------------ | -------------------------------------------------------------------------------- |
-| `metadata` | `PageMetadata`           | Rich metadata from meta tags, OG, Twitter, Dublin Core, and more.                |
-| `links`    | `Vec<LinkInfo>`          | All links found on the page, classified by type.                                 |
-| `images`   | `Vec<ImageInfo>`         | All images found, including OG and Twitter images.                               |
-| `feeds`    | `Vec<FeedInfo>`          | RSS, Atom, and JSON Feed links.                                                  |
-| `json_ld`  | `Vec<JsonLdEntry>`       | JSON-LD structured data entries.                                                 |
+| Field      | Type                     | Description                                                                                       |
+| ---------- | ------------------------ | ------------------------------------------------------------------------------------------------- |
+| `metadata` | `PageMetadata`           | Rich metadata from meta tags, OG, Twitter, Dublin Core, and more.                                 |
+| `links`    | `Vec<LinkInfo>`          | All links found on the page, classified by type.                                                  |
+| `images`   | `Vec<ImageInfo>`         | All images found, including OG and Twitter images.                                                |
+| `feeds`    | `Vec<FeedInfo>`          | RSS, Atom, and JSON Feed links.                                                                   |
+| `json_ld`  | `Vec<JsonLdEntry>`       | JSON-LD structured data entries.                                                                  |
 | `markdown` | `Option<MarkdownResult>` | Markdown conversion with document structure, tables, a citation-applied boolean, and fit content. |
 
 `MarkdownResult.citations` is `true` when link-to-citation conversion ran and produced at least one reference. Call `generate_citations(markdown.content.as_str())` when you need the converted content plus the full reference list as `CitationResult.references`.
 
 ### Engine state
 
-| Field                 | Type                         | Description                                                                      |
-| --------------------- | ---------------------------- | -------------------------------------------------------------------------------- |
-| `auth_header_sent`    | `bool`                       | Whether an authentication header was sent.                                       |
-| `response_meta`       | `Option<ResponseMeta>`       | HTTP headers: ETag, Last-Modified, Cache-Control, Server, etc.                   |
-| `assets`              | `Vec<DownloadedAsset>`       | Downloaded page assets (when `download_assets` is enabled).                      |
-| `js_render_hint`      | `bool`                       | Whether the page content suggests JavaScript rendering is needed.                |
-| `browser_used`        | `bool`                       | Whether the headless browser fallback was used.                                  |
+| Field                 | Type                         | Description                                                                                                                                                                            |
+| --------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth_header_sent`    | `bool`                       | Whether an authentication header was sent.                                                                                                                                             |
+| `response_meta`       | `Option<ResponseMeta>`       | HTTP headers: ETag, Last-Modified, Cache-Control, Server, etc.                                                                                                                         |
+| `assets`              | `Vec<DownloadedAsset>`       | Downloaded page assets (when `download_assets` is enabled).                                                                                                                            |
+| `js_render_hint`      | `bool`                       | Whether the page content suggests JavaScript rendering is needed.                                                                                                                      |
+| `browser_used`        | `bool`                       | Whether the headless browser fallback was used.                                                                                                                                        |
 | `screenshot_base64`   | `Option<String>`             | Base64-encoded PNG screenshot. Only populated by `scrape()` with `BrowserBackend::Chromiumoxide` and `BrowserMode::Always`/`Stealth`; see [Screenshots](/guides/browser/#screenshots). |
-| `downloaded_document` | `Option<DownloadedDocument>` | Non-HTML document data (PDF, DOCX, etc.) when `download_documents` is enabled.   |
+| `downloaded_document` | `Option<DownloadedDocument>` | Non-HTML document data (PDF, DOCX, etc.) when `download_documents` is enabled.                                                                                                         |
 
 ### LLM extraction
 

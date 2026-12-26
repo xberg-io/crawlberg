@@ -1,6 +1,6 @@
 {
   "schema_version": "v1",
-  "source_hash": "blake3:d1001a790663e74043a86e95598b9a0a5ad80f53b36cce416533113da99251ff",
+  "source_hash": "blake3:451dbd56c4c1840a49c128d5d33998a226903cc90aebc69ff0626c55a891e855",
   "outputs": {
     ".claude-plugin/plugin.json": {
       "content_hash": "blake3:49f3a19f9f97bc7eb308515069b59f61c01aa2b431ca6fbda110c1f635be6d96",
@@ -23,7 +23,7 @@
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-automating-the-browser/SKILL.md": {
-      "content_hash": "blake3:a333d7ec586948ca3e195c02441494ee99272b227c25bf6037f920dc15d80b5b",
+      "content_hash": "blake3:6c8d85918192402042601d4b2b2bfef335d7f7aa8775f73e2719a5d97fa2ff04",
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-automating-the-browser/index.md": {
@@ -31,7 +31,7 @@
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-crawling-a-site/SKILL.md": {
-      "content_hash": "blake3:2b9ef3346b813f235cf3e3623ee2a8bf454de3aede996c625411c127443f837f",
+      "content_hash": "blake3:2628052269400e6cc4a837754bced7419c8a9d1b56c546462dbe8fbf01c7f4f8",
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-crawling-a-site/index.md": {
@@ -47,7 +47,7 @@
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-mapping-urls/SKILL.md": {
-      "content_hash": "blake3:26e1d5c5cc2fa54b3f29ebabb1a466df0163c29ca984cb489d8d738e610bd584",
+      "content_hash": "blake3:a850821af1014196f8f028e46b8fce1cf896181e03a1f20aeb3c80d9658bbedb",
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-mapping-urls/index.md": {
@@ -55,7 +55,7 @@
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-scraping-html-to-markdown/SKILL.md": {
-      "content_hash": "blake3:224ebdcfa5f54c0f4fa72540ffcd0252493b48e6e1c78a8ad4649b7873c28432",
+      "content_hash": "blake3:5accf43d46ed73bcbc65aac3055d984b032929ce802d02c32da8030fa29a1ea1",
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-scraping-html-to-markdown/index.md": {
@@ -63,7 +63,7 @@
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-serving-the-api/SKILL.md": {
-      "content_hash": "blake3:1985fa0ec5929f7949a6ffe17c9473bfef3221180eabd504f8ca01e3821d8618",
+      "content_hash": "blake3:7fe8273508b6cfb48f4716b5edd09d0e11d50443337b3f68d6e03bb722c53b79",
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg-serving-the-api/index.md": {
@@ -71,7 +71,7 @@
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg/SKILL.md": {
-      "content_hash": "blake3:027c34d8bc97a85fb89abe9848d849385aa47e7965bf1a770dad8431e89022ec",
+      "content_hash": "blake3:1ed95ba8ce1aaec5fe448ac339898d974e74cac966c5bc8ef524912f9c6c2e1e",
       "mode": "0644"
     },
     ".cursor-plugin/skills/crawlberg/index.md": {
@@ -107,7 +107,7 @@
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-automating-the-browser/SKILL.md": {
-      "content_hash": "blake3:a333d7ec586948ca3e195c02441494ee99272b227c25bf6037f920dc15d80b5b",
+      "content_hash": "blake3:6c8d85918192402042601d4b2b2bfef335d7f7aa8775f73e2719a5d97fa2ff04",
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-automating-the-browser/index.md": {
@@ -115,7 +115,7 @@
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-crawling-a-site/SKILL.md": {
-      "content_hash": "blake3:2b9ef3346b813f235cf3e3623ee2a8bf454de3aede996c625411c127443f837f",
+      "content_hash": "blake3:2628052269400e6cc4a837754bced7419c8a9d1b56c546462dbe8fbf01c7f4f8",
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-crawling-a-site/index.md": {
@@ -131,7 +131,7 @@
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-mapping-urls/SKILL.md": {
-      "content_hash": "blake3:26e1d5c5cc2fa54b3f29ebabb1a466df0163c29ca984cb489d8d738e610bd584",
+      "content_hash": "blake3:a850821af1014196f8f028e46b8fce1cf896181e03a1f20aeb3c80d9658bbedb",
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-mapping-urls/index.md": {
@@ -139,7 +139,7 @@
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-scraping-html-to-markdown/SKILL.md": {
-      "content_hash": "blake3:224ebdcfa5f54c0f4fa72540ffcd0252493b48e6e1c78a8ad4649b7873c28432",
+      "content_hash": "blake3:5accf43d46ed73bcbc65aac3055d984b032929ce802d02c32da8030fa29a1ea1",
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-scraping-html-to-markdown/index.md": {
@@ -147,7 +147,7 @@
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-serving-the-api/SKILL.md": {
-      "content_hash": "blake3:1985fa0ec5929f7949a6ffe17c9473bfef3221180eabd504f8ca01e3821d8618",
+      "content_hash": "blake3:7fe8273508b6cfb48f4716b5edd09d0e11d50443337b3f68d6e03bb722c53b79",
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg-serving-the-api/index.md": {
@@ -155,7 +155,7 @@
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg/SKILL.md": {
-      "content_hash": "blake3:027c34d8bc97a85fb89abe9848d849385aa47e7965bf1a770dad8431e89022ec",
+      "content_hash": "blake3:1ed95ba8ce1aaec5fe448ac339898d974e74cac966c5bc8ef524912f9c6c2e1e",
       "mode": "0644"
     },
     ".hermes/package/src/crawlberg_hermes_plugin/skills/crawlberg/index.md": {
@@ -183,7 +183,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-automating-the-browser/SKILL.md": {
-      "content_hash": "blake3:a333d7ec586948ca3e195c02441494ee99272b227c25bf6037f920dc15d80b5b",
+      "content_hash": "blake3:6c8d85918192402042601d4b2b2bfef335d7f7aa8775f73e2719a5d97fa2ff04",
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-automating-the-browser/index.md": {
@@ -191,7 +191,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-crawling-a-site/SKILL.md": {
-      "content_hash": "blake3:2b9ef3346b813f235cf3e3623ee2a8bf454de3aede996c625411c127443f837f",
+      "content_hash": "blake3:2628052269400e6cc4a837754bced7419c8a9d1b56c546462dbe8fbf01c7f4f8",
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-crawling-a-site/index.md": {
@@ -207,7 +207,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-mapping-urls/SKILL.md": {
-      "content_hash": "blake3:26e1d5c5cc2fa54b3f29ebabb1a466df0163c29ca984cb489d8d738e610bd584",
+      "content_hash": "blake3:a850821af1014196f8f028e46b8fce1cf896181e03a1f20aeb3c80d9658bbedb",
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-mapping-urls/index.md": {
@@ -215,7 +215,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-scraping-html-to-markdown/SKILL.md": {
-      "content_hash": "blake3:224ebdcfa5f54c0f4fa72540ffcd0252493b48e6e1c78a8ad4649b7873c28432",
+      "content_hash": "blake3:5accf43d46ed73bcbc65aac3055d984b032929ce802d02c32da8030fa29a1ea1",
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-scraping-html-to-markdown/index.md": {
@@ -223,7 +223,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-serving-the-api/SKILL.md": {
-      "content_hash": "blake3:1985fa0ec5929f7949a6ffe17c9473bfef3221180eabd504f8ca01e3821d8618",
+      "content_hash": "blake3:7fe8273508b6cfb48f4716b5edd09d0e11d50443337b3f68d6e03bb722c53b79",
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg-serving-the-api/index.md": {
@@ -231,7 +231,7 @@
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg/SKILL.md": {
-      "content_hash": "blake3:027c34d8bc97a85fb89abe9848d849385aa47e7965bf1a770dad8431e89022ec",
+      "content_hash": "blake3:1ed95ba8ce1aaec5fe448ac339898d974e74cac966c5bc8ef524912f9c6c2e1e",
       "mode": "0644"
     },
     ".hermes/plugins/crawlberg/skills/crawlberg/index.md": {
@@ -263,7 +263,7 @@
       "mode": "0644"
     },
     ".opencode/skills/crawlberg-automating-the-browser/SKILL.md": {
-      "content_hash": "blake3:a333d7ec586948ca3e195c02441494ee99272b227c25bf6037f920dc15d80b5b",
+      "content_hash": "blake3:6c8d85918192402042601d4b2b2bfef335d7f7aa8775f73e2719a5d97fa2ff04",
       "mode": "0644"
     },
     ".opencode/skills/crawlberg-automating-the-browser/index.md": {
@@ -271,7 +271,7 @@
       "mode": "0644"
     },
     ".opencode/skills/crawlberg-crawling-a-site/SKILL.md": {
-      "content_hash": "blake3:2b9ef3346b813f235cf3e3623ee2a8bf454de3aede996c625411c127443f837f",
+      "content_hash": "blake3:2628052269400e6cc4a837754bced7419c8a9d1b56c546462dbe8fbf01c7f4f8",
       "mode": "0644"
     },
     ".opencode/skills/crawlberg-crawling-a-site/index.md": {
@@ -287,7 +287,7 @@
       "mode": "0644"
     },
     ".opencode/skills/crawlberg-mapping-urls/SKILL.md": {
-      "content_hash": "blake3:26e1d5c5cc2fa54b3f29ebabb1a466df0163c29ca984cb489d8d738e610bd584",
+      "content_hash": "blake3:a850821af1014196f8f028e46b8fce1cf896181e03a1f20aeb3c80d9658bbedb",
       "mode": "0644"
     },
     ".opencode/skills/crawlberg-mapping-urls/index.md": {
@@ -295,7 +295,7 @@
       "mode": "0644"
     },
     ".opencode/skills/crawlberg-scraping-html-to-markdown/SKILL.md": {
-      "content_hash": "blake3:224ebdcfa5f54c0f4fa72540ffcd0252493b48e6e1c78a8ad4649b7873c28432",
+      "content_hash": "blake3:5accf43d46ed73bcbc65aac3055d984b032929ce802d02c32da8030fa29a1ea1",
       "mode": "0644"
     },
     ".opencode/skills/crawlberg-scraping-html-to-markdown/index.md": {
@@ -303,7 +303,7 @@
       "mode": "0644"
     },
     ".opencode/skills/crawlberg-serving-the-api/SKILL.md": {
-      "content_hash": "blake3:1985fa0ec5929f7949a6ffe17c9473bfef3221180eabd504f8ca01e3821d8618",
+      "content_hash": "blake3:7fe8273508b6cfb48f4716b5edd09d0e11d50443337b3f68d6e03bb722c53b79",
       "mode": "0644"
     },
     ".opencode/skills/crawlberg-serving-the-api/index.md": {
@@ -311,7 +311,7 @@
       "mode": "0644"
     },
     ".opencode/skills/crawlberg/SKILL.md": {
-      "content_hash": "blake3:027c34d8bc97a85fb89abe9848d849385aa47e7965bf1a770dad8431e89022ec",
+      "content_hash": "blake3:1ed95ba8ce1aaec5fe448ac339898d974e74cac966c5bc8ef524912f9c6c2e1e",
       "mode": "0644"
     },
     ".opencode/skills/crawlberg/index.md": {
@@ -327,7 +327,7 @@
       "mode": "0644"
     },
     ".pi/skills/crawlberg-automating-the-browser/SKILL.md": {
-      "content_hash": "blake3:a333d7ec586948ca3e195c02441494ee99272b227c25bf6037f920dc15d80b5b",
+      "content_hash": "blake3:6c8d85918192402042601d4b2b2bfef335d7f7aa8775f73e2719a5d97fa2ff04",
       "mode": "0644"
     },
     ".pi/skills/crawlberg-automating-the-browser/index.md": {
@@ -335,7 +335,7 @@
       "mode": "0644"
     },
     ".pi/skills/crawlberg-crawling-a-site/SKILL.md": {
-      "content_hash": "blake3:2b9ef3346b813f235cf3e3623ee2a8bf454de3aede996c625411c127443f837f",
+      "content_hash": "blake3:2628052269400e6cc4a837754bced7419c8a9d1b56c546462dbe8fbf01c7f4f8",
       "mode": "0644"
     },
     ".pi/skills/crawlberg-crawling-a-site/index.md": {
@@ -351,7 +351,7 @@
       "mode": "0644"
     },
     ".pi/skills/crawlberg-mapping-urls/SKILL.md": {
-      "content_hash": "blake3:26e1d5c5cc2fa54b3f29ebabb1a466df0163c29ca984cb489d8d738e610bd584",
+      "content_hash": "blake3:a850821af1014196f8f028e46b8fce1cf896181e03a1f20aeb3c80d9658bbedb",
       "mode": "0644"
     },
     ".pi/skills/crawlberg-mapping-urls/index.md": {
@@ -359,7 +359,7 @@
       "mode": "0644"
     },
     ".pi/skills/crawlberg-scraping-html-to-markdown/SKILL.md": {
-      "content_hash": "blake3:224ebdcfa5f54c0f4fa72540ffcd0252493b48e6e1c78a8ad4649b7873c28432",
+      "content_hash": "blake3:5accf43d46ed73bcbc65aac3055d984b032929ce802d02c32da8030fa29a1ea1",
       "mode": "0644"
     },
     ".pi/skills/crawlberg-scraping-html-to-markdown/index.md": {
@@ -367,7 +367,7 @@
       "mode": "0644"
     },
     ".pi/skills/crawlberg-serving-the-api/SKILL.md": {
-      "content_hash": "blake3:1985fa0ec5929f7949a6ffe17c9473bfef3221180eabd504f8ca01e3821d8618",
+      "content_hash": "blake3:7fe8273508b6cfb48f4716b5edd09d0e11d50443337b3f68d6e03bb722c53b79",
       "mode": "0644"
     },
     ".pi/skills/crawlberg-serving-the-api/index.md": {
@@ -375,7 +375,7 @@
       "mode": "0644"
     },
     ".pi/skills/crawlberg/SKILL.md": {
-      "content_hash": "blake3:027c34d8bc97a85fb89abe9848d849385aa47e7965bf1a770dad8431e89022ec",
+      "content_hash": "blake3:1ed95ba8ce1aaec5fe448ac339898d974e74cac966c5bc8ef524912f9c6c2e1e",
       "mode": "0644"
     },
     ".pi/skills/crawlberg/index.md": {
@@ -419,7 +419,7 @@
       "mode": "0644"
     },
     "package.json": {
-      "content_hash": "blake3:cb40009c131d1cb5f5d2b5b33f5b7abefc52e987717813fd241ff04cea5ca83d",
+      "content_hash": "blake3:5d40c8ab9272454a00055cd5829d8ece0c71b6c5f054393fcf1fd27495745760",
       "mode": "0644"
     },
     "plugin.json": {
@@ -431,7 +431,7 @@
       "mode": "0755"
     },
     "skills/crawlberg-automating-the-browser/SKILL.md": {
-      "content_hash": "blake3:a333d7ec586948ca3e195c02441494ee99272b227c25bf6037f920dc15d80b5b",
+      "content_hash": "blake3:6c8d85918192402042601d4b2b2bfef335d7f7aa8775f73e2719a5d97fa2ff04",
       "mode": "0644"
     },
     "skills/crawlberg-automating-the-browser/index.md": {
@@ -439,7 +439,7 @@
       "mode": "0644"
     },
     "skills/crawlberg-crawling-a-site/SKILL.md": {
-      "content_hash": "blake3:2b9ef3346b813f235cf3e3623ee2a8bf454de3aede996c625411c127443f837f",
+      "content_hash": "blake3:2628052269400e6cc4a837754bced7419c8a9d1b56c546462dbe8fbf01c7f4f8",
       "mode": "0644"
     },
     "skills/crawlberg-crawling-a-site/index.md": {
@@ -455,7 +455,7 @@
       "mode": "0644"
     },
     "skills/crawlberg-mapping-urls/SKILL.md": {
-      "content_hash": "blake3:26e1d5c5cc2fa54b3f29ebabb1a466df0163c29ca984cb489d8d738e610bd584",
+      "content_hash": "blake3:a850821af1014196f8f028e46b8fce1cf896181e03a1f20aeb3c80d9658bbedb",
       "mode": "0644"
     },
     "skills/crawlberg-mapping-urls/index.md": {
@@ -463,7 +463,7 @@
       "mode": "0644"
     },
     "skills/crawlberg-scraping-html-to-markdown/SKILL.md": {
-      "content_hash": "blake3:224ebdcfa5f54c0f4fa72540ffcd0252493b48e6e1c78a8ad4649b7873c28432",
+      "content_hash": "blake3:5accf43d46ed73bcbc65aac3055d984b032929ce802d02c32da8030fa29a1ea1",
       "mode": "0644"
     },
     "skills/crawlberg-scraping-html-to-markdown/index.md": {
@@ -471,7 +471,7 @@
       "mode": "0644"
     },
     "skills/crawlberg-serving-the-api/SKILL.md": {
-      "content_hash": "blake3:1985fa0ec5929f7949a6ffe17c9473bfef3221180eabd504f8ca01e3821d8618",
+      "content_hash": "blake3:7fe8273508b6cfb48f4716b5edd09d0e11d50443337b3f68d6e03bb722c53b79",
       "mode": "0644"
     },
     "skills/crawlberg-serving-the-api/index.md": {
@@ -479,7 +479,7 @@
       "mode": "0644"
     },
     "skills/crawlberg/SKILL.md": {
-      "content_hash": "blake3:027c34d8bc97a85fb89abe9848d849385aa47e7965bf1a770dad8431e89022ec",
+      "content_hash": "blake3:1ed95ba8ce1aaec5fe448ac339898d974e74cac966c5bc8ef524912f9c6c2e1e",
       "mode": "0644"
     },
     "skills/crawlberg/index.md": {

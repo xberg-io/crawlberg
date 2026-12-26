@@ -39,14 +39,14 @@ The `TelemetryGuard` flushes all pending spans and metrics on drop, ensuring cle
 
 If your application already initializes OpenTelemetry (as in xberg-enterprise's `crates/observability/src/telemetry.rs:135-152`), crawlberg automatically emits spans and metrics to the global tracer and meter without any init call. Dependency versions must align:
 
-| Crate | Version |
-|-------|---------|
-| `opentelemetry` | `0.32` (features: `trace`, `metrics`) |
-| `opentelemetry_sdk` | `0.32` (features: `rt-tokio`) |
-| `opentelemetry-otlp` | `0.32` (features: `grpc-tonic`, `trace`, `metrics`) |
-| `opentelemetry-semantic-conventions` | `0.32` |
-| `tracing-opentelemetry` | `0.33` |
-| `tracing-subscriber` | `0.3.23` |
+| Crate                                | Version                                             |
+| ------------------------------------ | --------------------------------------------------- |
+| `opentelemetry`                      | `0.32` (features: `trace`, `metrics`)               |
+| `opentelemetry_sdk`                  | `0.32` (features: `rt-tokio`)                       |
+| `opentelemetry-otlp`                 | `0.32` (features: `grpc-tonic`, `trace`, `metrics`) |
+| `opentelemetry-semantic-conventions` | `0.32`                                              |
+| `tracing-opentelemetry`              | `0.33`                                              |
+| `tracing-subscriber`                 | `0.3.23`                                            |
 
 Mixing major versions will break propagator injection and cause spans to drop. Verify your `Cargo.lock` matches the table above.
 
@@ -72,33 +72,33 @@ let _traceparent = with_traceparent(incoming, || {
 
 Every span is emitted via `tracing::info_span!` and automatically bridged to OpenTelemetry by the `tracing_opentelemetry::layer()`. Attribute keys use W3C semantic conventions where available (from `opentelemetry_semantic_conventions`), or crawlberg-specific extensions (prefixed `crawl.`).
 
-| Span Name | Site | Attributes |
-|-----------|------|-----------|
-| `crawl.engine.start` | `CrawlEngine::build` entry | `crawl.seed_count`, `crawl.max_depth`, `crawl.max_pages`, `crawl.strategy`, `crawl.browser_mode` |
-| `crawl.engine.batch` | `batch_crawl()` entry | `crawl.seed_count` |
-| `crawl.loop.iteration` | Crawl loop dequeue | `crawl.depth`, `crawl.frontier_size`, `crawl.pages_completed` |
-| `crawl.page.discover` | Link extraction (per discovered URL) | `url.full`, `url.domain`, `crawl.parent_url`, `crawl.depth`, `crawl.link_type` |
-| `crawl.page.fetch` | Tower HTTP layer | `http.request.method`, `url.full`, `server.address`, `http.response.status_code`, `http.response.body_size`, `crawl.tier`, `crawl.final_url`, `crawl.mime_type` |
-| `crawl.browser.session` | Browser fetch entry (chromiumoxide or native) | `crawl.browser.backend`, `crawl.browser.session_id`, `crawl.pages_rendered` |
-| `crawl.robots.check` | robots.txt predicate | `url.domain`, `crawl.host`, `crawl.allowed` |
-| `crawl.document.download` | Document materialization | `url.full`, `crawl.mime_type`, `crawl.size_bytes` |
+| Span Name                 | Site                                          | Attributes                                                                                                                                                      |
+| ------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crawl.engine.start`      | `CrawlEngine::build` entry                    | `crawl.seed_count`, `crawl.max_depth`, `crawl.max_pages`, `crawl.strategy`, `crawl.browser_mode`                                                                |
+| `crawl.engine.batch`      | `batch_crawl()` entry                         | `crawl.seed_count`                                                                                                                                              |
+| `crawl.loop.iteration`    | Crawl loop dequeue                            | `crawl.depth`, `crawl.frontier_size`, `crawl.pages_completed`                                                                                                   |
+| `crawl.page.discover`     | Link extraction (per discovered URL)          | `url.full`, `url.domain`, `crawl.parent_url`, `crawl.depth`, `crawl.link_type`                                                                                  |
+| `crawl.page.fetch`        | Tower HTTP layer                              | `http.request.method`, `url.full`, `server.address`, `http.response.status_code`, `http.response.body_size`, `crawl.tier`, `crawl.final_url`, `crawl.mime_type` |
+| `crawl.browser.session`   | Browser fetch entry (chromiumoxide or native) | `crawl.browser.backend`, `crawl.browser.session_id`, `crawl.pages_rendered`                                                                                     |
+| `crawl.robots.check`      | robots.txt predicate                          | `url.domain`, `crawl.host`, `crawl.allowed`                                                                                                                     |
+| `crawl.document.download` | Document materialization                      | `url.full`, `crawl.mime_type`, `crawl.size_bytes`                                                                                                               |
 
 ## Metric catalogue
 
 Crawlberg emits 10 OTel instruments via `crawlberg::telemetry::metrics::registry()`. Names align with xberg-enterprise's existing emission points, so cloud can consolidate duplicate metrics in a follow-up.
 
-| Metric Name | Instrument | Labels | Description |
-|-------------|-----------|--------|-------------|
-| `crawl_pages_total` | Counter (u64) | `status` ∈ `{ok, http_error, timeout, blocked}` | Pages fetched, partitioned by terminal status |
-| `crawl_documents_discovered_total` | Counter (u64) | `mime_type` | Non-HTML documents discovered (PDF, DOCX, etc.) |
-| `crawl_robots_blocked_total` | Counter (u64) | — | Requests rejected by robots.txt |
-| `crawl_waf_blocks_total` | Counter (u64) | `vendor` ∈ `{cloudflare, datadome, …}` | Responses refused as a WAF block, per vendor |
-| `crawl_backend_escalations_total` | Counter (u64) | `from_tier`, `to_tier`, `reason` | Tier escalations (e.g., HTTP→Browser) |
-| `crawl_bypass_requests_total` | Counter (u64) | `vendor`, `mode` ∈ `{managed, byo}` | Requests routed through bypass provider |
-| `crawl_bypass_failures_total` | Counter (u64) | `vendor`, `reason` | Bypass provider failures |
-| `crawl_duration_seconds` | Histogram (f64) | `output_mode`, `status` | End-to-end crawl duration |
-| `crawl_pages_duration_seconds` | Histogram (f64) | `host` | Per-page fetch duration |
-| `crawl_browser_sessions_active` | Up-down Counter (i64) | — | Active headless-browser sessions |
+| Metric Name                        | Instrument            | Labels                                          | Description                                     |
+| ---------------------------------- | --------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| `crawl_pages_total`                | Counter (u64)         | `status` ∈ `{ok, http_error, timeout, blocked}` | Pages fetched, partitioned by terminal status   |
+| `crawl_documents_discovered_total` | Counter (u64)         | `mime_type`                                     | Non-HTML documents discovered (PDF, DOCX, etc.) |
+| `crawl_robots_blocked_total`       | Counter (u64)         | —                                               | Requests rejected by robots.txt                 |
+| `crawl_waf_blocks_total`           | Counter (u64)         | `vendor` ∈ `{cloudflare, datadome, …}`          | Responses refused as a WAF block, per vendor    |
+| `crawl_backend_escalations_total`  | Counter (u64)         | `from_tier`, `to_tier`, `reason`                | Tier escalations (e.g., HTTP→Browser)           |
+| `crawl_bypass_requests_total`      | Counter (u64)         | `vendor`, `mode` ∈ `{managed, byo}`             | Requests routed through bypass provider         |
+| `crawl_bypass_failures_total`      | Counter (u64)         | `vendor`, `reason`                              | Bypass provider failures                        |
+| `crawl_duration_seconds`           | Histogram (f64)       | `output_mode`, `status`                         | End-to-end crawl duration                       |
+| `crawl_pages_duration_seconds`     | Histogram (f64)       | `host`                                          | Per-page fetch duration                         |
+| `crawl_browser_sessions_active`    | Up-down Counter (i64) | —                                               | Active headless-browser sessions                |
 
 ## Grafana panel example
 

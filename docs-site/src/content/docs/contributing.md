@@ -33,15 +33,15 @@ pre-commit run --all-files
 
 The default build enables no optional features. Add features as needed:
 
-| Feature              | What it adds                                            |
-| -------------------- | ------------------------------------------------------- |
-| `browser`            | Chromiumoxide browser backend                           |
-| `browser-native`     | In-process native browser backend                       |
-| `ai`                 | LLM extraction via liter-llm, including OTel integration metrics |
-| `api`                | REST API server via Axum                                |
-| `mcp`                | Model Context Protocol server                           |
-| `mcp-http`           | MCP over HTTP (implies `mcp` + `api`)                   |
-| `warc`               | WARC archive output                                     |
+| Feature          | What it adds                                                     |
+| ---------------- | ---------------------------------------------------------------- |
+| `browser`        | Chromiumoxide browser backend                                    |
+| `browser-native` | In-process native browser backend                                |
+| `ai`             | LLM extraction via liter-llm, including OTel integration metrics |
+| `api`            | REST API server via Axum                                         |
+| `mcp`            | Model Context Protocol server                                    |
+| `mcp-http`       | MCP over HTTP (implies `mcp` + `api`)                            |
+| `warc`           | WARC archive output                                              |
 
 ```bash
 cargo build --features api,mcp

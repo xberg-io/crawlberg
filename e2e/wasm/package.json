@@ -1,18 +1,18 @@
 {
-  "name": "@xberg-io/crawlberg-wasm-e2e-wasm",
-  "version": "0.1.0",
-  "private": true,
-  "type": "module",
-  "engines": {
-    "node": ">= 22"
-  },
-  "scripts": {
-    "test": "NODE_OPTIONS=--max-old-space-size=4096 vitest run"
-  },
   "devDependencies": {
-    "@xberg-io/crawlberg-wasm": "file:../../crates/crawlberg-wasm/pkg/nodejs",
+    "@types/node": "^26.6.12",
+    "@xberg-io/crawlberg-wasm": "link:../../crates/crawlberg-wasm/pkg/nodejs",
     "rollup": "^4.66.0",
     "vitest": "^5.0.5"
   },
-  "packageManager": "pnpm@12.30.1"
+  "engines": {
+    "node": ">= 22"
+  },
+  "name": "@xberg-io/crawlberg-wasm-e2e-wasm",
+  "private": true,
+  "scripts": {
+    "test": "NODE_OPTIONS=--max-old-space-size=4096 vitest run"
+  },
+  "type": "module",
+  "version": "0.1.0"
 }

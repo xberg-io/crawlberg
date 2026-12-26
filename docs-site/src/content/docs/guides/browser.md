@@ -8,12 +8,12 @@ Crawlberg includes browser-backed rendering for JavaScript-heavy pages. The `bro
 
 The `BrowserMode` enum controls when the headless browser is used instead of a plain HTTP fetch.
 
-| Mode             | Behaviour                                                                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mode             | Behaviour                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Auto` (default) | Crawlberg first tries an HTTP fetch. If the response looks like it needs JS rendering (e.g. WAF challenge page), it automatically falls back to the browser. |
-| `Always`         | Every request goes through the headless browser. Useful for single-page applications or sites that rely entirely on client-side rendering.                    |
-| `Never`          | The browser is never launched. Only plain HTTP fetches are performed.                                                                                         |
-| `Stealth`        | Every request goes through the browser tier with stealth surfaces enabled.                                                                                    |
+| `Always`         | Every request goes through the headless browser. Useful for single-page applications or sites that rely entirely on client-side rendering.                   |
+| `Never`          | The browser is never launched. Only plain HTTP fetches are performed.                                                                                        |
+| `Stealth`        | Every request goes through the browser tier with stealth surfaces enabled.                                                                                   |
 
 Set the mode in `CrawlConfig`:
 
@@ -33,10 +33,10 @@ let config = CrawlConfig {
 
 Choose the backend with `BrowserConfig::backend`:
 
-| Backend | Feature | Behavior |
-| ------- | ------- | -------- |
-| `BrowserBackend::Chromiumoxide` | `browser` | Controls Chrome/Chromium through CDP. Supports external `endpoint` connections and compositor screenshots. |
-| `BrowserBackend::Native` | `browser-native` | Uses the in-process native backend. Supports `block_url_patterns`, `eval_script` scrape results, `robots_user_agent`, `capture_network_events`, and `BrowserExtras`. |
+| Backend                         | Feature          | Behavior                                                                                                                                                             |
+| ------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BrowserBackend::Chromiumoxide` | `browser`        | Controls Chrome/Chromium through CDP. Supports external `endpoint` connections and compositor screenshots.                                                           |
+| `BrowserBackend::Native`        | `browser-native` | Uses the in-process native backend. Supports `block_url_patterns`, `eval_script` scrape results, `robots_user_agent`, `capture_network_events`, and `BrowserExtras`. |
 
 ```rust
 use crawlberg::{BrowserBackend, BrowserConfig, BrowserMode, CrawlConfig};

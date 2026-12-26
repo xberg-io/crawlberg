@@ -44,7 +44,7 @@ pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1471958669; // 
 
 // Section: executor
 
-flutter_rust_bridge::frb_generated_default_handler!();
+pub use crate::FLUTTER_RUST_BRIDGE_HANDLER;
 
 // Section: wire_funcs
 
@@ -2024,6 +2024,7 @@ const _: fn() = || {
         let _: bool = BrowserConfig.scroll_containers;
         let _: i64 = BrowserConfig.dom_quiet_window;
         let _: i64 = BrowserConfig.dom_quiet_cap;
+        let _: Option<bool> = BrowserConfig.__alef_carried_private_pipe;
     }
     {
         let BrowserExtras = None::<crate::BrowserExtras>.unwrap();
@@ -2288,6 +2289,7 @@ const _: fn() = || {
         let _: bool = DownloadedDocument.truncated;
         let _: Option<String> = DownloadedDocument.content_path;
         let _: Option<String> = DownloadedDocument.content_base64;
+        let _: Option<Vec<u8>> = DownloadedDocument.__alef_carried_content;
     }
     {
         let ExtractionMeta = None::<crate::ExtractionMeta>.unwrap();
@@ -2346,6 +2348,7 @@ const _: fn() = || {
         let _: String = InteractionResult.final_url;
         let _: Option<String> = InteractionResult.screenshot_base64;
         let _: Vec<String> = InteractionResult.ssrf_refused_urls;
+        let _: Option<Vec<Vec<u8>>> = InteractionResult.__alef_carried_screenshot;
     }
     {
         let JsonLdEntry = None::<crate::JsonLdEntry>.unwrap();
@@ -2501,6 +2504,7 @@ const _: fn() = || {
         let _: Option<crate::DownloadedDocument> = ScrapeResult.downloaded_document;
         let _: Option<crate::BrowserExtras> = ScrapeResult.browser;
         let _: Vec<String> = ScrapeResult.ssrf_refused_urls;
+        let _: Option<Vec<Vec<u8>>> = ScrapeResult.__alef_carried_screenshot;
     }
     {
         let SitemapUrl = None::<crate::SitemapUrl>.unwrap();
@@ -2925,6 +2929,7 @@ impl SseDecode for crate::BrowserConfig {
         let mut var_scrollContainers = <bool>::sse_decode(deserializer);
         let mut var_domQuietWindow = <i64>::sse_decode(deserializer);
         let mut var_domQuietCap = <i64>::sse_decode(deserializer);
+        let mut var_alefCarriedPrivatePipe = <Option<bool>>::sse_decode(deserializer);
         return crate::BrowserConfig {
             mode: var_mode,
             backend: var_backend,
@@ -2946,6 +2951,7 @@ impl SseDecode for crate::BrowserConfig {
             scroll_containers: var_scrollContainers,
             dom_quiet_window: var_domQuietWindow,
             dom_quiet_cap: var_domQuietCap,
+            __alef_carried_private_pipe: var_alefCarriedPrivatePipe,
         };
     }
 }
@@ -3513,6 +3519,7 @@ impl SseDecode for crate::DownloadedDocument {
         let mut var_truncated = <bool>::sse_decode(deserializer);
         let mut var_contentPath = <Option<String>>::sse_decode(deserializer);
         let mut var_contentBase64 = <Option<String>>::sse_decode(deserializer);
+        let mut var_alefCarriedContent = <Option<Vec<u8>>>::sse_decode(deserializer);
         return crate::DownloadedDocument {
             url: var_url,
             mime_type: var_mimeType,
@@ -3523,6 +3530,7 @@ impl SseDecode for crate::DownloadedDocument {
             truncated: var_truncated,
             content_path: var_contentPath,
             content_base64: var_contentBase64,
+            __alef_carried_content: var_alefCarriedContent,
         };
     }
 }
@@ -3697,12 +3705,14 @@ impl SseDecode for crate::InteractionResult {
         let mut var_finalUrl = <String>::sse_decode(deserializer);
         let mut var_screenshotBase64 = <Option<String>>::sse_decode(deserializer);
         let mut var_ssrfRefusedUrls = <Vec<String>>::sse_decode(deserializer);
+        let mut var_alefCarriedScreenshot = <Option<Vec<Vec<u8>>>>::sse_decode(deserializer);
         return crate::InteractionResult {
             action_results: var_actionResults,
             final_html: var_finalHtml,
             final_url: var_finalUrl,
             screenshot_base64: var_screenshotBase64,
             ssrf_refused_urls: var_ssrfRefusedUrls,
+            __alef_carried_screenshot: var_alefCarriedScreenshot,
         };
     }
 }
@@ -3954,6 +3964,18 @@ impl SseDecode for Vec<crate::LinkInfo> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::LinkInfo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<Vec<u8>>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -4312,6 +4334,28 @@ impl SseDecode for Option<Vec<crate::HreflangEntry>> {
     }
 }
 
+impl SseDecode for Option<Vec<Vec<u8>>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<Vec<Vec<u8>>>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<Vec<u8>>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for crate::PageAction {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4543,6 +4587,7 @@ impl SseDecode for crate::ScrapeResult {
         let mut var_downloadedDocument = <Option<crate::DownloadedDocument>>::sse_decode(deserializer);
         let mut var_browser = <Option<crate::BrowserExtras>>::sse_decode(deserializer);
         let mut var_ssrfRefusedUrls = <Vec<String>>::sse_decode(deserializer);
+        let mut var_alefCarriedScreenshot = <Option<Vec<Vec<u8>>>>::sse_decode(deserializer);
         return crate::ScrapeResult {
             status_code: var_statusCode,
             final_url: var_finalUrl,
@@ -4574,6 +4619,7 @@ impl SseDecode for crate::ScrapeResult {
             downloaded_document: var_downloadedDocument,
             browser: var_browser,
             ssrf_refused_urls: var_ssrfRefusedUrls,
+            __alef_carried_screenshot: var_alefCarriedScreenshot,
         };
     }
 }
@@ -5152,6 +5198,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::BrowserConfig> {
             self.0.scroll_containers.into_into_dart().into_dart(),
             self.0.dom_quiet_window.into_into_dart().into_dart(),
             self.0.dom_quiet_cap.into_into_dart().into_dart(),
+            self.0.__alef_carried_private_pipe.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5639,6 +5686,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::DownloadedDocument> {
             self.0.truncated.into_into_dart().into_dart(),
             self.0.content_path.into_into_dart().into_dart(),
             self.0.content_base64.into_into_dart().into_dart(),
+            self.0.__alef_carried_content.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5817,6 +5865,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::InteractionResult> {
             self.0.final_url.into_into_dart().into_dart(),
             self.0.screenshot_base64.into_into_dart().into_dart(),
             self.0.ssrf_refused_urls.into_into_dart().into_dart(),
+            self.0.__alef_carried_screenshot.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -6089,6 +6138,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::ScrapeResult> {
             self.0.downloaded_document.into_into_dart().into_dart(),
             self.0.browser.into_into_dart().into_dart(),
             self.0.ssrf_refused_urls.into_into_dart().into_dart(),
+            self.0.__alef_carried_screenshot.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -6533,6 +6583,7 @@ impl SseEncode for crate::BrowserConfig {
         <bool>::sse_encode(self.scroll_containers, serializer);
         <i64>::sse_encode(self.dom_quiet_window, serializer);
         <i64>::sse_encode(self.dom_quiet_cap, serializer);
+        <Option<bool>>::sse_encode(self.__alef_carried_private_pipe, serializer);
     }
 }
 
@@ -6955,6 +7006,7 @@ impl SseEncode for crate::DownloadedDocument {
         <bool>::sse_encode(self.truncated, serializer);
         <Option<String>>::sse_encode(self.content_path, serializer);
         <Option<String>>::sse_encode(self.content_base64, serializer);
+        <Option<Vec<u8>>>::sse_encode(self.__alef_carried_content, serializer);
     }
 }
 
@@ -7102,6 +7154,7 @@ impl SseEncode for crate::InteractionResult {
         <String>::sse_encode(self.final_url, serializer);
         <Option<String>>::sse_encode(self.screenshot_base64, serializer);
         <Vec<String>>::sse_encode(self.ssrf_refused_urls, serializer);
+        <Option<Vec<Vec<u8>>>>::sse_encode(self.__alef_carried_screenshot, serializer);
     }
 }
 
@@ -7310,6 +7363,16 @@ impl SseEncode for Vec<crate::LinkInfo> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::LinkInfo>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <Vec<u8>>::sse_encode(item, serializer);
         }
     }
 }
@@ -7623,6 +7686,26 @@ impl SseEncode for Option<Vec<crate::HreflangEntry>> {
     }
 }
 
+impl SseEncode for Option<Vec<Vec<u8>>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<Vec<u8>>>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<Vec<u8>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<u8>>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::PageAction {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7785,6 +7868,7 @@ impl SseEncode for crate::ScrapeResult {
         <Option<crate::DownloadedDocument>>::sse_encode(self.downloaded_document, serializer);
         <Option<crate::BrowserExtras>>::sse_encode(self.browser, serializer);
         <Vec<String>>::sse_encode(self.ssrf_refused_urls, serializer);
+        <Option<Vec<Vec<u8>>>>::sse_encode(self.__alef_carried_screenshot, serializer);
     }
 }
 

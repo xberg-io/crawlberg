@@ -29,16 +29,16 @@ crawlberg scrape https://example.com/article --format json
 
 ## Flag surface
 
-| Flag                    | Default | Purpose                                                |
-| ----------------------- | ------- | ------------------------------------------------------ |
-| `--format`              | `json`  | `json` or `markdown`.                                  |
-| `--timeout`             | `30000` | Per-request timeout in ms.                             |
-| `--proxy`               | —       | HTTP, HTTPS, or SOCKS5 proxy URL.                      |
-| `--user-agent`          | —       | Override request UA.                                   |
-| `--respect-robots-txt`  | off     | Honour `robots.txt`.                                   |
-| `--browser-mode`        | `auto`  | `auto`, `always`, `never` — see headless-fallback skill. |
-| `--browser-endpoint`    | —       | External CDP `ws://` URL.                              |
-| `--config`              | —       | Inline JSON or `@file.json` for full `CrawlConfig`.    |
+| Flag                   | Default | Purpose                                                  |
+| ---------------------- | ------- | -------------------------------------------------------- |
+| `--format`             | `json`  | `json` or `markdown`.                                    |
+| `--timeout`            | `30000` | Per-request timeout in ms.                               |
+| `--proxy`              | —       | HTTP, HTTPS, or SOCKS5 proxy URL.                        |
+| `--user-agent`         | —       | Override request UA.                                     |
+| `--respect-robots-txt` | off     | Honour `robots.txt`.                                     |
+| `--browser-mode`       | `auto`  | `auto`, `always`, `never` — see headless-fallback skill. |
+| `--browser-endpoint`   | —       | External CDP `ws://` URL.                                |
+| `--config`             | —       | Inline JSON or `@file.json` for full `CrawlConfig`.      |
 
 ## Output shape
 

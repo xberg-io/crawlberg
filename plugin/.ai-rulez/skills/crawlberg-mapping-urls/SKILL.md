@@ -27,16 +27,16 @@ follow-up `crawl`. JSON output (default) returns a structured `MapResult`.
 
 ## Flag surface
 
-| Flag                   | Default | Purpose                                                       |
-| ---------------------- | ------- | ------------------------------------------------------------- |
-| `--limit`              | —       | Maximum number of URLs to return. Unbounded if unset.         |
-| `--search`             | —       | Case-insensitive substring filter on discovered URLs.         |
-| `--respect-robots-txt` | off     | Honour `robots.txt`. Pass it for any third-party host.        |
-| `--format`             | `json`  | `json` (full `MapResult`) or `markdown` (one URL per line).   |
-| `--timeout`            | `30000` | Per-request timeout in ms.                                    |
-| `--browser-mode`       | `auto`  | `auto`, `always`, `never` — see the headless-fallback skill.  |
-| `--browser-endpoint`   | —       | External CDP `ws://` URL.                                     |
-| `--config`             | —       | Inline JSON or `@file.json` for the full `CrawlConfig`.       |
+| Flag                   | Default | Purpose                                                      |
+| ---------------------- | ------- | ------------------------------------------------------------ |
+| `--limit`              | —       | Maximum number of URLs to return. Unbounded if unset.        |
+| `--search`             | —       | Case-insensitive substring filter on discovered URLs.        |
+| `--respect-robots-txt` | off     | Honour `robots.txt`. Pass it for any third-party host.       |
+| `--format`             | `json`  | `json` (full `MapResult`) or `markdown` (one URL per line).  |
+| `--timeout`            | `30000` | Per-request timeout in ms.                                   |
+| `--browser-mode`       | `auto`  | `auto`, `always`, `never` — see the headless-fallback skill. |
+| `--browser-endpoint`   | —       | External CDP `ws://` URL.                                    |
+| `--config`             | —       | Inline JSON or `@file.json` for the full `CrawlConfig`.      |
 
 `map` takes a single seed URL positionally. There is no `--depth` or
 `--max-pages` here — those bound a `crawl`, not a map. Scope is the seed host's
@@ -92,6 +92,6 @@ crawlberg map https://unknown.example --respect-robots-txt --limit 200
 
 ## When to reach for crawl instead
 
-If the user needs the page *content* (Markdown, metadata, tables) rather than
+If the user needs the page _content_ (Markdown, metadata, tables) rather than
 just the URL list, use `crawlberg crawl` — see the `crawlberg-crawling-a-site` skill.
 Reach for `map` first when the goal is enumeration, planning, or seeding.

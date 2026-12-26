@@ -286,34 +286,28 @@ typedef struct CBERGSsrfPolicy CBERGSsrfPolicy;
 typedef struct CBERGWafBlockDetails CBERGWafBlockDetails;
 
 
-enum CBERGAlefFfiErrorCode
-#if __STDC_VERSION__ >= 202311L
-  : int32_t
-#endif // __STDC_VERSION__ >= 202311L
- {
-  CbergAlefNone = 0,
-  CbergAlefConversion = 1,
-  CbergAlefUnknown = 2,
-  CbergAlefPanic = 3,
-  CbergAlefInvalidHandle = 4,
-  CbergAlefCancelled = 5,
+enum CbergErrorCode {
+  CbergErrorCodeNone = 0,
+  CbergErrorCodeConversion = 1,
+  CbergErrorCodeUnknown = 2,
+  CbergErrorCodePanic = 3,
+  CbergErrorCodeInvalidHandle = 4,
+  CbergErrorCodeCancelled = 5,
+  CbergErrorCodeInvalidArgument = 6,
+  CbergErrorCodeInvalidJson = 7,
   CrawlbergCrawlErrorTooManyRedirects = 100,
   CrawlbergSsrfErrorTooManyRedirects = 101,
 };
-#if __STDC_VERSION__ >= 202311L
-typedef enum CBERGAlefFfiErrorCode CBERGAlefFfiErrorCode;
-#else
-typedef int32_t CBERGAlefFfiErrorCode;
-#endif // __STDC_VERSION__ >= 202311L
+typedef int32_t CbergErrorCode;
 
-typedef uint64_t CBERGAlefHandle;
+typedef uint64_t CbergHandle;
 
 /**
  * Callback invoked for each streamed chunk.
  * `chunk_json` is a JSON-encoded chunk; `user_data` is forwarded from the caller.
  */
-typedef void (*CBERGCbergStreamCallback)(const char *chunk_json,
-                                         void *user_data);
+typedef void (*CbergStreamCallback)(const char *chunk_json,
+                                    void *user_data);
 
 /**
  * Return the last error code (0 means no error).
@@ -367,8 +361,8 @@ const char *cberg_version(void);
  * `req` must be a non-null valid pointer to a live `crawlberg::CrawlStreamRequest` produced by this library.
  * Both pointers must remain valid until this function returns.
  */
-CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_start(CBERGAlefHandle client,
-                                                             CBERGAlefHandle req);
+CbergHandle cberg_crawl_engine_handle_crawl_stream_start(CbergHandle client,
+                                                         CbergHandle req);
 
 /**
  * Start a streaming chat completion that a cancel token can abort, and return an opaque iterator handle.
@@ -382,9 +376,9 @@ CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_start(CBERGAlefHandle cli
  * # Safety
  * Same contract as `cberg_crawl_engine_handle_crawl_stream_start`.
  */
-CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_start_cancellable(CBERGAlefHandle client,
-                                                                         CBERGAlefHandle req,
-                                                                         CBERGAlefHandle alef_cancel_token);
+CbergHandle cberg_crawl_engine_handle_crawl_stream_start_cancellable(CbergHandle client,
+                                                                     CbergHandle req,
+                                                                     CbergHandle alef_cancel_token);
 
 /**
  * Advance the stream and return a heap-allocated chunk, or null.
@@ -405,7 +399,7 @@ CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_start_cancellable(CBERGAl
  * freed. Calling `_next` after `_free` is undefined behaviour. The handle must not be shared
  * across threads without external synchronisation.
  */
-CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_next(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_engine_handle_crawl_stream_next(CbergHandle handle);
 
 /**
  * Free a stream handle created by `cberg_crawl_engine_handle_crawl_stream_start`.
@@ -416,7 +410,7 @@ CBERGAlefHandle cberg_crawl_engine_handle_crawl_stream_next(CBERGAlefHandle hand
  * `handle` must either be null or a valid pointer previously returned by `cberg_crawl_engine_handle_crawl_stream_start` and
  * not yet freed. Double-free is undefined behaviour.
  */
-void cberg_crawl_engine_handle_crawl_stream_free(CBERGAlefHandle handle);
+void cberg_crawl_engine_handle_crawl_stream_free(CbergHandle handle);
 
 /**
  * Start a streaming chat completion and return an opaque iterator handle.
@@ -429,8 +423,8 @@ void cberg_crawl_engine_handle_crawl_stream_free(CBERGAlefHandle handle);
  * `req` must be a non-null valid pointer to a live `crawlberg::BatchCrawlStreamRequest` produced by this library.
  * Both pointers must remain valid until this function returns.
  */
-CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_start(CBERGAlefHandle client,
-                                                                   CBERGAlefHandle req);
+CbergHandle cberg_crawl_engine_handle_batch_crawl_stream_start(CbergHandle client,
+                                                               CbergHandle req);
 
 /**
  * Start a streaming chat completion that a cancel token can abort, and return an opaque iterator handle.
@@ -444,9 +438,9 @@ CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_start(CBERGAlefHand
  * # Safety
  * Same contract as `cberg_crawl_engine_handle_batch_crawl_stream_start`.
  */
-CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_start_cancellable(CBERGAlefHandle client,
-                                                                               CBERGAlefHandle req,
-                                                                               CBERGAlefHandle alef_cancel_token);
+CbergHandle cberg_crawl_engine_handle_batch_crawl_stream_start_cancellable(CbergHandle client,
+                                                                           CbergHandle req,
+                                                                           CbergHandle alef_cancel_token);
 
 /**
  * Advance the stream and return a heap-allocated chunk, or null.
@@ -467,7 +461,7 @@ CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_start_cancellable(C
  * freed. Calling `_next` after `_free` is undefined behaviour. The handle must not be shared
  * across threads without external synchronisation.
  */
-CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_next(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_engine_handle_batch_crawl_stream_next(CbergHandle handle);
 
 /**
  * Free a stream handle created by `cberg_crawl_engine_handle_batch_crawl_stream_start`.
@@ -478,7 +472,7 @@ CBERGAlefHandle cberg_crawl_engine_handle_batch_crawl_stream_next(CBERGAlefHandl
  * `handle` must either be null or a valid pointer previously returned by `cberg_crawl_engine_handle_batch_crawl_stream_start` and
  * not yet freed. Double-free is undefined behaviour.
  */
-void cberg_crawl_engine_handle_batch_crawl_stream_free(CBERGAlefHandle handle);
+void cberg_crawl_engine_handle_batch_crawl_stream_free(CbergHandle handle);
 
 /**
  * Create a `ActionResult` from a JSON string. Returns null on failure.
@@ -486,7 +480,7 @@ void cberg_crawl_engine_handle_batch_crawl_stream_free(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_action_result_free`.
  */
-CBERGAlefHandle cberg_action_result_from_json(const char *json);
+CbergHandle cberg_action_result_from_json(const char *json);
 
 /**
  * Serialize a `ActionResult` to a JSON string. Returns null on failure.
@@ -494,21 +488,21 @@ CBERGAlefHandle cberg_action_result_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_action_result_to_json(CBERGAlefHandle handle);
+char *cberg_action_result_to_json(CbergHandle handle);
 
 /**
  * Free a `ActionResult` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_action_result_free(CBERGAlefHandle handle);
+void cberg_action_result_free(CbergHandle handle);
 
 /**
  * Get the `action_index` field from a `ActionResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_action_result_action_index(CBERGAlefHandle handle);
+uintptr_t cberg_action_result_action_index(CbergHandle handle);
 
 /**
  * Get the `action_type` field from a `ActionResult`.
@@ -517,14 +511,14 @@ uintptr_t cberg_action_result_action_index(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_action_result_action_type(CBERGAlefHandle handle);
+char *cberg_action_result_action_type(CbergHandle handle);
 
 /**
  * Get the `success` field from a `ActionResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_action_result_success(CBERGAlefHandle handle);
+int32_t cberg_action_result_success(CbergHandle handle);
 
 /**
  * Get the `data` field from a `ActionResult`.
@@ -533,7 +527,7 @@ int32_t cberg_action_result_success(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_action_result_data(CBERGAlefHandle handle);
+char *cberg_action_result_data(CbergHandle handle);
 
 /**
  * Get the `error` field from a `ActionResult`.
@@ -542,7 +536,7 @@ char *cberg_action_result_data(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_action_result_error(CBERGAlefHandle handle);
+char *cberg_action_result_error(CbergHandle handle);
 
 /**
  * Create a `ArticleMetadata` from a JSON string. Returns null on failure.
@@ -550,7 +544,7 @@ char *cberg_action_result_error(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_article_metadata_free`.
  */
-CBERGAlefHandle cberg_article_metadata_from_json(const char *json);
+CbergHandle cberg_article_metadata_from_json(const char *json);
 
 /**
  * Serialize a `ArticleMetadata` to a JSON string. Returns null on failure.
@@ -558,14 +552,14 @@ CBERGAlefHandle cberg_article_metadata_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_article_metadata_to_json(CBERGAlefHandle handle);
+char *cberg_article_metadata_to_json(CbergHandle handle);
 
 /**
  * Free a `ArticleMetadata` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_article_metadata_free(CBERGAlefHandle handle);
+void cberg_article_metadata_free(CbergHandle handle);
 
 /**
  * Get the `published_time` field from a `ArticleMetadata`.
@@ -574,7 +568,7 @@ void cberg_article_metadata_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_article_metadata_published_time(CBERGAlefHandle handle);
+char *cberg_article_metadata_published_time(CbergHandle handle);
 
 /**
  * Get the `modified_time` field from a `ArticleMetadata`.
@@ -583,7 +577,7 @@ char *cberg_article_metadata_published_time(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_article_metadata_modified_time(CBERGAlefHandle handle);
+char *cberg_article_metadata_modified_time(CbergHandle handle);
 
 /**
  * Get the `author` field from a `ArticleMetadata`.
@@ -592,7 +586,7 @@ char *cberg_article_metadata_modified_time(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_article_metadata_author(CBERGAlefHandle handle);
+char *cberg_article_metadata_author(CbergHandle handle);
 
 /**
  * Get the `section` field from a `ArticleMetadata`.
@@ -601,7 +595,7 @@ char *cberg_article_metadata_author(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_article_metadata_section(CBERGAlefHandle handle);
+char *cberg_article_metadata_section(CbergHandle handle);
 
 /**
  * Get the `tags` field from a `ArticleMetadata`.
@@ -610,7 +604,7 @@ char *cberg_article_metadata_section(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_article_metadata_tags(CBERGAlefHandle handle);
+char *cberg_article_metadata_tags(CbergHandle handle);
 
 /**
  * Create a `BatchCrawlResult` from a JSON string. Returns null on failure.
@@ -618,7 +612,7 @@ char *cberg_article_metadata_tags(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_batch_crawl_result_free`.
  */
-CBERGAlefHandle cberg_batch_crawl_result_from_json(const char *json);
+CbergHandle cberg_batch_crawl_result_from_json(const char *json);
 
 /**
  * Serialize a `BatchCrawlResult` to a JSON string. Returns null on failure.
@@ -626,14 +620,14 @@ CBERGAlefHandle cberg_batch_crawl_result_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_batch_crawl_result_to_json(CBERGAlefHandle handle);
+char *cberg_batch_crawl_result_to_json(CbergHandle handle);
 
 /**
  * Free a `BatchCrawlResult` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_batch_crawl_result_free(CBERGAlefHandle handle);
+void cberg_batch_crawl_result_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `BatchCrawlResult`.
@@ -642,7 +636,7 @@ void cberg_batch_crawl_result_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_batch_crawl_result_url(CBERGAlefHandle handle);
+char *cberg_batch_crawl_result_url(CbergHandle handle);
 
 /**
  * Get the `result` field from a `BatchCrawlResult`.
@@ -651,7 +645,7 @@ char *cberg_batch_crawl_result_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_batch_crawl_result_result(CBERGAlefHandle handle);
+CbergHandle cberg_batch_crawl_result_result(CbergHandle handle);
 
 /**
  * Get the `error` field from a `BatchCrawlResult`.
@@ -660,7 +654,7 @@ CBERGAlefHandle cberg_batch_crawl_result_result(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_batch_crawl_result_error(CBERGAlefHandle handle);
+char *cberg_batch_crawl_result_error(CbergHandle handle);
 
 /**
  * Create a `BatchCrawlResults` from a JSON string. Returns null on failure.
@@ -668,7 +662,7 @@ char *cberg_batch_crawl_result_error(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_batch_crawl_results_free`.
  */
-CBERGAlefHandle cberg_batch_crawl_results_from_json(const char *json);
+CbergHandle cberg_batch_crawl_results_from_json(const char *json);
 
 /**
  * Serialize a `BatchCrawlResults` to a JSON string. Returns null on failure.
@@ -676,14 +670,14 @@ CBERGAlefHandle cberg_batch_crawl_results_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_batch_crawl_results_to_json(CBERGAlefHandle handle);
+char *cberg_batch_crawl_results_to_json(CbergHandle handle);
 
 /**
  * Free a `BatchCrawlResults` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_batch_crawl_results_free(CBERGAlefHandle handle);
+void cberg_batch_crawl_results_free(CbergHandle handle);
 
 /**
  * Get the `results` field from a `BatchCrawlResults`.
@@ -692,14 +686,14 @@ void cberg_batch_crawl_results_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_batch_crawl_results_results(CBERGAlefHandle handle);
+char *cberg_batch_crawl_results_results(CbergHandle handle);
 
 /**
  * Number of elements in the `results` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_batch_crawl_results_results_len(CBERGAlefHandle handle);
+uintptr_t cberg_batch_crawl_results_results_len(CbergHandle handle);
 
 /**
  * Get one element of the `results` list as an owned `BatchCrawlResult` handle.
@@ -709,29 +703,29 @@ uintptr_t cberg_batch_crawl_results_results_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_batch_crawl_results_results_get(CBERGAlefHandle handle,
-                                                      uintptr_t index);
+CbergHandle cberg_batch_crawl_results_results_get(CbergHandle handle,
+                                                  uintptr_t index);
 
 /**
  * Get the `total_count` field from a `BatchCrawlResults`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_batch_crawl_results_total_count(CBERGAlefHandle handle);
+uintptr_t cberg_batch_crawl_results_total_count(CbergHandle handle);
 
 /**
  * Get the `completed_count` field from a `BatchCrawlResults`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_batch_crawl_results_completed_count(CBERGAlefHandle handle);
+uintptr_t cberg_batch_crawl_results_completed_count(CbergHandle handle);
 
 /**
  * Get the `failed_count` field from a `BatchCrawlResults`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_batch_crawl_results_failed_count(CBERGAlefHandle handle);
+uintptr_t cberg_batch_crawl_results_failed_count(CbergHandle handle);
 
 /**
  * Create a `BatchCrawlStreamRequest` from a JSON string. Returns null on failure.
@@ -739,7 +733,7 @@ uintptr_t cberg_batch_crawl_results_failed_count(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_batch_crawl_stream_request_free`.
  */
-CBERGAlefHandle cberg_batch_crawl_stream_request_from_json(const char *json);
+CbergHandle cberg_batch_crawl_stream_request_from_json(const char *json);
 
 /**
  * Serialize a `BatchCrawlStreamRequest` to a JSON string. Returns null on failure.
@@ -747,14 +741,14 @@ CBERGAlefHandle cberg_batch_crawl_stream_request_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_batch_crawl_stream_request_to_json(CBERGAlefHandle handle);
+char *cberg_batch_crawl_stream_request_to_json(CbergHandle handle);
 
 /**
  * Free a `BatchCrawlStreamRequest` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_batch_crawl_stream_request_free(CBERGAlefHandle handle);
+void cberg_batch_crawl_stream_request_free(CbergHandle handle);
 
 /**
  * Get the `urls` field from a `BatchCrawlStreamRequest`.
@@ -763,7 +757,7 @@ void cberg_batch_crawl_stream_request_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_batch_crawl_stream_request_urls(CBERGAlefHandle handle);
+char *cberg_batch_crawl_stream_request_urls(CbergHandle handle);
 
 /**
  * Create a `BatchScrapeResult` from a JSON string. Returns null on failure.
@@ -771,7 +765,7 @@ char *cberg_batch_crawl_stream_request_urls(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_batch_scrape_result_free`.
  */
-CBERGAlefHandle cberg_batch_scrape_result_from_json(const char *json);
+CbergHandle cberg_batch_scrape_result_from_json(const char *json);
 
 /**
  * Serialize a `BatchScrapeResult` to a JSON string. Returns null on failure.
@@ -779,14 +773,14 @@ CBERGAlefHandle cberg_batch_scrape_result_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_batch_scrape_result_to_json(CBERGAlefHandle handle);
+char *cberg_batch_scrape_result_to_json(CbergHandle handle);
 
 /**
  * Free a `BatchScrapeResult` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_batch_scrape_result_free(CBERGAlefHandle handle);
+void cberg_batch_scrape_result_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `BatchScrapeResult`.
@@ -795,7 +789,7 @@ void cberg_batch_scrape_result_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_batch_scrape_result_url(CBERGAlefHandle handle);
+char *cberg_batch_scrape_result_url(CbergHandle handle);
 
 /**
  * Get the `result` field from a `BatchScrapeResult`.
@@ -804,7 +798,7 @@ char *cberg_batch_scrape_result_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_batch_scrape_result_result(CBERGAlefHandle handle);
+CbergHandle cberg_batch_scrape_result_result(CbergHandle handle);
 
 /**
  * Get the `error` field from a `BatchScrapeResult`.
@@ -813,7 +807,7 @@ CBERGAlefHandle cberg_batch_scrape_result_result(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_batch_scrape_result_error(CBERGAlefHandle handle);
+char *cberg_batch_scrape_result_error(CbergHandle handle);
 
 /**
  * Create a `BatchScrapeResults` from a JSON string. Returns null on failure.
@@ -821,7 +815,7 @@ char *cberg_batch_scrape_result_error(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_batch_scrape_results_free`.
  */
-CBERGAlefHandle cberg_batch_scrape_results_from_json(const char *json);
+CbergHandle cberg_batch_scrape_results_from_json(const char *json);
 
 /**
  * Serialize a `BatchScrapeResults` to a JSON string. Returns null on failure.
@@ -829,14 +823,14 @@ CBERGAlefHandle cberg_batch_scrape_results_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_batch_scrape_results_to_json(CBERGAlefHandle handle);
+char *cberg_batch_scrape_results_to_json(CbergHandle handle);
 
 /**
  * Free a `BatchScrapeResults` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_batch_scrape_results_free(CBERGAlefHandle handle);
+void cberg_batch_scrape_results_free(CbergHandle handle);
 
 /**
  * Get the `results` field from a `BatchScrapeResults`.
@@ -845,14 +839,14 @@ void cberg_batch_scrape_results_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_batch_scrape_results_results(CBERGAlefHandle handle);
+char *cberg_batch_scrape_results_results(CbergHandle handle);
 
 /**
  * Number of elements in the `results` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_batch_scrape_results_results_len(CBERGAlefHandle handle);
+uintptr_t cberg_batch_scrape_results_results_len(CbergHandle handle);
 
 /**
  * Get one element of the `results` list as an owned `BatchScrapeResult` handle.
@@ -862,29 +856,29 @@ uintptr_t cberg_batch_scrape_results_results_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_batch_scrape_results_results_get(CBERGAlefHandle handle,
-                                                       uintptr_t index);
+CbergHandle cberg_batch_scrape_results_results_get(CbergHandle handle,
+                                                   uintptr_t index);
 
 /**
  * Get the `total_count` field from a `BatchScrapeResults`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_batch_scrape_results_total_count(CBERGAlefHandle handle);
+uintptr_t cberg_batch_scrape_results_total_count(CbergHandle handle);
 
 /**
  * Get the `completed_count` field from a `BatchScrapeResults`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_batch_scrape_results_completed_count(CBERGAlefHandle handle);
+uintptr_t cberg_batch_scrape_results_completed_count(CbergHandle handle);
 
 /**
  * Get the `failed_count` field from a `BatchScrapeResults`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_batch_scrape_results_failed_count(CBERGAlefHandle handle);
+uintptr_t cberg_batch_scrape_results_failed_count(CbergHandle handle);
 
 /**
  * Create a `BrowserConfig` from a JSON string. Returns null on failure.
@@ -892,7 +886,7 @@ uintptr_t cberg_batch_scrape_results_failed_count(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_browser_config_free`.
  */
-CBERGAlefHandle cberg_browser_config_from_json(const char *json);
+CbergHandle cberg_browser_config_from_json(const char *json);
 
 /**
  * Serialize a `BrowserConfig` to a JSON string. Returns null on failure.
@@ -900,14 +894,14 @@ CBERGAlefHandle cberg_browser_config_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_browser_config_to_json(CBERGAlefHandle handle);
+char *cberg_browser_config_to_json(CbergHandle handle);
 
 /**
  * Free a `BrowserConfig` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_browser_config_free(CBERGAlefHandle handle);
+void cberg_browser_config_free(CbergHandle handle);
 
 /**
  * Get the `mode` field from a `BrowserConfig`.
@@ -916,7 +910,7 @@ void cberg_browser_config_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_browser_config_mode(CBERGAlefHandle handle);
+CbergHandle cberg_browser_config_mode(CbergHandle handle);
 
 /**
  * Get the `backend` field from a `BrowserConfig`.
@@ -925,7 +919,7 @@ CBERGAlefHandle cberg_browser_config_mode(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_browser_config_backend(CBERGAlefHandle handle);
+CbergHandle cberg_browser_config_backend(CbergHandle handle);
 
 /**
  * Get the `endpoint` field from a `BrowserConfig`.
@@ -934,28 +928,28 @@ CBERGAlefHandle cberg_browser_config_backend(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_browser_config_endpoint(CBERGAlefHandle handle);
+char *cberg_browser_config_endpoint(CbergHandle handle);
 
 /**
  * Get the `timeout` field from a `BrowserConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_browser_config_timeout(CBERGAlefHandle handle);
+uint64_t cberg_browser_config_timeout(CbergHandle handle);
 
 /**
  * Get the `overall_timeout` field from a `BrowserConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_browser_config_overall_timeout(CBERGAlefHandle handle);
+uint64_t cberg_browser_config_overall_timeout(CbergHandle handle);
 
 /**
  * Get the `shutdown_timeout` field from a `BrowserConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_browser_config_shutdown_timeout(CBERGAlefHandle handle);
+uint64_t cberg_browser_config_shutdown_timeout(CbergHandle handle);
 
 /**
  * Get the `wait` field from a `BrowserConfig`.
@@ -964,7 +958,7 @@ uint64_t cberg_browser_config_shutdown_timeout(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_browser_config_wait(CBERGAlefHandle handle);
+CbergHandle cberg_browser_config_wait(CbergHandle handle);
 
 /**
  * Get the `wait_selector` field from a `BrowserConfig`.
@@ -973,14 +967,14 @@ CBERGAlefHandle cberg_browser_config_wait(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_browser_config_wait_selector(CBERGAlefHandle handle);
+char *cberg_browser_config_wait_selector(CbergHandle handle);
 
 /**
  * Get the `extra_wait` field from a `BrowserConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_browser_config_extra_wait(CBERGAlefHandle handle);
+uint64_t cberg_browser_config_extra_wait(CbergHandle handle);
 
 /**
  * Report whether the `extra_wait` field on a `BrowserConfig` is `Some`.
@@ -993,7 +987,7 @@ uint64_t cberg_browser_config_extra_wait(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_browser_config_has_extra_wait(CBERGAlefHandle handle);
+int32_t cberg_browser_config_has_extra_wait(CbergHandle handle);
 
 /**
  * Get the `proxy` field from a `BrowserConfig`.
@@ -1002,7 +996,7 @@ int32_t cberg_browser_config_has_extra_wait(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_browser_config_proxy(CBERGAlefHandle handle);
+CbergHandle cberg_browser_config_proxy(CbergHandle handle);
 
 /**
  * Get the `block_url_patterns` field from a `BrowserConfig`.
@@ -1011,7 +1005,7 @@ CBERGAlefHandle cberg_browser_config_proxy(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_browser_config_block_url_patterns(CBERGAlefHandle handle);
+char *cberg_browser_config_block_url_patterns(CbergHandle handle);
 
 /**
  * Get the `eval_script` field from a `BrowserConfig`.
@@ -1020,7 +1014,7 @@ char *cberg_browser_config_block_url_patterns(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_browser_config_eval_script(CBERGAlefHandle handle);
+char *cberg_browser_config_eval_script(CbergHandle handle);
 
 /**
  * Get the `robots_user_agent` field from a `BrowserConfig`.
@@ -1029,21 +1023,21 @@ char *cberg_browser_config_eval_script(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_browser_config_robots_user_agent(CBERGAlefHandle handle);
+char *cberg_browser_config_robots_user_agent(CbergHandle handle);
 
 /**
  * Get the `capture_network_events` field from a `BrowserConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_browser_config_capture_network_events(CBERGAlefHandle handle);
+int32_t cberg_browser_config_capture_network_events(CbergHandle handle);
 
 /**
  * Get the `session_affinity` field from a `BrowserConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_browser_config_session_affinity(CBERGAlefHandle handle);
+int32_t cberg_browser_config_session_affinity(CbergHandle handle);
 
 /**
  * Get the `chrome_path` field from a `BrowserConfig`.
@@ -1052,7 +1046,7 @@ int32_t cberg_browser_config_session_affinity(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_browser_config_chrome_path(CBERGAlefHandle handle);
+char *cberg_browser_config_chrome_path(CbergHandle handle);
 
 /**
  * Get the `chrome_args` field from a `BrowserConfig`.
@@ -1061,34 +1055,34 @@ char *cberg_browser_config_chrome_path(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_browser_config_chrome_args(CBERGAlefHandle handle);
+char *cberg_browser_config_chrome_args(CbergHandle handle);
 
 /**
  * Get the `scroll_containers` field from a `BrowserConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_browser_config_scroll_containers(CBERGAlefHandle handle);
+int32_t cberg_browser_config_scroll_containers(CbergHandle handle);
 
 /**
  * Get the `dom_quiet_window` field from a `BrowserConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_browser_config_dom_quiet_window(CBERGAlefHandle handle);
+uint64_t cberg_browser_config_dom_quiet_window(CbergHandle handle);
 
 /**
  * Get the `dom_quiet_cap` field from a `BrowserConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_browser_config_dom_quiet_cap(CBERGAlefHandle handle);
+uint64_t cberg_browser_config_dom_quiet_cap(CbergHandle handle);
 
 /**
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_browser_config_default(void);
+CbergHandle cberg_browser_config_default(void);
 
 /**
  * Create a `BrowserExtras` from a JSON string. Returns null on failure.
@@ -1096,7 +1090,7 @@ CBERGAlefHandle cberg_browser_config_default(void);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_browser_extras_free`.
  */
-CBERGAlefHandle cberg_browser_extras_from_json(const char *json);
+CbergHandle cberg_browser_extras_from_json(const char *json);
 
 /**
  * Serialize a `BrowserExtras` to a JSON string. Returns null on failure.
@@ -1104,14 +1098,14 @@ CBERGAlefHandle cberg_browser_extras_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_browser_extras_to_json(CBERGAlefHandle handle);
+char *cberg_browser_extras_to_json(CbergHandle handle);
 
 /**
  * Free a `BrowserExtras` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_browser_extras_free(CBERGAlefHandle handle);
+void cberg_browser_extras_free(CbergHandle handle);
 
 /**
  * Get the `eval_result` field from a `BrowserExtras`.
@@ -1120,7 +1114,7 @@ void cberg_browser_extras_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_browser_extras_eval_result(CBERGAlefHandle handle);
+char *cberg_browser_extras_eval_result(CbergHandle handle);
 
 /**
  * Get the `network_events` field from a `BrowserExtras`.
@@ -1129,14 +1123,14 @@ char *cberg_browser_extras_eval_result(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_browser_extras_network_events(CBERGAlefHandle handle);
+char *cberg_browser_extras_network_events(CbergHandle handle);
 
 /**
  * Number of elements in the `network_events` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_browser_extras_network_events_len(CBERGAlefHandle handle);
+uintptr_t cberg_browser_extras_network_events_len(CbergHandle handle);
 
 /**
  * Get one element of the `network_events` list as an owned `ResponseMeta` handle.
@@ -1146,8 +1140,8 @@ uintptr_t cberg_browser_extras_network_events_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_browser_extras_network_events_get(CBERGAlefHandle handle,
-                                                        uintptr_t index);
+CbergHandle cberg_browser_extras_network_events_get(CbergHandle handle,
+                                                    uintptr_t index);
 
 /**
  * Get the `cookies` field from a `BrowserExtras`.
@@ -1156,14 +1150,14 @@ CBERGAlefHandle cberg_browser_extras_network_events_get(CBERGAlefHandle handle,
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_browser_extras_cookies(CBERGAlefHandle handle);
+char *cberg_browser_extras_cookies(CbergHandle handle);
 
 /**
  * Number of elements in the `cookies` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_browser_extras_cookies_len(CBERGAlefHandle handle);
+uintptr_t cberg_browser_extras_cookies_len(CbergHandle handle);
 
 /**
  * Get one element of the `cookies` list as an owned `CookieInfo` handle.
@@ -1173,8 +1167,8 @@ uintptr_t cberg_browser_extras_cookies_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_browser_extras_cookies_get(CBERGAlefHandle handle,
-                                                 uintptr_t index);
+CbergHandle cberg_browser_extras_cookies_get(CbergHandle handle,
+                                             uintptr_t index);
 
 /**
  * Create a `CitationReference` from a JSON string. Returns null on failure.
@@ -1182,7 +1176,7 @@ CBERGAlefHandle cberg_browser_extras_cookies_get(CBERGAlefHandle handle,
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_citation_reference_free`.
  */
-CBERGAlefHandle cberg_citation_reference_from_json(const char *json);
+CbergHandle cberg_citation_reference_from_json(const char *json);
 
 /**
  * Serialize a `CitationReference` to a JSON string. Returns null on failure.
@@ -1190,21 +1184,21 @@ CBERGAlefHandle cberg_citation_reference_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_citation_reference_to_json(CBERGAlefHandle handle);
+char *cberg_citation_reference_to_json(CbergHandle handle);
 
 /**
  * Free a `CitationReference` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_citation_reference_free(CBERGAlefHandle handle);
+void cberg_citation_reference_free(CbergHandle handle);
 
 /**
  * Get the `index` field from a `CitationReference`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_citation_reference_index(CBERGAlefHandle handle);
+uintptr_t cberg_citation_reference_index(CbergHandle handle);
 
 /**
  * Get the `url` field from a `CitationReference`.
@@ -1213,7 +1207,7 @@ uintptr_t cberg_citation_reference_index(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_citation_reference_url(CBERGAlefHandle handle);
+char *cberg_citation_reference_url(CbergHandle handle);
 
 /**
  * Get the `text` field from a `CitationReference`.
@@ -1222,7 +1216,7 @@ char *cberg_citation_reference_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_citation_reference_text(CBERGAlefHandle handle);
+char *cberg_citation_reference_text(CbergHandle handle);
 
 /**
  * Create a `CitationResult` from a JSON string. Returns null on failure.
@@ -1230,7 +1224,7 @@ char *cberg_citation_reference_text(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_citation_result_free`.
  */
-CBERGAlefHandle cberg_citation_result_from_json(const char *json);
+CbergHandle cberg_citation_result_from_json(const char *json);
 
 /**
  * Serialize a `CitationResult` to a JSON string. Returns null on failure.
@@ -1238,14 +1232,14 @@ CBERGAlefHandle cberg_citation_result_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_citation_result_to_json(CBERGAlefHandle handle);
+char *cberg_citation_result_to_json(CbergHandle handle);
 
 /**
  * Free a `CitationResult` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_citation_result_free(CBERGAlefHandle handle);
+void cberg_citation_result_free(CbergHandle handle);
 
 /**
  * Get the `content` field from a `CitationResult`.
@@ -1254,7 +1248,7 @@ void cberg_citation_result_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_citation_result_content(CBERGAlefHandle handle);
+char *cberg_citation_result_content(CbergHandle handle);
 
 /**
  * Get the `references` field from a `CitationResult`.
@@ -1263,14 +1257,14 @@ char *cberg_citation_result_content(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_citation_result_references(CBERGAlefHandle handle);
+char *cberg_citation_result_references(CbergHandle handle);
 
 /**
  * Number of elements in the `references` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_citation_result_references_len(CBERGAlefHandle handle);
+uintptr_t cberg_citation_result_references_len(CbergHandle handle);
 
 /**
  * Get one element of the `references` list as an owned `CitationReference` handle.
@@ -1280,8 +1274,8 @@ uintptr_t cberg_citation_result_references_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_citation_result_references_get(CBERGAlefHandle handle,
-                                                     uintptr_t index);
+CbergHandle cberg_citation_result_references_get(CbergHandle handle,
+                                                 uintptr_t index);
 
 /**
  * Create a `ContentConfig` from a JSON string. Returns null on failure.
@@ -1289,7 +1283,7 @@ CBERGAlefHandle cberg_citation_result_references_get(CBERGAlefHandle handle,
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_content_config_free`.
  */
-CBERGAlefHandle cberg_content_config_from_json(const char *json);
+CbergHandle cberg_content_config_from_json(const char *json);
 
 /**
  * Serialize a `ContentConfig` to a JSON string. Returns null on failure.
@@ -1297,14 +1291,14 @@ CBERGAlefHandle cberg_content_config_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_content_config_to_json(CBERGAlefHandle handle);
+char *cberg_content_config_to_json(CbergHandle handle);
 
 /**
  * Free a `ContentConfig` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_content_config_free(CBERGAlefHandle handle);
+void cberg_content_config_free(CbergHandle handle);
 
 /**
  * Get the `output_format` field from a `ContentConfig`.
@@ -1313,7 +1307,7 @@ void cberg_content_config_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_content_config_output_format(CBERGAlefHandle handle);
+char *cberg_content_config_output_format(CbergHandle handle);
 
 /**
  * Get the `preprocessing_preset` field from a `ContentConfig`.
@@ -1322,21 +1316,21 @@ char *cberg_content_config_output_format(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_content_config_preprocessing_preset(CBERGAlefHandle handle);
+char *cberg_content_config_preprocessing_preset(CbergHandle handle);
 
 /**
  * Get the `remove_navigation` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_remove_navigation(CBERGAlefHandle handle);
+int32_t cberg_content_config_remove_navigation(CbergHandle handle);
 
 /**
  * Get the `remove_forms` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_remove_forms(CBERGAlefHandle handle);
+int32_t cberg_content_config_remove_forms(CbergHandle handle);
 
 /**
  * Get the `strip_tags` field from a `ContentConfig`.
@@ -1345,7 +1339,7 @@ int32_t cberg_content_config_remove_forms(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_content_config_strip_tags(CBERGAlefHandle handle);
+char *cberg_content_config_strip_tags(CbergHandle handle);
 
 /**
  * Get the `preserve_tags` field from a `ContentConfig`.
@@ -1354,7 +1348,7 @@ char *cberg_content_config_strip_tags(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_content_config_preserve_tags(CBERGAlefHandle handle);
+char *cberg_content_config_preserve_tags(CbergHandle handle);
 
 /**
  * Get the `exclude_selectors` field from a `ContentConfig`.
@@ -1363,21 +1357,21 @@ char *cberg_content_config_preserve_tags(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_content_config_exclude_selectors(CBERGAlefHandle handle);
+char *cberg_content_config_exclude_selectors(CbergHandle handle);
 
 /**
  * Get the `skip_images` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_skip_images(CBERGAlefHandle handle);
+int32_t cberg_content_config_skip_images(CbergHandle handle);
 
 /**
  * Get the `max_depth` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_content_config_max_depth(CBERGAlefHandle handle);
+uintptr_t cberg_content_config_max_depth(CbergHandle handle);
 
 /**
  * Report whether the `max_depth` field on a `ContentConfig` is `Some`.
@@ -1390,42 +1384,42 @@ uintptr_t cberg_content_config_max_depth(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_has_max_depth(CBERGAlefHandle handle);
+int32_t cberg_content_config_has_max_depth(CbergHandle handle);
 
 /**
  * Get the `wrap` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_wrap(CBERGAlefHandle handle);
+int32_t cberg_content_config_wrap(CbergHandle handle);
 
 /**
  * Get the `wrap_width` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_content_config_wrap_width(CBERGAlefHandle handle);
+uintptr_t cberg_content_config_wrap_width(CbergHandle handle);
 
 /**
  * Get the `include_document_structure` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_include_document_structure(CBERGAlefHandle handle);
+int32_t cberg_content_config_include_document_structure(CbergHandle handle);
 
 /**
  * Get the `extract_metadata` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_extract_metadata(CBERGAlefHandle handle);
+int32_t cberg_content_config_extract_metadata(CbergHandle handle);
 
 /**
  * Get the `strip_newlines` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_strip_newlines(CBERGAlefHandle handle);
+int32_t cberg_content_config_strip_newlines(CbergHandle handle);
 
 /**
  * Get the `bullets` field from a `ContentConfig`.
@@ -1434,14 +1428,14 @@ int32_t cberg_content_config_strip_newlines(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_content_config_bullets(CBERGAlefHandle handle);
+char *cberg_content_config_bullets(CbergHandle handle);
 
 /**
  * Get the `list_indent_width` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_content_config_list_indent_width(CBERGAlefHandle handle);
+uintptr_t cberg_content_config_list_indent_width(CbergHandle handle);
 
 /**
  * Get the `strong_em_symbol` field from a `ContentConfig`.
@@ -1450,14 +1444,14 @@ uintptr_t cberg_content_config_list_indent_width(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_content_config_strong_em_symbol(CBERGAlefHandle handle);
+char *cberg_content_config_strong_em_symbol(CbergHandle handle);
 
 /**
  * Get the `compact_tables` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_compact_tables(CBERGAlefHandle handle);
+int32_t cberg_content_config_compact_tables(CbergHandle handle);
 
 /**
  * Get the `keep_inline_images_in` field from a `ContentConfig`.
@@ -1466,48 +1460,48 @@ int32_t cberg_content_config_compact_tables(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_content_config_keep_inline_images_in(CBERGAlefHandle handle);
+char *cberg_content_config_keep_inline_images_in(CbergHandle handle);
 
 /**
  * Get the `keep_hidden` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_keep_hidden(CBERGAlefHandle handle);
+int32_t cberg_content_config_keep_hidden(CbergHandle handle);
 
 /**
  * Get the `expand_abbreviations` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_expand_abbreviations(CBERGAlefHandle handle);
+int32_t cberg_content_config_expand_abbreviations(CbergHandle handle);
 
 /**
  * Get the `escape_misc` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_escape_misc(CBERGAlefHandle handle);
+int32_t cberg_content_config_escape_misc(CbergHandle handle);
 
 /**
  * Get the `escape_asterisks` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_escape_asterisks(CBERGAlefHandle handle);
+int32_t cberg_content_config_escape_asterisks(CbergHandle handle);
 
 /**
  * Get the `include_icon_labels` field from a `ContentConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_content_config_include_icon_labels(CBERGAlefHandle handle);
+int32_t cberg_content_config_include_icon_labels(CbergHandle handle);
 
 /**
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_content_config_default(void);
+CbergHandle cberg_content_config_default(void);
 
 /**
  * Create a `CookieInfo` from a JSON string. Returns null on failure.
@@ -1515,7 +1509,7 @@ CBERGAlefHandle cberg_content_config_default(void);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_cookie_info_free`.
  */
-CBERGAlefHandle cberg_cookie_info_from_json(const char *json);
+CbergHandle cberg_cookie_info_from_json(const char *json);
 
 /**
  * Serialize a `CookieInfo` to a JSON string. Returns null on failure.
@@ -1523,14 +1517,14 @@ CBERGAlefHandle cberg_cookie_info_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_cookie_info_to_json(CBERGAlefHandle handle);
+char *cberg_cookie_info_to_json(CbergHandle handle);
 
 /**
  * Free a `CookieInfo` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_cookie_info_free(CBERGAlefHandle handle);
+void cberg_cookie_info_free(CbergHandle handle);
 
 /**
  * Get the `name` field from a `CookieInfo`.
@@ -1539,7 +1533,7 @@ void cberg_cookie_info_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_cookie_info_name(CBERGAlefHandle handle);
+char *cberg_cookie_info_name(CbergHandle handle);
 
 /**
  * Get the `value` field from a `CookieInfo`.
@@ -1548,7 +1542,7 @@ char *cberg_cookie_info_name(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_cookie_info_value(CBERGAlefHandle handle);
+char *cberg_cookie_info_value(CbergHandle handle);
 
 /**
  * Get the `domain` field from a `CookieInfo`.
@@ -1557,7 +1551,7 @@ char *cberg_cookie_info_value(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_cookie_info_domain(CBERGAlefHandle handle);
+char *cberg_cookie_info_domain(CbergHandle handle);
 
 /**
  * Get the `path` field from a `CookieInfo`.
@@ -1566,7 +1560,7 @@ char *cberg_cookie_info_domain(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_cookie_info_path(CBERGAlefHandle handle);
+char *cberg_cookie_info_path(CbergHandle handle);
 
 /**
  * Create a `CrawlConfig` from a JSON string. Returns null on failure.
@@ -1574,7 +1568,7 @@ char *cberg_cookie_info_path(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_crawl_config_free`.
  */
-CBERGAlefHandle cberg_crawl_config_from_json(const char *json);
+CbergHandle cberg_crawl_config_from_json(const char *json);
 
 /**
  * Serialize a `CrawlConfig` to a JSON string. Returns null on failure.
@@ -1582,21 +1576,21 @@ CBERGAlefHandle cberg_crawl_config_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_crawl_config_to_json(CBERGAlefHandle handle);
+char *cberg_crawl_config_to_json(CbergHandle handle);
 
 /**
  * Free a `CrawlConfig` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_crawl_config_free(CBERGAlefHandle handle);
+void cberg_crawl_config_free(CbergHandle handle);
 
 /**
  * Get the `max_depth` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_config_max_depth(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_config_max_depth(CbergHandle handle);
 
 /**
  * Report whether the `max_depth` field on a `CrawlConfig` is `Some`.
@@ -1609,14 +1603,14 @@ uintptr_t cberg_crawl_config_max_depth(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_max_depth(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_max_depth(CbergHandle handle);
 
 /**
  * Get the `max_pages` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_config_max_pages(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_config_max_pages(CbergHandle handle);
 
 /**
  * Report whether the `max_pages` field on a `CrawlConfig` is `Some`.
@@ -1629,14 +1623,14 @@ uintptr_t cberg_crawl_config_max_pages(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_max_pages(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_max_pages(CbergHandle handle);
 
 /**
  * Get the `max_links_per_page` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_config_max_links_per_page(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_config_max_links_per_page(CbergHandle handle);
 
 /**
  * Report whether the `max_links_per_page` field on a `CrawlConfig` is `Some`.
@@ -1649,14 +1643,14 @@ uintptr_t cberg_crawl_config_max_links_per_page(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_max_links_per_page(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_max_links_per_page(CbergHandle handle);
 
 /**
  * Get the `max_concurrent` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_config_max_concurrent(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_config_max_concurrent(CbergHandle handle);
 
 /**
  * Report whether the `max_concurrent` field on a `CrawlConfig` is `Some`.
@@ -1669,7 +1663,7 @@ uintptr_t cberg_crawl_config_max_concurrent(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_max_concurrent(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_max_concurrent(CbergHandle handle);
 
 /**
  * Get the `crawl_strategy` field from a `CrawlConfig`.
@@ -1678,7 +1672,7 @@ int32_t cberg_crawl_config_has_max_concurrent(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_config_crawl_strategy(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_config_crawl_strategy(CbergHandle handle);
 
 /**
  * Get the `content_filter` field from a `CrawlConfig`.
@@ -1687,7 +1681,7 @@ CBERGAlefHandle cberg_crawl_config_crawl_strategy(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_config_content_filter(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_config_content_filter(CbergHandle handle);
 
 /**
  * Get the `bm25_query` field from a `CrawlConfig`.
@@ -1696,14 +1690,14 @@ CBERGAlefHandle cberg_crawl_config_content_filter(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_bm25_query(CBERGAlefHandle handle);
+char *cberg_crawl_config_bm25_query(CbergHandle handle);
 
 /**
  * Get the `bm25_threshold` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-double cberg_crawl_config_bm25_threshold(CBERGAlefHandle handle);
+double cberg_crawl_config_bm25_threshold(CbergHandle handle);
 
 /**
  * Report whether the `bm25_threshold` field on a `CrawlConfig` is `Some`.
@@ -1716,21 +1710,21 @@ double cberg_crawl_config_bm25_threshold(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_bm25_threshold(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_bm25_threshold(CbergHandle handle);
 
 /**
  * Get the `respect_robots_txt` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_respect_robots_txt(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_respect_robots_txt(CbergHandle handle);
 
 /**
  * Get the `soft_http_errors` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_soft_http_errors(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_soft_http_errors(CbergHandle handle);
 
 /**
  * Get the `user_agent` field from a `CrawlConfig`.
@@ -1739,21 +1733,21 @@ int32_t cberg_crawl_config_soft_http_errors(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_user_agent(CBERGAlefHandle handle);
+char *cberg_crawl_config_user_agent(CbergHandle handle);
 
 /**
  * Get the `stay_on_domain` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_stay_on_domain(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_stay_on_domain(CbergHandle handle);
 
 /**
  * Get the `allow_subdomains` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_allow_subdomains(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_allow_subdomains(CbergHandle handle);
 
 /**
  * Get the `include_paths` field from a `CrawlConfig`.
@@ -1762,7 +1756,7 @@ int32_t cberg_crawl_config_allow_subdomains(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_include_paths(CBERGAlefHandle handle);
+char *cberg_crawl_config_include_paths(CbergHandle handle);
 
 /**
  * Get the `exclude_paths` field from a `CrawlConfig`.
@@ -1771,35 +1765,35 @@ char *cberg_crawl_config_include_paths(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_exclude_paths(CBERGAlefHandle handle);
+char *cberg_crawl_config_exclude_paths(CbergHandle handle);
 
 /**
  * Get the `path_patterns_match_query` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_path_patterns_match_query(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_path_patterns_match_query(CbergHandle handle);
 
 /**
  * Get the `path_patterns_match_url` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_path_patterns_match_url(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_path_patterns_match_url(CbergHandle handle);
 
 /**
  * Get the `dedup_include_query` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_dedup_include_query(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_dedup_include_query(CbergHandle handle);
 
 /**
  * Get the `strip_tracking_params` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_strip_tracking_params(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_strip_tracking_params(CbergHandle handle);
 
 /**
  * Get the `tracking_params` field from a `CrawlConfig`.
@@ -1808,7 +1802,7 @@ int32_t cberg_crawl_config_strip_tracking_params(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_tracking_params(CBERGAlefHandle handle);
+char *cberg_crawl_config_tracking_params(CbergHandle handle);
 
 /**
  * Get the `custom_headers` field from a `CrawlConfig`.
@@ -1817,21 +1811,21 @@ char *cberg_crawl_config_tracking_params(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_custom_headers(CBERGAlefHandle handle);
+char *cberg_crawl_config_custom_headers(CbergHandle handle);
 
 /**
  * Get the `request_timeout` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_crawl_config_request_timeout(CBERGAlefHandle handle);
+uint64_t cberg_crawl_config_request_timeout(CbergHandle handle);
 
 /**
  * Get the `rate_limit_ms` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_crawl_config_rate_limit_ms(CBERGAlefHandle handle);
+uint64_t cberg_crawl_config_rate_limit_ms(CbergHandle handle);
 
 /**
  * Report whether the `rate_limit_ms` field on a `CrawlConfig` is `Some`.
@@ -1844,21 +1838,21 @@ uint64_t cberg_crawl_config_rate_limit_ms(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_rate_limit_ms(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_rate_limit_ms(CbergHandle handle);
 
 /**
  * Get the `max_redirects` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_config_max_redirects(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_config_max_redirects(CbergHandle handle);
 
 /**
  * Get the `retry_count` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_config_retry_count(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_config_retry_count(CbergHandle handle);
 
 /**
  * Get the `retry_codes` field from a `CrawlConfig`.
@@ -1867,35 +1861,35 @@ uintptr_t cberg_crawl_config_retry_count(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_retry_codes(CBERGAlefHandle handle);
+char *cberg_crawl_config_retry_codes(CbergHandle handle);
 
 /**
  * Get the `retry_initial_delay_ms` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_crawl_config_retry_initial_delay_ms(CBERGAlefHandle handle);
+uint64_t cberg_crawl_config_retry_initial_delay_ms(CbergHandle handle);
 
 /**
  * Get the `retry_max_delay_ms` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_crawl_config_retry_max_delay_ms(CBERGAlefHandle handle);
+uint64_t cberg_crawl_config_retry_max_delay_ms(CbergHandle handle);
 
 /**
  * Get the `rate_limit_jitter_ratio` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-double cberg_crawl_config_rate_limit_jitter_ratio(CBERGAlefHandle handle);
+double cberg_crawl_config_rate_limit_jitter_ratio(CbergHandle handle);
 
 /**
  * Get the `cookies_enabled` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_cookies_enabled(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_cookies_enabled(CbergHandle handle);
 
 /**
  * Get the `auth` field from a `CrawlConfig`.
@@ -1904,14 +1898,14 @@ int32_t cberg_crawl_config_cookies_enabled(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_config_auth(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_config_auth(CbergHandle handle);
 
 /**
  * Get the `max_body_size` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_config_max_body_size(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_config_max_body_size(CbergHandle handle);
 
 /**
  * Report whether the `max_body_size` field on a `CrawlConfig` is `Some`.
@@ -1924,7 +1918,7 @@ uintptr_t cberg_crawl_config_max_body_size(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_max_body_size(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_max_body_size(CbergHandle handle);
 
 /**
  * Get the `remove_tags` field from a `CrawlConfig`.
@@ -1933,7 +1927,7 @@ int32_t cberg_crawl_config_has_max_body_size(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_remove_tags(CBERGAlefHandle handle);
+char *cberg_crawl_config_remove_tags(CbergHandle handle);
 
 /**
  * Get the `content` field from a `CrawlConfig`.
@@ -1942,14 +1936,14 @@ char *cberg_crawl_config_remove_tags(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_config_content(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_config_content(CbergHandle handle);
 
 /**
  * Get the `map_limit` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_config_map_limit(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_config_map_limit(CbergHandle handle);
 
 /**
  * Report whether the `map_limit` field on a `CrawlConfig` is `Some`.
@@ -1962,7 +1956,7 @@ uintptr_t cberg_crawl_config_map_limit(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_map_limit(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_map_limit(CbergHandle handle);
 
 /**
  * Get the `map_search` field from a `CrawlConfig`.
@@ -1971,14 +1965,14 @@ int32_t cberg_crawl_config_has_map_limit(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_map_search(CBERGAlefHandle handle);
+char *cberg_crawl_config_map_search(CbergHandle handle);
 
 /**
  * Get the `download_assets` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_download_assets(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_download_assets(CbergHandle handle);
 
 /**
  * Get the `asset_types` field from a `CrawlConfig`.
@@ -1987,14 +1981,14 @@ int32_t cberg_crawl_config_download_assets(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_asset_types(CBERGAlefHandle handle);
+char *cberg_crawl_config_asset_types(CbergHandle handle);
 
 /**
  * Get the `max_asset_size` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_config_max_asset_size(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_config_max_asset_size(CbergHandle handle);
 
 /**
  * Report whether the `max_asset_size` field on a `CrawlConfig` is `Some`.
@@ -2007,7 +2001,7 @@ uintptr_t cberg_crawl_config_max_asset_size(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_max_asset_size(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_max_asset_size(CbergHandle handle);
 
 /**
  * Get the `browser` field from a `CrawlConfig`.
@@ -2016,7 +2010,7 @@ int32_t cberg_crawl_config_has_max_asset_size(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_config_browser(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_config_browser(CbergHandle handle);
 
 /**
  * Get the `proxy` field from a `CrawlConfig`.
@@ -2025,7 +2019,7 @@ CBERGAlefHandle cberg_crawl_config_browser(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_config_proxy(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_config_proxy(CbergHandle handle);
 
 /**
  * Get the `user_agents` field from a `CrawlConfig`.
@@ -2034,28 +2028,28 @@ CBERGAlefHandle cberg_crawl_config_proxy(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_user_agents(CBERGAlefHandle handle);
+char *cberg_crawl_config_user_agents(CbergHandle handle);
 
 /**
  * Get the `capture_screenshot` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_capture_screenshot(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_capture_screenshot(CbergHandle handle);
 
 /**
  * Get the `follow_document_urls` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_follow_document_urls(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_follow_document_urls(CbergHandle handle);
 
 /**
  * Get the `document_url_depth` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint32_t cberg_crawl_config_document_url_depth(CBERGAlefHandle handle);
+uint32_t cberg_crawl_config_document_url_depth(CbergHandle handle);
 
 /**
  * Report whether the `document_url_depth` field on a `CrawlConfig` is `Some`.
@@ -2068,21 +2062,21 @@ uint32_t cberg_crawl_config_document_url_depth(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_document_url_depth(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_document_url_depth(CbergHandle handle);
 
 /**
  * Get the `download_documents` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_download_documents(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_download_documents(CbergHandle handle);
 
 /**
  * Get the `document_max_size` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_config_document_max_size(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_config_document_max_size(CbergHandle handle);
 
 /**
  * Report whether the `document_max_size` field on a `CrawlConfig` is `Some`.
@@ -2095,7 +2089,7 @@ uintptr_t cberg_crawl_config_document_max_size(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_document_max_size(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_document_max_size(CbergHandle handle);
 
 /**
  * Get the `document_mime_types` field from a `CrawlConfig`.
@@ -2104,7 +2098,7 @@ int32_t cberg_crawl_config_has_document_max_size(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_document_mime_types(CBERGAlefHandle handle);
+char *cberg_crawl_config_document_mime_types(CbergHandle handle);
 
 /**
  * Get the `document_output_dir` field from a `CrawlConfig`.
@@ -2113,7 +2107,7 @@ char *cberg_crawl_config_document_mime_types(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_document_output_dir(CBERGAlefHandle handle);
+char *cberg_crawl_config_document_output_dir(CbergHandle handle);
 
 /**
  * Get the `document_content_encoding` field from a `CrawlConfig`.
@@ -2122,7 +2116,7 @@ char *cberg_crawl_config_document_output_dir(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_config_document_content_encoding(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_config_document_content_encoding(CbergHandle handle);
 
 /**
  * Get the `warc_output` field from a `CrawlConfig`.
@@ -2131,7 +2125,7 @@ CBERGAlefHandle cberg_crawl_config_document_content_encoding(CBERGAlefHandle han
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_warc_output(CBERGAlefHandle handle);
+char *cberg_crawl_config_warc_output(CbergHandle handle);
 
 /**
  * Get the `browser_profile` field from a `CrawlConfig`.
@@ -2140,14 +2134,14 @@ char *cberg_crawl_config_warc_output(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_browser_profile(CBERGAlefHandle handle);
+char *cberg_crawl_config_browser_profile(CbergHandle handle);
 
 /**
  * Get the `save_browser_profile` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_save_browser_profile(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_save_browser_profile(CbergHandle handle);
 
 /**
  * Get the `ssrf` field from a `CrawlConfig`.
@@ -2156,14 +2150,14 @@ int32_t cberg_crawl_config_save_browser_profile(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_config_ssrf(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_config_ssrf(CbergHandle handle);
 
 /**
  * Get the `ssrf_deny_private_explicit` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_ssrf_deny_private_explicit(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_ssrf_deny_private_explicit(CbergHandle handle);
 
 /**
  * Report whether the `ssrf_deny_private_explicit` field on a `CrawlConfig` is `Some`.
@@ -2176,14 +2170,14 @@ int32_t cberg_crawl_config_ssrf_deny_private_explicit(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_has_ssrf_deny_private_explicit(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_has_ssrf_deny_private_explicit(CbergHandle handle);
 
 /**
  * Get the `danger_accept_invalid_certs` field from a `CrawlConfig`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_config_danger_accept_invalid_certs(CBERGAlefHandle handle);
+int32_t cberg_crawl_config_danger_accept_invalid_certs(CbergHandle handle);
 
 /**
  * Get the `subdomain_header_allowlist` field from a `CrawlConfig`.
@@ -2192,13 +2186,13 @@ int32_t cberg_crawl_config_danger_accept_invalid_certs(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_config_subdomain_header_allowlist(CBERGAlefHandle handle);
+char *cberg_crawl_config_subdomain_header_allowlist(CbergHandle handle);
 
 /**
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_crawl_config_default(void);
+CbergHandle cberg_crawl_config_default(void);
 
 /**
  * Validate the configuration, returning an error if any values are invalid.
@@ -2208,14 +2202,14 @@ CBERGAlefHandle cberg_crawl_config_default(void);
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-int32_t cberg_crawl_config_validate(CBERGAlefHandle this_);
+int32_t cberg_crawl_config_validate(CbergHandle this_);
 
 /**
  * Free a `CrawlEngineHandle` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_crawl_engine_handle_free(CBERGAlefHandle handle);
+void cberg_crawl_engine_handle_free(CbergHandle handle);
 
 /**
  * Stream a single-URL crawl, yielding `CrawlEvent`s as pages are processed.
@@ -2230,9 +2224,9 @@ void cberg_crawl_engine_handle_free(CBERGAlefHandle handle);
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-int32_t cberg_crawl_engine_handle_crawl_stream(CBERGAlefHandle client,
+int32_t cberg_crawl_engine_handle_crawl_stream(CbergHandle client,
                                                const char *request_json,
-                                               CBERGCbergStreamCallback callback,
+                                               CbergStreamCallback callback,
                                                void *user_data);
 
 /**
@@ -2248,9 +2242,9 @@ int32_t cberg_crawl_engine_handle_crawl_stream(CBERGAlefHandle client,
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-int32_t cberg_crawl_engine_handle_batch_crawl_stream(CBERGAlefHandle client,
+int32_t cberg_crawl_engine_handle_batch_crawl_stream(CbergHandle client,
                                                      const char *request_json,
-                                                     CBERGCbergStreamCallback callback,
+                                                     CbergStreamCallback callback,
                                                      void *user_data);
 
 /**
@@ -2259,7 +2253,7 @@ int32_t cberg_crawl_engine_handle_batch_crawl_stream(CBERGAlefHandle client,
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_crawl_page_result_free`.
  */
-CBERGAlefHandle cberg_crawl_page_result_from_json(const char *json);
+CbergHandle cberg_crawl_page_result_from_json(const char *json);
 
 /**
  * Serialize a `CrawlPageResult` to a JSON string. Returns null on failure.
@@ -2267,14 +2261,14 @@ CBERGAlefHandle cberg_crawl_page_result_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_crawl_page_result_to_json(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_to_json(CbergHandle handle);
 
 /**
  * Free a `CrawlPageResult` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_crawl_page_result_free(CBERGAlefHandle handle);
+void cberg_crawl_page_result_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `CrawlPageResult`.
@@ -2283,7 +2277,7 @@ void cberg_crawl_page_result_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_url(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_url(CbergHandle handle);
 
 /**
  * Get the `normalized_url` field from a `CrawlPageResult`.
@@ -2292,14 +2286,14 @@ char *cberg_crawl_page_result_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_normalized_url(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_normalized_url(CbergHandle handle);
 
 /**
  * Get the `status_code` field from a `CrawlPageResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint16_t cberg_crawl_page_result_status_code(CBERGAlefHandle handle);
+uint16_t cberg_crawl_page_result_status_code(CbergHandle handle);
 
 /**
  * Get the `content_type` field from a `CrawlPageResult`.
@@ -2308,7 +2302,7 @@ uint16_t cberg_crawl_page_result_status_code(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_content_type(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_content_type(CbergHandle handle);
 
 /**
  * Get the `html` field from a `CrawlPageResult`.
@@ -2317,14 +2311,14 @@ char *cberg_crawl_page_result_content_type(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_html(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_html(CbergHandle handle);
 
 /**
  * Get the `body_size` field from a `CrawlPageResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_page_result_body_size(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_page_result_body_size(CbergHandle handle);
 
 /**
  * Get the `metadata` field from a `CrawlPageResult`.
@@ -2333,7 +2327,7 @@ uintptr_t cberg_crawl_page_result_body_size(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_page_result_metadata(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_page_result_metadata(CbergHandle handle);
 
 /**
  * Get the `links` field from a `CrawlPageResult`.
@@ -2342,14 +2336,14 @@ CBERGAlefHandle cberg_crawl_page_result_metadata(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_links(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_links(CbergHandle handle);
 
 /**
  * Number of elements in the `links` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_page_result_links_len(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_page_result_links_len(CbergHandle handle);
 
 /**
  * Get one element of the `links` list as an owned `LinkInfo` handle.
@@ -2359,8 +2353,8 @@ uintptr_t cberg_crawl_page_result_links_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_page_result_links_get(CBERGAlefHandle handle,
-                                                  uintptr_t index);
+CbergHandle cberg_crawl_page_result_links_get(CbergHandle handle,
+                                              uintptr_t index);
 
 /**
  * Get the `images` field from a `CrawlPageResult`.
@@ -2369,14 +2363,14 @@ CBERGAlefHandle cberg_crawl_page_result_links_get(CBERGAlefHandle handle,
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_images(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_images(CbergHandle handle);
 
 /**
  * Number of elements in the `images` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_page_result_images_len(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_page_result_images_len(CbergHandle handle);
 
 /**
  * Get one element of the `images` list as an owned `ImageInfo` handle.
@@ -2386,8 +2380,8 @@ uintptr_t cberg_crawl_page_result_images_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_page_result_images_get(CBERGAlefHandle handle,
-                                                   uintptr_t index);
+CbergHandle cberg_crawl_page_result_images_get(CbergHandle handle,
+                                               uintptr_t index);
 
 /**
  * Get the `feeds` field from a `CrawlPageResult`.
@@ -2396,14 +2390,14 @@ CBERGAlefHandle cberg_crawl_page_result_images_get(CBERGAlefHandle handle,
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_feeds(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_feeds(CbergHandle handle);
 
 /**
  * Number of elements in the `feeds` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_page_result_feeds_len(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_page_result_feeds_len(CbergHandle handle);
 
 /**
  * Get one element of the `feeds` list as an owned `FeedInfo` handle.
@@ -2413,8 +2407,8 @@ uintptr_t cberg_crawl_page_result_feeds_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_page_result_feeds_get(CBERGAlefHandle handle,
-                                                  uintptr_t index);
+CbergHandle cberg_crawl_page_result_feeds_get(CbergHandle handle,
+                                              uintptr_t index);
 
 /**
  * Get the `json_ld` field from a `CrawlPageResult`.
@@ -2423,14 +2417,14 @@ CBERGAlefHandle cberg_crawl_page_result_feeds_get(CBERGAlefHandle handle,
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_json_ld(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_json_ld(CbergHandle handle);
 
 /**
  * Number of elements in the `json_ld` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_page_result_json_ld_len(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_page_result_json_ld_len(CbergHandle handle);
 
 /**
  * Get one element of the `json_ld` list as an owned `JsonLdEntry` handle.
@@ -2440,36 +2434,36 @@ uintptr_t cberg_crawl_page_result_json_ld_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_page_result_json_ld_get(CBERGAlefHandle handle,
-                                                    uintptr_t index);
+CbergHandle cberg_crawl_page_result_json_ld_get(CbergHandle handle,
+                                                uintptr_t index);
 
 /**
  * Get the `depth` field from a `CrawlPageResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_page_result_depth(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_page_result_depth(CbergHandle handle);
 
 /**
  * Get the `stayed_on_domain` field from a `CrawlPageResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_page_result_stayed_on_domain(CBERGAlefHandle handle);
+int32_t cberg_crawl_page_result_stayed_on_domain(CbergHandle handle);
 
 /**
  * Get the `was_skipped` field from a `CrawlPageResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_page_result_was_skipped(CBERGAlefHandle handle);
+int32_t cberg_crawl_page_result_was_skipped(CbergHandle handle);
 
 /**
  * Get the `is_pdf` field from a `CrawlPageResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_page_result_is_pdf(CBERGAlefHandle handle);
+int32_t cberg_crawl_page_result_is_pdf(CbergHandle handle);
 
 /**
  * Get the `detected_charset` field from a `CrawlPageResult`.
@@ -2478,7 +2472,7 @@ int32_t cberg_crawl_page_result_is_pdf(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_detected_charset(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_detected_charset(CbergHandle handle);
 
 /**
  * Get the `markdown` field from a `CrawlPageResult`.
@@ -2487,7 +2481,7 @@ char *cberg_crawl_page_result_detected_charset(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_page_result_markdown(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_page_result_markdown(CbergHandle handle);
 
 /**
  * Get the `extracted_data` field from a `CrawlPageResult`.
@@ -2496,7 +2490,7 @@ CBERGAlefHandle cberg_crawl_page_result_markdown(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_extracted_data(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_extracted_data(CbergHandle handle);
 
 /**
  * Get the `extraction_meta` field from a `CrawlPageResult`.
@@ -2505,7 +2499,7 @@ char *cberg_crawl_page_result_extracted_data(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_page_result_extraction_meta(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_page_result_extraction_meta(CbergHandle handle);
 
 /**
  * Get the `downloaded_document` field from a `CrawlPageResult`.
@@ -2514,14 +2508,14 @@ CBERGAlefHandle cberg_crawl_page_result_extraction_meta(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_page_result_downloaded_document(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_page_result_downloaded_document(CbergHandle handle);
 
 /**
  * Get the `browser_used` field from a `CrawlPageResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_page_result_browser_used(CBERGAlefHandle handle);
+int32_t cberg_crawl_page_result_browser_used(CbergHandle handle);
 
 /**
  * Get the `final_url` field from a `CrawlPageResult`.
@@ -2530,28 +2524,28 @@ int32_t cberg_crawl_page_result_browser_used(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_final_url(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_final_url(CbergHandle handle);
 
 /**
  * Get the `redirect_count` field from a `CrawlPageResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_page_result_redirect_count(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_page_result_redirect_count(CbergHandle handle);
 
 /**
  * Get the `noindex_detected` field from a `CrawlPageResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_page_result_noindex_detected(CBERGAlefHandle handle);
+int32_t cberg_crawl_page_result_noindex_detected(CbergHandle handle);
 
 /**
  * Get the `nofollow_detected` field from a `CrawlPageResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_page_result_nofollow_detected(CBERGAlefHandle handle);
+int32_t cberg_crawl_page_result_nofollow_detected(CbergHandle handle);
 
 /**
  * Get the `ssrf_refused_urls` field from a `CrawlPageResult`.
@@ -2560,7 +2554,7 @@ int32_t cberg_crawl_page_result_nofollow_detected(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_ssrf_refused_urls(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_ssrf_refused_urls(CbergHandle handle);
 
 /**
  * Get the `original_url` field from a `CrawlPageResult`.
@@ -2569,7 +2563,7 @@ char *cberg_crawl_page_result_ssrf_refused_urls(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_page_result_original_url(CBERGAlefHandle handle);
+char *cberg_crawl_page_result_original_url(CbergHandle handle);
 
 /**
  * Create a `CrawlResult` from a JSON string. Returns null on failure.
@@ -2577,7 +2571,7 @@ char *cberg_crawl_page_result_original_url(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_crawl_result_free`.
  */
-CBERGAlefHandle cberg_crawl_result_from_json(const char *json);
+CbergHandle cberg_crawl_result_from_json(const char *json);
 
 /**
  * Serialize a `CrawlResult` to a JSON string. Returns null on failure.
@@ -2585,14 +2579,14 @@ CBERGAlefHandle cberg_crawl_result_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_crawl_result_to_json(CBERGAlefHandle handle);
+char *cberg_crawl_result_to_json(CbergHandle handle);
 
 /**
  * Free a `CrawlResult` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_crawl_result_free(CBERGAlefHandle handle);
+void cberg_crawl_result_free(CbergHandle handle);
 
 /**
  * Get the `pages` field from a `CrawlResult`.
@@ -2601,14 +2595,14 @@ void cberg_crawl_result_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_result_pages(CBERGAlefHandle handle);
+char *cberg_crawl_result_pages(CbergHandle handle);
 
 /**
  * Number of elements in the `pages` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_result_pages_len(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_result_pages_len(CbergHandle handle);
 
 /**
  * Get one element of the `pages` list as an owned `CrawlPageResult` handle.
@@ -2618,8 +2612,8 @@ uintptr_t cberg_crawl_result_pages_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_result_pages_get(CBERGAlefHandle handle,
-                                             uintptr_t index);
+CbergHandle cberg_crawl_result_pages_get(CbergHandle handle,
+                                         uintptr_t index);
 
 /**
  * Get the `final_url` field from a `CrawlResult`.
@@ -2628,21 +2622,21 @@ CBERGAlefHandle cberg_crawl_result_pages_get(CBERGAlefHandle handle,
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_result_final_url(CBERGAlefHandle handle);
+char *cberg_crawl_result_final_url(CbergHandle handle);
 
 /**
  * Get the `redirect_count` field from a `CrawlResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_result_redirect_count(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_result_redirect_count(CbergHandle handle);
 
 /**
  * Get the `was_skipped` field from a `CrawlResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_result_was_skipped(CBERGAlefHandle handle);
+int32_t cberg_crawl_result_was_skipped(CbergHandle handle);
 
 /**
  * Get the `error` field from a `CrawlResult`.
@@ -2651,7 +2645,7 @@ int32_t cberg_crawl_result_was_skipped(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_result_error(CBERGAlefHandle handle);
+char *cberg_crawl_result_error(CbergHandle handle);
 
 /**
  * Get the `cookies` field from a `CrawlResult`.
@@ -2660,14 +2654,14 @@ char *cberg_crawl_result_error(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_result_cookies(CBERGAlefHandle handle);
+char *cberg_crawl_result_cookies(CbergHandle handle);
 
 /**
  * Number of elements in the `cookies` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_crawl_result_cookies_len(CBERGAlefHandle handle);
+uintptr_t cberg_crawl_result_cookies_len(CbergHandle handle);
 
 /**
  * Get one element of the `cookies` list as an owned `CookieInfo` handle.
@@ -2677,22 +2671,22 @@ uintptr_t cberg_crawl_result_cookies_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_result_cookies_get(CBERGAlefHandle handle,
-                                               uintptr_t index);
+CbergHandle cberg_crawl_result_cookies_get(CbergHandle handle,
+                                           uintptr_t index);
 
 /**
  * Get the `stayed_on_domain` field from a `CrawlResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_result_stayed_on_domain(CBERGAlefHandle handle);
+int32_t cberg_crawl_result_stayed_on_domain(CbergHandle handle);
 
 /**
  * Get the `browser_used` field from a `CrawlResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_crawl_result_browser_used(CBERGAlefHandle handle);
+int32_t cberg_crawl_result_browser_used(CbergHandle handle);
 
 /**
  * Get the `waf_block` field from a `CrawlResult`.
@@ -2701,7 +2695,7 @@ int32_t cberg_crawl_result_browser_used(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_crawl_result_waf_block(CBERGAlefHandle handle);
+CbergHandle cberg_crawl_result_waf_block(CbergHandle handle);
 
 /**
  * Returns the count of unique normalized URLs encountered during crawling.
@@ -2714,7 +2708,7 @@ CBERGAlefHandle cberg_crawl_result_waf_block(CBERGAlefHandle handle);
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-uintptr_t cberg_crawl_result_unique_normalized_urls(CBERGAlefHandle this_);
+uintptr_t cberg_crawl_result_unique_normalized_urls(CbergHandle this_);
 
 /**
  * Create a `CrawlStreamRequest` from a JSON string. Returns null on failure.
@@ -2722,7 +2716,7 @@ uintptr_t cberg_crawl_result_unique_normalized_urls(CBERGAlefHandle this_);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_crawl_stream_request_free`.
  */
-CBERGAlefHandle cberg_crawl_stream_request_from_json(const char *json);
+CbergHandle cberg_crawl_stream_request_from_json(const char *json);
 
 /**
  * Serialize a `CrawlStreamRequest` to a JSON string. Returns null on failure.
@@ -2730,14 +2724,14 @@ CBERGAlefHandle cberg_crawl_stream_request_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_crawl_stream_request_to_json(CBERGAlefHandle handle);
+char *cberg_crawl_stream_request_to_json(CbergHandle handle);
 
 /**
  * Free a `CrawlStreamRequest` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_crawl_stream_request_free(CBERGAlefHandle handle);
+void cberg_crawl_stream_request_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `CrawlStreamRequest`.
@@ -2746,7 +2740,7 @@ void cberg_crawl_stream_request_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_crawl_stream_request_url(CBERGAlefHandle handle);
+char *cberg_crawl_stream_request_url(CbergHandle handle);
 
 /**
  * Create a `DownloadedAsset` from a JSON string. Returns null on failure.
@@ -2754,7 +2748,7 @@ char *cberg_crawl_stream_request_url(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_downloaded_asset_free`.
  */
-CBERGAlefHandle cberg_downloaded_asset_from_json(const char *json);
+CbergHandle cberg_downloaded_asset_from_json(const char *json);
 
 /**
  * Serialize a `DownloadedAsset` to a JSON string. Returns null on failure.
@@ -2762,14 +2756,14 @@ CBERGAlefHandle cberg_downloaded_asset_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_downloaded_asset_to_json(CBERGAlefHandle handle);
+char *cberg_downloaded_asset_to_json(CbergHandle handle);
 
 /**
  * Free a `DownloadedAsset` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_downloaded_asset_free(CBERGAlefHandle handle);
+void cberg_downloaded_asset_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `DownloadedAsset`.
@@ -2778,7 +2772,7 @@ void cberg_downloaded_asset_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_asset_url(CBERGAlefHandle handle);
+char *cberg_downloaded_asset_url(CbergHandle handle);
 
 /**
  * Get the `content_hash` field from a `DownloadedAsset`.
@@ -2787,7 +2781,7 @@ char *cberg_downloaded_asset_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_asset_content_hash(CBERGAlefHandle handle);
+char *cberg_downloaded_asset_content_hash(CbergHandle handle);
 
 /**
  * Get the `mime_type` field from a `DownloadedAsset`.
@@ -2796,14 +2790,14 @@ char *cberg_downloaded_asset_content_hash(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_asset_mime_type(CBERGAlefHandle handle);
+char *cberg_downloaded_asset_mime_type(CbergHandle handle);
 
 /**
  * Get the `size` field from a `DownloadedAsset`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_downloaded_asset_size(CBERGAlefHandle handle);
+uintptr_t cberg_downloaded_asset_size(CbergHandle handle);
 
 /**
  * Get the `asset_category` field from a `DownloadedAsset`.
@@ -2812,7 +2806,7 @@ uintptr_t cberg_downloaded_asset_size(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_downloaded_asset_asset_category(CBERGAlefHandle handle);
+CbergHandle cberg_downloaded_asset_asset_category(CbergHandle handle);
 
 /**
  * Get the `html_tag` field from a `DownloadedAsset`.
@@ -2821,7 +2815,7 @@ CBERGAlefHandle cberg_downloaded_asset_asset_category(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_asset_html_tag(CBERGAlefHandle handle);
+char *cberg_downloaded_asset_html_tag(CbergHandle handle);
 
 /**
  * Create a `DownloadedDocument` from a JSON string. Returns null on failure.
@@ -2829,7 +2823,7 @@ char *cberg_downloaded_asset_html_tag(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_downloaded_document_free`.
  */
-CBERGAlefHandle cberg_downloaded_document_from_json(const char *json);
+CbergHandle cberg_downloaded_document_from_json(const char *json);
 
 /**
  * Serialize a `DownloadedDocument` to a JSON string. Returns null on failure.
@@ -2837,14 +2831,14 @@ CBERGAlefHandle cberg_downloaded_document_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_downloaded_document_to_json(CBERGAlefHandle handle);
+char *cberg_downloaded_document_to_json(CbergHandle handle);
 
 /**
  * Free a `DownloadedDocument` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_downloaded_document_free(CBERGAlefHandle handle);
+void cberg_downloaded_document_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `DownloadedDocument`.
@@ -2853,7 +2847,7 @@ void cberg_downloaded_document_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_document_url(CBERGAlefHandle handle);
+char *cberg_downloaded_document_url(CbergHandle handle);
 
 /**
  * Get the `mime_type` field from a `DownloadedDocument`.
@@ -2862,14 +2856,14 @@ char *cberg_downloaded_document_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_document_mime_type(CBERGAlefHandle handle);
+char *cberg_downloaded_document_mime_type(CbergHandle handle);
 
 /**
  * Get the `size` field from a `DownloadedDocument`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_downloaded_document_size(CBERGAlefHandle handle);
+uintptr_t cberg_downloaded_document_size(CbergHandle handle);
 
 /**
  * Get the `filename` field from a `DownloadedDocument`.
@@ -2878,7 +2872,7 @@ uintptr_t cberg_downloaded_document_size(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_document_filename(CBERGAlefHandle handle);
+char *cberg_downloaded_document_filename(CbergHandle handle);
 
 /**
  * Get the `content_hash` field from a `DownloadedDocument`.
@@ -2887,7 +2881,7 @@ char *cberg_downloaded_document_filename(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_document_content_hash(CBERGAlefHandle handle);
+char *cberg_downloaded_document_content_hash(CbergHandle handle);
 
 /**
  * Get the `headers` field from a `DownloadedDocument`.
@@ -2896,14 +2890,14 @@ char *cberg_downloaded_document_content_hash(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_document_headers(CBERGAlefHandle handle);
+char *cberg_downloaded_document_headers(CbergHandle handle);
 
 /**
  * Get the `truncated` field from a `DownloadedDocument`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_downloaded_document_truncated(CBERGAlefHandle handle);
+int32_t cberg_downloaded_document_truncated(CbergHandle handle);
 
 /**
  * Get the `content_path` field from a `DownloadedDocument`.
@@ -2912,7 +2906,7 @@ int32_t cberg_downloaded_document_truncated(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_document_content_path(CBERGAlefHandle handle);
+char *cberg_downloaded_document_content_path(CbergHandle handle);
 
 /**
  * Get the `content_base64` field from a `DownloadedDocument`.
@@ -2921,7 +2915,7 @@ char *cberg_downloaded_document_content_path(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_downloaded_document_content_base64(CBERGAlefHandle handle);
+char *cberg_downloaded_document_content_base64(CbergHandle handle);
 
 /**
  * Create a `ExtractionMeta` from a JSON string. Returns null on failure.
@@ -2929,7 +2923,7 @@ char *cberg_downloaded_document_content_base64(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_extraction_meta_free`.
  */
-CBERGAlefHandle cberg_extraction_meta_from_json(const char *json);
+CbergHandle cberg_extraction_meta_from_json(const char *json);
 
 /**
  * Serialize a `ExtractionMeta` to a JSON string. Returns null on failure.
@@ -2937,21 +2931,21 @@ CBERGAlefHandle cberg_extraction_meta_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_extraction_meta_to_json(CBERGAlefHandle handle);
+char *cberg_extraction_meta_to_json(CbergHandle handle);
 
 /**
  * Free a `ExtractionMeta` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_extraction_meta_free(CBERGAlefHandle handle);
+void cberg_extraction_meta_free(CbergHandle handle);
 
 /**
  * Get the `cost` field from a `ExtractionMeta`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-double cberg_extraction_meta_cost(CBERGAlefHandle handle);
+double cberg_extraction_meta_cost(CbergHandle handle);
 
 /**
  * Report whether the `cost` field on a `ExtractionMeta` is `Some`.
@@ -2964,14 +2958,14 @@ double cberg_extraction_meta_cost(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_extraction_meta_has_cost(CBERGAlefHandle handle);
+int32_t cberg_extraction_meta_has_cost(CbergHandle handle);
 
 /**
  * Get the `prompt_tokens` field from a `ExtractionMeta`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_extraction_meta_prompt_tokens(CBERGAlefHandle handle);
+uint64_t cberg_extraction_meta_prompt_tokens(CbergHandle handle);
 
 /**
  * Report whether the `prompt_tokens` field on a `ExtractionMeta` is `Some`.
@@ -2984,14 +2978,14 @@ uint64_t cberg_extraction_meta_prompt_tokens(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_extraction_meta_has_prompt_tokens(CBERGAlefHandle handle);
+int32_t cberg_extraction_meta_has_prompt_tokens(CbergHandle handle);
 
 /**
  * Get the `completion_tokens` field from a `ExtractionMeta`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_extraction_meta_completion_tokens(CBERGAlefHandle handle);
+uint64_t cberg_extraction_meta_completion_tokens(CbergHandle handle);
 
 /**
  * Report whether the `completion_tokens` field on a `ExtractionMeta` is `Some`.
@@ -3004,7 +2998,7 @@ uint64_t cberg_extraction_meta_completion_tokens(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_extraction_meta_has_completion_tokens(CBERGAlefHandle handle);
+int32_t cberg_extraction_meta_has_completion_tokens(CbergHandle handle);
 
 /**
  * Get the `model` field from a `ExtractionMeta`.
@@ -3013,14 +3007,14 @@ int32_t cberg_extraction_meta_has_completion_tokens(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_extraction_meta_model(CBERGAlefHandle handle);
+char *cberg_extraction_meta_model(CbergHandle handle);
 
 /**
  * Get the `chunks_processed` field from a `ExtractionMeta`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_extraction_meta_chunks_processed(CBERGAlefHandle handle);
+uintptr_t cberg_extraction_meta_chunks_processed(CbergHandle handle);
 
 /**
  * Create a `FaviconInfo` from a JSON string. Returns null on failure.
@@ -3028,7 +3022,7 @@ uintptr_t cberg_extraction_meta_chunks_processed(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_favicon_info_free`.
  */
-CBERGAlefHandle cberg_favicon_info_from_json(const char *json);
+CbergHandle cberg_favicon_info_from_json(const char *json);
 
 /**
  * Serialize a `FaviconInfo` to a JSON string. Returns null on failure.
@@ -3036,14 +3030,14 @@ CBERGAlefHandle cberg_favicon_info_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_favicon_info_to_json(CBERGAlefHandle handle);
+char *cberg_favicon_info_to_json(CbergHandle handle);
 
 /**
  * Free a `FaviconInfo` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_favicon_info_free(CBERGAlefHandle handle);
+void cberg_favicon_info_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `FaviconInfo`.
@@ -3052,7 +3046,7 @@ void cberg_favicon_info_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_favicon_info_url(CBERGAlefHandle handle);
+char *cberg_favicon_info_url(CbergHandle handle);
 
 /**
  * Get the `rel` field from a `FaviconInfo`.
@@ -3061,7 +3055,7 @@ char *cberg_favicon_info_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_favicon_info_rel(CBERGAlefHandle handle);
+char *cberg_favicon_info_rel(CbergHandle handle);
 
 /**
  * Get the `sizes` field from a `FaviconInfo`.
@@ -3070,7 +3064,7 @@ char *cberg_favicon_info_rel(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_favicon_info_sizes(CBERGAlefHandle handle);
+char *cberg_favicon_info_sizes(CbergHandle handle);
 
 /**
  * Get the `mime_type` field from a `FaviconInfo`.
@@ -3079,7 +3073,7 @@ char *cberg_favicon_info_sizes(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_favicon_info_mime_type(CBERGAlefHandle handle);
+char *cberg_favicon_info_mime_type(CbergHandle handle);
 
 /**
  * Create a `FeedInfo` from a JSON string. Returns null on failure.
@@ -3087,7 +3081,7 @@ char *cberg_favicon_info_mime_type(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_feed_info_free`.
  */
-CBERGAlefHandle cberg_feed_info_from_json(const char *json);
+CbergHandle cberg_feed_info_from_json(const char *json);
 
 /**
  * Serialize a `FeedInfo` to a JSON string. Returns null on failure.
@@ -3095,14 +3089,14 @@ CBERGAlefHandle cberg_feed_info_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_feed_info_to_json(CBERGAlefHandle handle);
+char *cberg_feed_info_to_json(CbergHandle handle);
 
 /**
  * Free a `FeedInfo` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_feed_info_free(CBERGAlefHandle handle);
+void cberg_feed_info_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `FeedInfo`.
@@ -3111,7 +3105,7 @@ void cberg_feed_info_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_feed_info_url(CBERGAlefHandle handle);
+char *cberg_feed_info_url(CbergHandle handle);
 
 /**
  * Get the `title` field from a `FeedInfo`.
@@ -3120,7 +3114,7 @@ char *cberg_feed_info_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_feed_info_title(CBERGAlefHandle handle);
+char *cberg_feed_info_title(CbergHandle handle);
 
 /**
  * Get the `feed_type` field from a `FeedInfo`.
@@ -3129,7 +3123,7 @@ char *cberg_feed_info_title(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_feed_info_feed_type(CBERGAlefHandle handle);
+CbergHandle cberg_feed_info_feed_type(CbergHandle handle);
 
 /**
  * Create a `HeadingInfo` from a JSON string. Returns null on failure.
@@ -3137,7 +3131,7 @@ CBERGAlefHandle cberg_feed_info_feed_type(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_heading_info_free`.
  */
-CBERGAlefHandle cberg_heading_info_from_json(const char *json);
+CbergHandle cberg_heading_info_from_json(const char *json);
 
 /**
  * Serialize a `HeadingInfo` to a JSON string. Returns null on failure.
@@ -3145,21 +3139,21 @@ CBERGAlefHandle cberg_heading_info_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_heading_info_to_json(CBERGAlefHandle handle);
+char *cberg_heading_info_to_json(CbergHandle handle);
 
 /**
  * Free a `HeadingInfo` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_heading_info_free(CBERGAlefHandle handle);
+void cberg_heading_info_free(CbergHandle handle);
 
 /**
  * Get the `level` field from a `HeadingInfo`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint8_t cberg_heading_info_level(CBERGAlefHandle handle);
+uint8_t cberg_heading_info_level(CbergHandle handle);
 
 /**
  * Get the `text` field from a `HeadingInfo`.
@@ -3168,7 +3162,7 @@ uint8_t cberg_heading_info_level(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_heading_info_text(CBERGAlefHandle handle);
+char *cberg_heading_info_text(CbergHandle handle);
 
 /**
  * Create a `HreflangEntry` from a JSON string. Returns null on failure.
@@ -3176,7 +3170,7 @@ char *cberg_heading_info_text(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_hreflang_entry_free`.
  */
-CBERGAlefHandle cberg_hreflang_entry_from_json(const char *json);
+CbergHandle cberg_hreflang_entry_from_json(const char *json);
 
 /**
  * Serialize a `HreflangEntry` to a JSON string. Returns null on failure.
@@ -3184,14 +3178,14 @@ CBERGAlefHandle cberg_hreflang_entry_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_hreflang_entry_to_json(CBERGAlefHandle handle);
+char *cberg_hreflang_entry_to_json(CbergHandle handle);
 
 /**
  * Free a `HreflangEntry` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_hreflang_entry_free(CBERGAlefHandle handle);
+void cberg_hreflang_entry_free(CbergHandle handle);
 
 /**
  * Get the `lang` field from a `HreflangEntry`.
@@ -3200,7 +3194,7 @@ void cberg_hreflang_entry_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_hreflang_entry_lang(CBERGAlefHandle handle);
+char *cberg_hreflang_entry_lang(CbergHandle handle);
 
 /**
  * Get the `url` field from a `HreflangEntry`.
@@ -3209,7 +3203,7 @@ char *cberg_hreflang_entry_lang(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_hreflang_entry_url(CBERGAlefHandle handle);
+char *cberg_hreflang_entry_url(CbergHandle handle);
 
 /**
  * Create a `ImageInfo` from a JSON string. Returns null on failure.
@@ -3217,7 +3211,7 @@ char *cberg_hreflang_entry_url(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_image_info_free`.
  */
-CBERGAlefHandle cberg_image_info_from_json(const char *json);
+CbergHandle cberg_image_info_from_json(const char *json);
 
 /**
  * Serialize a `ImageInfo` to a JSON string. Returns null on failure.
@@ -3225,14 +3219,14 @@ CBERGAlefHandle cberg_image_info_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_image_info_to_json(CBERGAlefHandle handle);
+char *cberg_image_info_to_json(CbergHandle handle);
 
 /**
  * Free a `ImageInfo` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_image_info_free(CBERGAlefHandle handle);
+void cberg_image_info_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `ImageInfo`.
@@ -3241,7 +3235,7 @@ void cberg_image_info_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_image_info_url(CBERGAlefHandle handle);
+char *cberg_image_info_url(CbergHandle handle);
 
 /**
  * Get the `alt` field from a `ImageInfo`.
@@ -3250,14 +3244,14 @@ char *cberg_image_info_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_image_info_alt(CBERGAlefHandle handle);
+char *cberg_image_info_alt(CbergHandle handle);
 
 /**
  * Get the `width` field from a `ImageInfo`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint32_t cberg_image_info_width(CBERGAlefHandle handle);
+uint32_t cberg_image_info_width(CbergHandle handle);
 
 /**
  * Report whether the `width` field on a `ImageInfo` is `Some`.
@@ -3270,14 +3264,14 @@ uint32_t cberg_image_info_width(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_image_info_has_width(CBERGAlefHandle handle);
+int32_t cberg_image_info_has_width(CbergHandle handle);
 
 /**
  * Get the `height` field from a `ImageInfo`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint32_t cberg_image_info_height(CBERGAlefHandle handle);
+uint32_t cberg_image_info_height(CbergHandle handle);
 
 /**
  * Report whether the `height` field on a `ImageInfo` is `Some`.
@@ -3290,7 +3284,7 @@ uint32_t cberg_image_info_height(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_image_info_has_height(CBERGAlefHandle handle);
+int32_t cberg_image_info_has_height(CbergHandle handle);
 
 /**
  * Get the `source` field from a `ImageInfo`.
@@ -3299,7 +3293,7 @@ int32_t cberg_image_info_has_height(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_image_info_source(CBERGAlefHandle handle);
+CbergHandle cberg_image_info_source(CbergHandle handle);
 
 /**
  * Create a `InteractionResult` from a JSON string. Returns null on failure.
@@ -3307,7 +3301,7 @@ CBERGAlefHandle cberg_image_info_source(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_interaction_result_free`.
  */
-CBERGAlefHandle cberg_interaction_result_from_json(const char *json);
+CbergHandle cberg_interaction_result_from_json(const char *json);
 
 /**
  * Serialize a `InteractionResult` to a JSON string. Returns null on failure.
@@ -3315,14 +3309,14 @@ CBERGAlefHandle cberg_interaction_result_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_interaction_result_to_json(CBERGAlefHandle handle);
+char *cberg_interaction_result_to_json(CbergHandle handle);
 
 /**
  * Free a `InteractionResult` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_interaction_result_free(CBERGAlefHandle handle);
+void cberg_interaction_result_free(CbergHandle handle);
 
 /**
  * Get the `action_results` field from a `InteractionResult`.
@@ -3331,14 +3325,14 @@ void cberg_interaction_result_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_interaction_result_action_results(CBERGAlefHandle handle);
+char *cberg_interaction_result_action_results(CbergHandle handle);
 
 /**
  * Number of elements in the `action_results` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_interaction_result_action_results_len(CBERGAlefHandle handle);
+uintptr_t cberg_interaction_result_action_results_len(CbergHandle handle);
 
 /**
  * Get one element of the `action_results` list as an owned `ActionResult` handle.
@@ -3348,8 +3342,8 @@ uintptr_t cberg_interaction_result_action_results_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_interaction_result_action_results_get(CBERGAlefHandle handle,
-                                                            uintptr_t index);
+CbergHandle cberg_interaction_result_action_results_get(CbergHandle handle,
+                                                        uintptr_t index);
 
 /**
  * Get the `final_html` field from a `InteractionResult`.
@@ -3358,7 +3352,7 @@ CBERGAlefHandle cberg_interaction_result_action_results_get(CBERGAlefHandle hand
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_interaction_result_final_html(CBERGAlefHandle handle);
+char *cberg_interaction_result_final_html(CbergHandle handle);
 
 /**
  * Get the `final_url` field from a `InteractionResult`.
@@ -3367,7 +3361,7 @@ char *cberg_interaction_result_final_html(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_interaction_result_final_url(CBERGAlefHandle handle);
+char *cberg_interaction_result_final_url(CbergHandle handle);
 
 /**
  * Get the `screenshot_base64` field from a `InteractionResult`.
@@ -3376,7 +3370,7 @@ char *cberg_interaction_result_final_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_interaction_result_screenshot_base64(CBERGAlefHandle handle);
+char *cberg_interaction_result_screenshot_base64(CbergHandle handle);
 
 /**
  * Get the `ssrf_refused_urls` field from a `InteractionResult`.
@@ -3385,7 +3379,7 @@ char *cberg_interaction_result_screenshot_base64(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_interaction_result_ssrf_refused_urls(CBERGAlefHandle handle);
+char *cberg_interaction_result_ssrf_refused_urls(CbergHandle handle);
 
 /**
  * Create a `JsonLdEntry` from a JSON string. Returns null on failure.
@@ -3393,7 +3387,7 @@ char *cberg_interaction_result_ssrf_refused_urls(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_json_ld_entry_free`.
  */
-CBERGAlefHandle cberg_json_ld_entry_from_json(const char *json);
+CbergHandle cberg_json_ld_entry_from_json(const char *json);
 
 /**
  * Serialize a `JsonLdEntry` to a JSON string. Returns null on failure.
@@ -3401,14 +3395,14 @@ CBERGAlefHandle cberg_json_ld_entry_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_json_ld_entry_to_json(CBERGAlefHandle handle);
+char *cberg_json_ld_entry_to_json(CbergHandle handle);
 
 /**
  * Free a `JsonLdEntry` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_json_ld_entry_free(CBERGAlefHandle handle);
+void cberg_json_ld_entry_free(CbergHandle handle);
 
 /**
  * Get the `schema_type` field from a `JsonLdEntry`.
@@ -3417,7 +3411,7 @@ void cberg_json_ld_entry_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_json_ld_entry_schema_type(CBERGAlefHandle handle);
+char *cberg_json_ld_entry_schema_type(CbergHandle handle);
 
 /**
  * Get the `name` field from a `JsonLdEntry`.
@@ -3426,7 +3420,7 @@ char *cberg_json_ld_entry_schema_type(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_json_ld_entry_name(CBERGAlefHandle handle);
+char *cberg_json_ld_entry_name(CbergHandle handle);
 
 /**
  * Get the `raw` field from a `JsonLdEntry`.
@@ -3435,7 +3429,7 @@ char *cberg_json_ld_entry_name(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_json_ld_entry_raw(CBERGAlefHandle handle);
+char *cberg_json_ld_entry_raw(CbergHandle handle);
 
 /**
  * Create a `LinkInfo` from a JSON string. Returns null on failure.
@@ -3443,7 +3437,7 @@ char *cberg_json_ld_entry_raw(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_link_info_free`.
  */
-CBERGAlefHandle cberg_link_info_from_json(const char *json);
+CbergHandle cberg_link_info_from_json(const char *json);
 
 /**
  * Serialize a `LinkInfo` to a JSON string. Returns null on failure.
@@ -3451,14 +3445,14 @@ CBERGAlefHandle cberg_link_info_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_link_info_to_json(CBERGAlefHandle handle);
+char *cberg_link_info_to_json(CbergHandle handle);
 
 /**
  * Free a `LinkInfo` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_link_info_free(CBERGAlefHandle handle);
+void cberg_link_info_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `LinkInfo`.
@@ -3467,7 +3461,7 @@ void cberg_link_info_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_link_info_url(CBERGAlefHandle handle);
+char *cberg_link_info_url(CbergHandle handle);
 
 /**
  * Get the `text` field from a `LinkInfo`.
@@ -3476,7 +3470,7 @@ char *cberg_link_info_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_link_info_text(CBERGAlefHandle handle);
+char *cberg_link_info_text(CbergHandle handle);
 
 /**
  * Get the `link_type` field from a `LinkInfo`.
@@ -3485,7 +3479,7 @@ char *cberg_link_info_text(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_link_info_link_type(CBERGAlefHandle handle);
+CbergHandle cberg_link_info_link_type(CbergHandle handle);
 
 /**
  * Get the `rel` field from a `LinkInfo`.
@@ -3494,14 +3488,14 @@ CBERGAlefHandle cberg_link_info_link_type(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_link_info_rel(CBERGAlefHandle handle);
+char *cberg_link_info_rel(CbergHandle handle);
 
 /**
  * Get the `nofollow` field from a `LinkInfo`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_link_info_nofollow(CBERGAlefHandle handle);
+int32_t cberg_link_info_nofollow(CbergHandle handle);
 
 /**
  * Get the `original_url` field from a `LinkInfo`.
@@ -3510,7 +3504,7 @@ int32_t cberg_link_info_nofollow(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_link_info_original_url(CBERGAlefHandle handle);
+char *cberg_link_info_original_url(CbergHandle handle);
 
 /**
  * Create a `MapResult` from a JSON string. Returns null on failure.
@@ -3518,7 +3512,7 @@ char *cberg_link_info_original_url(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_map_result_free`.
  */
-CBERGAlefHandle cberg_map_result_from_json(const char *json);
+CbergHandle cberg_map_result_from_json(const char *json);
 
 /**
  * Serialize a `MapResult` to a JSON string. Returns null on failure.
@@ -3526,14 +3520,14 @@ CBERGAlefHandle cberg_map_result_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_map_result_to_json(CBERGAlefHandle handle);
+char *cberg_map_result_to_json(CbergHandle handle);
 
 /**
  * Free a `MapResult` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_map_result_free(CBERGAlefHandle handle);
+void cberg_map_result_free(CbergHandle handle);
 
 /**
  * Get the `urls` field from a `MapResult`.
@@ -3542,14 +3536,14 @@ void cberg_map_result_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_map_result_urls(CBERGAlefHandle handle);
+char *cberg_map_result_urls(CbergHandle handle);
 
 /**
  * Number of elements in the `urls` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_map_result_urls_len(CBERGAlefHandle handle);
+uintptr_t cberg_map_result_urls_len(CbergHandle handle);
 
 /**
  * Get one element of the `urls` list as an owned `SitemapUrl` handle.
@@ -3559,8 +3553,8 @@ uintptr_t cberg_map_result_urls_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_map_result_urls_get(CBERGAlefHandle handle,
-                                          uintptr_t index);
+CbergHandle cberg_map_result_urls_get(CbergHandle handle,
+                                      uintptr_t index);
 
 /**
  * Create a `MarkdownResult` from a JSON string. Returns null on failure.
@@ -3568,7 +3562,7 @@ CBERGAlefHandle cberg_map_result_urls_get(CBERGAlefHandle handle,
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_markdown_result_free`.
  */
-CBERGAlefHandle cberg_markdown_result_from_json(const char *json);
+CbergHandle cberg_markdown_result_from_json(const char *json);
 
 /**
  * Serialize a `MarkdownResult` to a JSON string. Returns null on failure.
@@ -3576,14 +3570,14 @@ CBERGAlefHandle cberg_markdown_result_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_markdown_result_to_json(CBERGAlefHandle handle);
+char *cberg_markdown_result_to_json(CbergHandle handle);
 
 /**
  * Free a `MarkdownResult` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_markdown_result_free(CBERGAlefHandle handle);
+void cberg_markdown_result_free(CbergHandle handle);
 
 /**
  * Get the `content` field from a `MarkdownResult`.
@@ -3592,7 +3586,7 @@ void cberg_markdown_result_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_markdown_result_content(CBERGAlefHandle handle);
+char *cberg_markdown_result_content(CbergHandle handle);
 
 /**
  * Get the `document_structure` field from a `MarkdownResult`.
@@ -3601,7 +3595,7 @@ char *cberg_markdown_result_content(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_markdown_result_document_structure(CBERGAlefHandle handle);
+char *cberg_markdown_result_document_structure(CbergHandle handle);
 
 /**
  * Get the `tables` field from a `MarkdownResult`.
@@ -3610,7 +3604,7 @@ char *cberg_markdown_result_document_structure(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_markdown_result_tables(CBERGAlefHandle handle);
+char *cberg_markdown_result_tables(CbergHandle handle);
 
 /**
  * Get the `warnings` field from a `MarkdownResult`.
@@ -3619,14 +3613,14 @@ char *cberg_markdown_result_tables(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_markdown_result_warnings(CBERGAlefHandle handle);
+char *cberg_markdown_result_warnings(CbergHandle handle);
 
 /**
  * Get the `citations` field from a `MarkdownResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_markdown_result_citations(CBERGAlefHandle handle);
+int32_t cberg_markdown_result_citations(CbergHandle handle);
 
 /**
  * Get the `fit_content` field from a `MarkdownResult`.
@@ -3635,7 +3629,7 @@ int32_t cberg_markdown_result_citations(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_markdown_result_fit_content(CBERGAlefHandle handle);
+char *cberg_markdown_result_fit_content(CbergHandle handle);
 
 /**
  * Create a `PageMetadata` from a JSON string. Returns null on failure.
@@ -3643,7 +3637,7 @@ char *cberg_markdown_result_fit_content(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_page_metadata_free`.
  */
-CBERGAlefHandle cberg_page_metadata_from_json(const char *json);
+CbergHandle cberg_page_metadata_from_json(const char *json);
 
 /**
  * Serialize a `PageMetadata` to a JSON string. Returns null on failure.
@@ -3651,14 +3645,14 @@ CBERGAlefHandle cberg_page_metadata_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_page_metadata_to_json(CBERGAlefHandle handle);
+char *cberg_page_metadata_to_json(CbergHandle handle);
 
 /**
  * Free a `PageMetadata` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_page_metadata_free(CBERGAlefHandle handle);
+void cberg_page_metadata_free(CbergHandle handle);
 
 /**
  * Get the `title` field from a `PageMetadata`.
@@ -3667,7 +3661,7 @@ void cberg_page_metadata_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_title(CBERGAlefHandle handle);
+char *cberg_page_metadata_title(CbergHandle handle);
 
 /**
  * Get the `description` field from a `PageMetadata`.
@@ -3676,7 +3670,7 @@ char *cberg_page_metadata_title(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_description(CBERGAlefHandle handle);
+char *cberg_page_metadata_description(CbergHandle handle);
 
 /**
  * Get the `canonical_url` field from a `PageMetadata`.
@@ -3685,7 +3679,7 @@ char *cberg_page_metadata_description(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_canonical_url(CBERGAlefHandle handle);
+char *cberg_page_metadata_canonical_url(CbergHandle handle);
 
 /**
  * Get the `keywords` field from a `PageMetadata`.
@@ -3694,7 +3688,7 @@ char *cberg_page_metadata_canonical_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_keywords(CBERGAlefHandle handle);
+char *cberg_page_metadata_keywords(CbergHandle handle);
 
 /**
  * Get the `author` field from a `PageMetadata`.
@@ -3703,7 +3697,7 @@ char *cberg_page_metadata_keywords(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_author(CBERGAlefHandle handle);
+char *cberg_page_metadata_author(CbergHandle handle);
 
 /**
  * Get the `viewport` field from a `PageMetadata`.
@@ -3712,7 +3706,7 @@ char *cberg_page_metadata_author(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_viewport(CBERGAlefHandle handle);
+char *cberg_page_metadata_viewport(CbergHandle handle);
 
 /**
  * Get the `theme_color` field from a `PageMetadata`.
@@ -3721,7 +3715,7 @@ char *cberg_page_metadata_viewport(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_theme_color(CBERGAlefHandle handle);
+char *cberg_page_metadata_theme_color(CbergHandle handle);
 
 /**
  * Get the `generator` field from a `PageMetadata`.
@@ -3730,7 +3724,7 @@ char *cberg_page_metadata_theme_color(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_generator(CBERGAlefHandle handle);
+char *cberg_page_metadata_generator(CbergHandle handle);
 
 /**
  * Get the `robots` field from a `PageMetadata`.
@@ -3739,7 +3733,7 @@ char *cberg_page_metadata_generator(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_robots(CBERGAlefHandle handle);
+char *cberg_page_metadata_robots(CbergHandle handle);
 
 /**
  * Get the `html_lang` field from a `PageMetadata`.
@@ -3748,7 +3742,7 @@ char *cberg_page_metadata_robots(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_html_lang(CBERGAlefHandle handle);
+char *cberg_page_metadata_html_lang(CbergHandle handle);
 
 /**
  * Get the `html_dir` field from a `PageMetadata`.
@@ -3757,7 +3751,7 @@ char *cberg_page_metadata_html_lang(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_html_dir(CBERGAlefHandle handle);
+char *cberg_page_metadata_html_dir(CbergHandle handle);
 
 /**
  * Get the `og_title` field from a `PageMetadata`.
@@ -3766,7 +3760,7 @@ char *cberg_page_metadata_html_dir(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_og_title(CBERGAlefHandle handle);
+char *cberg_page_metadata_og_title(CbergHandle handle);
 
 /**
  * Get the `og_type` field from a `PageMetadata`.
@@ -3775,7 +3769,7 @@ char *cberg_page_metadata_og_title(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_og_type(CBERGAlefHandle handle);
+char *cberg_page_metadata_og_type(CbergHandle handle);
 
 /**
  * Get the `og_image` field from a `PageMetadata`.
@@ -3784,7 +3778,7 @@ char *cberg_page_metadata_og_type(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_og_image(CBERGAlefHandle handle);
+char *cberg_page_metadata_og_image(CbergHandle handle);
 
 /**
  * Get the `og_description` field from a `PageMetadata`.
@@ -3793,7 +3787,7 @@ char *cberg_page_metadata_og_image(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_og_description(CBERGAlefHandle handle);
+char *cberg_page_metadata_og_description(CbergHandle handle);
 
 /**
  * Get the `og_url` field from a `PageMetadata`.
@@ -3802,7 +3796,7 @@ char *cberg_page_metadata_og_description(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_og_url(CBERGAlefHandle handle);
+char *cberg_page_metadata_og_url(CbergHandle handle);
 
 /**
  * Get the `og_site_name` field from a `PageMetadata`.
@@ -3811,7 +3805,7 @@ char *cberg_page_metadata_og_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_og_site_name(CBERGAlefHandle handle);
+char *cberg_page_metadata_og_site_name(CbergHandle handle);
 
 /**
  * Get the `og_locale` field from a `PageMetadata`.
@@ -3820,7 +3814,7 @@ char *cberg_page_metadata_og_site_name(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_og_locale(CBERGAlefHandle handle);
+char *cberg_page_metadata_og_locale(CbergHandle handle);
 
 /**
  * Get the `og_video` field from a `PageMetadata`.
@@ -3829,7 +3823,7 @@ char *cberg_page_metadata_og_locale(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_og_video(CBERGAlefHandle handle);
+char *cberg_page_metadata_og_video(CbergHandle handle);
 
 /**
  * Get the `og_audio` field from a `PageMetadata`.
@@ -3838,7 +3832,7 @@ char *cberg_page_metadata_og_video(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_og_audio(CBERGAlefHandle handle);
+char *cberg_page_metadata_og_audio(CbergHandle handle);
 
 /**
  * Get the `og_locale_alternates` field from a `PageMetadata`.
@@ -3847,7 +3841,7 @@ char *cberg_page_metadata_og_audio(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_og_locale_alternates(CBERGAlefHandle handle);
+char *cberg_page_metadata_og_locale_alternates(CbergHandle handle);
 
 /**
  * Get the `twitter_card` field from a `PageMetadata`.
@@ -3856,7 +3850,7 @@ char *cberg_page_metadata_og_locale_alternates(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_twitter_card(CBERGAlefHandle handle);
+char *cberg_page_metadata_twitter_card(CbergHandle handle);
 
 /**
  * Get the `twitter_title` field from a `PageMetadata`.
@@ -3865,7 +3859,7 @@ char *cberg_page_metadata_twitter_card(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_twitter_title(CBERGAlefHandle handle);
+char *cberg_page_metadata_twitter_title(CbergHandle handle);
 
 /**
  * Get the `twitter_description` field from a `PageMetadata`.
@@ -3874,7 +3868,7 @@ char *cberg_page_metadata_twitter_title(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_twitter_description(CBERGAlefHandle handle);
+char *cberg_page_metadata_twitter_description(CbergHandle handle);
 
 /**
  * Get the `twitter_image` field from a `PageMetadata`.
@@ -3883,7 +3877,7 @@ char *cberg_page_metadata_twitter_description(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_twitter_image(CBERGAlefHandle handle);
+char *cberg_page_metadata_twitter_image(CbergHandle handle);
 
 /**
  * Get the `twitter_site` field from a `PageMetadata`.
@@ -3892,7 +3886,7 @@ char *cberg_page_metadata_twitter_image(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_twitter_site(CBERGAlefHandle handle);
+char *cberg_page_metadata_twitter_site(CbergHandle handle);
 
 /**
  * Get the `twitter_creator` field from a `PageMetadata`.
@@ -3901,7 +3895,7 @@ char *cberg_page_metadata_twitter_site(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_twitter_creator(CBERGAlefHandle handle);
+char *cberg_page_metadata_twitter_creator(CbergHandle handle);
 
 /**
  * Get the `dc_title` field from a `PageMetadata`.
@@ -3910,7 +3904,7 @@ char *cberg_page_metadata_twitter_creator(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_title(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_title(CbergHandle handle);
 
 /**
  * Get the `dc_creator` field from a `PageMetadata`.
@@ -3919,7 +3913,7 @@ char *cberg_page_metadata_dc_title(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_creator(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_creator(CbergHandle handle);
 
 /**
  * Get the `dc_subject` field from a `PageMetadata`.
@@ -3928,7 +3922,7 @@ char *cberg_page_metadata_dc_creator(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_subject(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_subject(CbergHandle handle);
 
 /**
  * Get the `dc_description` field from a `PageMetadata`.
@@ -3937,7 +3931,7 @@ char *cberg_page_metadata_dc_subject(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_description(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_description(CbergHandle handle);
 
 /**
  * Get the `dc_publisher` field from a `PageMetadata`.
@@ -3946,7 +3940,7 @@ char *cberg_page_metadata_dc_description(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_publisher(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_publisher(CbergHandle handle);
 
 /**
  * Get the `dc_date` field from a `PageMetadata`.
@@ -3955,7 +3949,7 @@ char *cberg_page_metadata_dc_publisher(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_date(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_date(CbergHandle handle);
 
 /**
  * Get the `dc_type` field from a `PageMetadata`.
@@ -3964,7 +3958,7 @@ char *cberg_page_metadata_dc_date(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_type(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_type(CbergHandle handle);
 
 /**
  * Get the `dc_format` field from a `PageMetadata`.
@@ -3973,7 +3967,7 @@ char *cberg_page_metadata_dc_type(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_format(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_format(CbergHandle handle);
 
 /**
  * Get the `dc_identifier` field from a `PageMetadata`.
@@ -3982,7 +3976,7 @@ char *cberg_page_metadata_dc_format(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_identifier(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_identifier(CbergHandle handle);
 
 /**
  * Get the `dc_language` field from a `PageMetadata`.
@@ -3991,7 +3985,7 @@ char *cberg_page_metadata_dc_identifier(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_language(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_language(CbergHandle handle);
 
 /**
  * Get the `dc_rights` field from a `PageMetadata`.
@@ -4000,7 +3994,7 @@ char *cberg_page_metadata_dc_language(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_dc_rights(CBERGAlefHandle handle);
+char *cberg_page_metadata_dc_rights(CbergHandle handle);
 
 /**
  * Get the `article` field from a `PageMetadata`.
@@ -4009,7 +4003,7 @@ char *cberg_page_metadata_dc_rights(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_page_metadata_article(CBERGAlefHandle handle);
+CbergHandle cberg_page_metadata_article(CbergHandle handle);
 
 /**
  * Get the `hreflangs` field from a `PageMetadata`.
@@ -4018,14 +4012,14 @@ CBERGAlefHandle cberg_page_metadata_article(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_hreflangs(CBERGAlefHandle handle);
+char *cberg_page_metadata_hreflangs(CbergHandle handle);
 
 /**
  * Number of elements in the `hreflangs` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_page_metadata_hreflangs_len(CBERGAlefHandle handle);
+uintptr_t cberg_page_metadata_hreflangs_len(CbergHandle handle);
 
 /**
  * Get one element of the `hreflangs` list as an owned `HreflangEntry` handle.
@@ -4035,8 +4029,8 @@ uintptr_t cberg_page_metadata_hreflangs_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_page_metadata_hreflangs_get(CBERGAlefHandle handle,
-                                                  uintptr_t index);
+CbergHandle cberg_page_metadata_hreflangs_get(CbergHandle handle,
+                                              uintptr_t index);
 
 /**
  * Get the `favicons` field from a `PageMetadata`.
@@ -4045,14 +4039,14 @@ CBERGAlefHandle cberg_page_metadata_hreflangs_get(CBERGAlefHandle handle,
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_favicons(CBERGAlefHandle handle);
+char *cberg_page_metadata_favicons(CbergHandle handle);
 
 /**
  * Number of elements in the `favicons` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_page_metadata_favicons_len(CBERGAlefHandle handle);
+uintptr_t cberg_page_metadata_favicons_len(CbergHandle handle);
 
 /**
  * Get one element of the `favicons` list as an owned `FaviconInfo` handle.
@@ -4062,8 +4056,8 @@ uintptr_t cberg_page_metadata_favicons_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_page_metadata_favicons_get(CBERGAlefHandle handle,
-                                                 uintptr_t index);
+CbergHandle cberg_page_metadata_favicons_get(CbergHandle handle,
+                                             uintptr_t index);
 
 /**
  * Get the `headings` field from a `PageMetadata`.
@@ -4072,14 +4066,14 @@ CBERGAlefHandle cberg_page_metadata_favicons_get(CBERGAlefHandle handle,
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_page_metadata_headings(CBERGAlefHandle handle);
+char *cberg_page_metadata_headings(CbergHandle handle);
 
 /**
  * Number of elements in the `headings` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_page_metadata_headings_len(CBERGAlefHandle handle);
+uintptr_t cberg_page_metadata_headings_len(CbergHandle handle);
 
 /**
  * Get one element of the `headings` list as an owned `HeadingInfo` handle.
@@ -4089,15 +4083,15 @@ uintptr_t cberg_page_metadata_headings_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_page_metadata_headings_get(CBERGAlefHandle handle,
-                                                 uintptr_t index);
+CbergHandle cberg_page_metadata_headings_get(CbergHandle handle,
+                                             uintptr_t index);
 
 /**
  * Get the `word_count` field from a `PageMetadata`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_page_metadata_word_count(CBERGAlefHandle handle);
+uintptr_t cberg_page_metadata_word_count(CbergHandle handle);
 
 /**
  * Report whether the `word_count` field on a `PageMetadata` is `Some`.
@@ -4110,7 +4104,7 @@ uintptr_t cberg_page_metadata_word_count(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_page_metadata_has_word_count(CBERGAlefHandle handle);
+int32_t cberg_page_metadata_has_word_count(CbergHandle handle);
 
 /**
  * Create a `ProxyConfig` from a JSON string. Returns null on failure.
@@ -4118,7 +4112,7 @@ int32_t cberg_page_metadata_has_word_count(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_proxy_config_free`.
  */
-CBERGAlefHandle cberg_proxy_config_from_json(const char *json);
+CbergHandle cberg_proxy_config_from_json(const char *json);
 
 /**
  * Serialize a `ProxyConfig` to a JSON string. Returns null on failure.
@@ -4126,14 +4120,14 @@ CBERGAlefHandle cberg_proxy_config_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_proxy_config_to_json(CBERGAlefHandle handle);
+char *cberg_proxy_config_to_json(CbergHandle handle);
 
 /**
  * Free a `ProxyConfig` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_proxy_config_free(CBERGAlefHandle handle);
+void cberg_proxy_config_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `ProxyConfig`.
@@ -4142,7 +4136,7 @@ void cberg_proxy_config_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_proxy_config_url(CBERGAlefHandle handle);
+char *cberg_proxy_config_url(CbergHandle handle);
 
 /**
  * Get the `username` field from a `ProxyConfig`.
@@ -4151,7 +4145,7 @@ char *cberg_proxy_config_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_proxy_config_username(CBERGAlefHandle handle);
+char *cberg_proxy_config_username(CbergHandle handle);
 
 /**
  * Get the `password` field from a `ProxyConfig`.
@@ -4160,7 +4154,7 @@ char *cberg_proxy_config_username(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_proxy_config_password(CBERGAlefHandle handle);
+char *cberg_proxy_config_password(CbergHandle handle);
 
 /**
  * Create a `ResponseMeta` from a JSON string. Returns null on failure.
@@ -4168,7 +4162,7 @@ char *cberg_proxy_config_password(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_response_meta_free`.
  */
-CBERGAlefHandle cberg_response_meta_from_json(const char *json);
+CbergHandle cberg_response_meta_from_json(const char *json);
 
 /**
  * Serialize a `ResponseMeta` to a JSON string. Returns null on failure.
@@ -4176,14 +4170,14 @@ CBERGAlefHandle cberg_response_meta_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_response_meta_to_json(CBERGAlefHandle handle);
+char *cberg_response_meta_to_json(CbergHandle handle);
 
 /**
  * Free a `ResponseMeta` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_response_meta_free(CBERGAlefHandle handle);
+void cberg_response_meta_free(CbergHandle handle);
 
 /**
  * Get the `etag` field from a `ResponseMeta`.
@@ -4192,7 +4186,7 @@ void cberg_response_meta_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_response_meta_etag(CBERGAlefHandle handle);
+char *cberg_response_meta_etag(CbergHandle handle);
 
 /**
  * Get the `last_modified` field from a `ResponseMeta`.
@@ -4201,7 +4195,7 @@ char *cberg_response_meta_etag(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_response_meta_last_modified(CBERGAlefHandle handle);
+char *cberg_response_meta_last_modified(CbergHandle handle);
 
 /**
  * Get the `cache_control` field from a `ResponseMeta`.
@@ -4210,7 +4204,7 @@ char *cberg_response_meta_last_modified(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_response_meta_cache_control(CBERGAlefHandle handle);
+char *cberg_response_meta_cache_control(CbergHandle handle);
 
 /**
  * Get the `server` field from a `ResponseMeta`.
@@ -4219,7 +4213,7 @@ char *cberg_response_meta_cache_control(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_response_meta_server(CBERGAlefHandle handle);
+char *cberg_response_meta_server(CbergHandle handle);
 
 /**
  * Get the `x_powered_by` field from a `ResponseMeta`.
@@ -4228,7 +4222,7 @@ char *cberg_response_meta_server(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_response_meta_x_powered_by(CBERGAlefHandle handle);
+char *cberg_response_meta_x_powered_by(CbergHandle handle);
 
 /**
  * Get the `content_language` field from a `ResponseMeta`.
@@ -4237,7 +4231,7 @@ char *cberg_response_meta_x_powered_by(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_response_meta_content_language(CBERGAlefHandle handle);
+char *cberg_response_meta_content_language(CbergHandle handle);
 
 /**
  * Get the `content_encoding` field from a `ResponseMeta`.
@@ -4246,7 +4240,7 @@ char *cberg_response_meta_content_language(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_response_meta_content_encoding(CBERGAlefHandle handle);
+char *cberg_response_meta_content_encoding(CbergHandle handle);
 
 /**
  * Create a `ScrapeResult` from a JSON string. Returns null on failure.
@@ -4254,7 +4248,7 @@ char *cberg_response_meta_content_encoding(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_scrape_result_free`.
  */
-CBERGAlefHandle cberg_scrape_result_from_json(const char *json);
+CbergHandle cberg_scrape_result_from_json(const char *json);
 
 /**
  * Serialize a `ScrapeResult` to a JSON string. Returns null on failure.
@@ -4262,21 +4256,21 @@ CBERGAlefHandle cberg_scrape_result_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_scrape_result_to_json(CBERGAlefHandle handle);
+char *cberg_scrape_result_to_json(CbergHandle handle);
 
 /**
  * Free a `ScrapeResult` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_scrape_result_free(CBERGAlefHandle handle);
+void cberg_scrape_result_free(CbergHandle handle);
 
 /**
  * Get the `status_code` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint16_t cberg_scrape_result_status_code(CBERGAlefHandle handle);
+uint16_t cberg_scrape_result_status_code(CbergHandle handle);
 
 /**
  * Get the `final_url` field from a `ScrapeResult`.
@@ -4285,7 +4279,7 @@ uint16_t cberg_scrape_result_status_code(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_final_url(CBERGAlefHandle handle);
+char *cberg_scrape_result_final_url(CbergHandle handle);
 
 /**
  * Get the `content_type` field from a `ScrapeResult`.
@@ -4294,7 +4288,7 @@ char *cberg_scrape_result_final_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_content_type(CBERGAlefHandle handle);
+char *cberg_scrape_result_content_type(CbergHandle handle);
 
 /**
  * Get the `html` field from a `ScrapeResult`.
@@ -4303,14 +4297,14 @@ char *cberg_scrape_result_content_type(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_html(CBERGAlefHandle handle);
+char *cberg_scrape_result_html(CbergHandle handle);
 
 /**
  * Get the `body_size` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uintptr_t cberg_scrape_result_body_size(CBERGAlefHandle handle);
+uintptr_t cberg_scrape_result_body_size(CbergHandle handle);
 
 /**
  * Get the `metadata` field from a `ScrapeResult`.
@@ -4319,7 +4313,7 @@ uintptr_t cberg_scrape_result_body_size(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_metadata(CBERGAlefHandle handle);
+CbergHandle cberg_scrape_result_metadata(CbergHandle handle);
 
 /**
  * Get the `links` field from a `ScrapeResult`.
@@ -4328,14 +4322,14 @@ CBERGAlefHandle cberg_scrape_result_metadata(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_links(CBERGAlefHandle handle);
+char *cberg_scrape_result_links(CbergHandle handle);
 
 /**
  * Number of elements in the `links` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_scrape_result_links_len(CBERGAlefHandle handle);
+uintptr_t cberg_scrape_result_links_len(CbergHandle handle);
 
 /**
  * Get one element of the `links` list as an owned `LinkInfo` handle.
@@ -4345,8 +4339,8 @@ uintptr_t cberg_scrape_result_links_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_links_get(CBERGAlefHandle handle,
-                                              uintptr_t index);
+CbergHandle cberg_scrape_result_links_get(CbergHandle handle,
+                                          uintptr_t index);
 
 /**
  * Get the `images` field from a `ScrapeResult`.
@@ -4355,14 +4349,14 @@ CBERGAlefHandle cberg_scrape_result_links_get(CBERGAlefHandle handle,
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_images(CBERGAlefHandle handle);
+char *cberg_scrape_result_images(CbergHandle handle);
 
 /**
  * Number of elements in the `images` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_scrape_result_images_len(CBERGAlefHandle handle);
+uintptr_t cberg_scrape_result_images_len(CbergHandle handle);
 
 /**
  * Get one element of the `images` list as an owned `ImageInfo` handle.
@@ -4372,8 +4366,8 @@ uintptr_t cberg_scrape_result_images_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_images_get(CBERGAlefHandle handle,
-                                               uintptr_t index);
+CbergHandle cberg_scrape_result_images_get(CbergHandle handle,
+                                           uintptr_t index);
 
 /**
  * Get the `feeds` field from a `ScrapeResult`.
@@ -4382,14 +4376,14 @@ CBERGAlefHandle cberg_scrape_result_images_get(CBERGAlefHandle handle,
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_feeds(CBERGAlefHandle handle);
+char *cberg_scrape_result_feeds(CbergHandle handle);
 
 /**
  * Number of elements in the `feeds` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_scrape_result_feeds_len(CBERGAlefHandle handle);
+uintptr_t cberg_scrape_result_feeds_len(CbergHandle handle);
 
 /**
  * Get one element of the `feeds` list as an owned `FeedInfo` handle.
@@ -4399,8 +4393,8 @@ uintptr_t cberg_scrape_result_feeds_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_feeds_get(CBERGAlefHandle handle,
-                                              uintptr_t index);
+CbergHandle cberg_scrape_result_feeds_get(CbergHandle handle,
+                                          uintptr_t index);
 
 /**
  * Get the `json_ld` field from a `ScrapeResult`.
@@ -4409,14 +4403,14 @@ CBERGAlefHandle cberg_scrape_result_feeds_get(CBERGAlefHandle handle,
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_json_ld(CBERGAlefHandle handle);
+char *cberg_scrape_result_json_ld(CbergHandle handle);
 
 /**
  * Number of elements in the `json_ld` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_scrape_result_json_ld_len(CBERGAlefHandle handle);
+uintptr_t cberg_scrape_result_json_ld_len(CbergHandle handle);
 
 /**
  * Get one element of the `json_ld` list as an owned `JsonLdEntry` handle.
@@ -4426,22 +4420,22 @@ uintptr_t cberg_scrape_result_json_ld_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_json_ld_get(CBERGAlefHandle handle,
-                                                uintptr_t index);
+CbergHandle cberg_scrape_result_json_ld_get(CbergHandle handle,
+                                            uintptr_t index);
 
 /**
  * Get the `is_allowed` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_scrape_result_is_allowed(CBERGAlefHandle handle);
+int32_t cberg_scrape_result_is_allowed(CbergHandle handle);
 
 /**
  * Get the `crawl_delay` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint64_t cberg_scrape_result_crawl_delay(CBERGAlefHandle handle);
+uint64_t cberg_scrape_result_crawl_delay(CbergHandle handle);
 
 /**
  * Report whether the `crawl_delay` field on a `ScrapeResult` is `Some`.
@@ -4454,21 +4448,21 @@ uint64_t cberg_scrape_result_crawl_delay(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_scrape_result_has_crawl_delay(CBERGAlefHandle handle);
+int32_t cberg_scrape_result_has_crawl_delay(CbergHandle handle);
 
 /**
  * Get the `noindex_detected` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_scrape_result_noindex_detected(CBERGAlefHandle handle);
+int32_t cberg_scrape_result_noindex_detected(CbergHandle handle);
 
 /**
  * Get the `nofollow_detected` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_scrape_result_nofollow_detected(CBERGAlefHandle handle);
+int32_t cberg_scrape_result_nofollow_detected(CbergHandle handle);
 
 /**
  * Get the `x_robots_tag` field from a `ScrapeResult`.
@@ -4477,21 +4471,21 @@ int32_t cberg_scrape_result_nofollow_detected(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_x_robots_tag(CBERGAlefHandle handle);
+char *cberg_scrape_result_x_robots_tag(CbergHandle handle);
 
 /**
  * Get the `is_pdf` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_scrape_result_is_pdf(CBERGAlefHandle handle);
+int32_t cberg_scrape_result_is_pdf(CbergHandle handle);
 
 /**
  * Get the `was_skipped` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_scrape_result_was_skipped(CBERGAlefHandle handle);
+int32_t cberg_scrape_result_was_skipped(CbergHandle handle);
 
 /**
  * Get the `detected_charset` field from a `ScrapeResult`.
@@ -4500,14 +4494,14 @@ int32_t cberg_scrape_result_was_skipped(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_detected_charset(CBERGAlefHandle handle);
+char *cberg_scrape_result_detected_charset(CbergHandle handle);
 
 /**
  * Get the `auth_header_sent` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_scrape_result_auth_header_sent(CBERGAlefHandle handle);
+int32_t cberg_scrape_result_auth_header_sent(CbergHandle handle);
 
 /**
  * Get the `response_meta` field from a `ScrapeResult`.
@@ -4516,7 +4510,7 @@ int32_t cberg_scrape_result_auth_header_sent(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_response_meta(CBERGAlefHandle handle);
+CbergHandle cberg_scrape_result_response_meta(CbergHandle handle);
 
 /**
  * Get the `assets` field from a `ScrapeResult`.
@@ -4525,14 +4519,14 @@ CBERGAlefHandle cberg_scrape_result_response_meta(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_assets(CBERGAlefHandle handle);
+char *cberg_scrape_result_assets(CbergHandle handle);
 
 /**
  * Number of elements in the `assets` list. Returns 0 for `None` or an invalid handle.
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-uintptr_t cberg_scrape_result_assets_len(CBERGAlefHandle handle);
+uintptr_t cberg_scrape_result_assets_len(CbergHandle handle);
 
 /**
  * Get one element of the `assets` list as an owned `DownloadedAsset` handle.
@@ -4542,22 +4536,22 @@ uintptr_t cberg_scrape_result_assets_len(CBERGAlefHandle handle);
  * # Safety
  * `handle` must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_assets_get(CBERGAlefHandle handle,
-                                               uintptr_t index);
+CbergHandle cberg_scrape_result_assets_get(CbergHandle handle,
+                                           uintptr_t index);
 
 /**
  * Get the `js_render_hint` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_scrape_result_js_render_hint(CBERGAlefHandle handle);
+int32_t cberg_scrape_result_js_render_hint(CbergHandle handle);
 
 /**
  * Get the `browser_used` field from a `ScrapeResult`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_scrape_result_browser_used(CBERGAlefHandle handle);
+int32_t cberg_scrape_result_browser_used(CbergHandle handle);
 
 /**
  * Get the `markdown` field from a `ScrapeResult`.
@@ -4566,7 +4560,7 @@ int32_t cberg_scrape_result_browser_used(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_markdown(CBERGAlefHandle handle);
+CbergHandle cberg_scrape_result_markdown(CbergHandle handle);
 
 /**
  * Get the `extracted_data` field from a `ScrapeResult`.
@@ -4575,7 +4569,7 @@ CBERGAlefHandle cberg_scrape_result_markdown(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_extracted_data(CBERGAlefHandle handle);
+char *cberg_scrape_result_extracted_data(CbergHandle handle);
 
 /**
  * Get the `extraction_meta` field from a `ScrapeResult`.
@@ -4584,7 +4578,7 @@ char *cberg_scrape_result_extracted_data(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_extraction_meta(CBERGAlefHandle handle);
+CbergHandle cberg_scrape_result_extraction_meta(CbergHandle handle);
 
 /**
  * Get the `screenshot_base64` field from a `ScrapeResult`.
@@ -4593,7 +4587,7 @@ CBERGAlefHandle cberg_scrape_result_extraction_meta(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_screenshot_base64(CBERGAlefHandle handle);
+char *cberg_scrape_result_screenshot_base64(CbergHandle handle);
 
 /**
  * Get the `downloaded_document` field from a `ScrapeResult`.
@@ -4602,7 +4596,7 @@ char *cberg_scrape_result_screenshot_base64(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_downloaded_document(CBERGAlefHandle handle);
+CbergHandle cberg_scrape_result_downloaded_document(CbergHandle handle);
 
 /**
  * Get the `browser` field from a `ScrapeResult`.
@@ -4611,7 +4605,7 @@ CBERGAlefHandle cberg_scrape_result_downloaded_document(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-CBERGAlefHandle cberg_scrape_result_browser(CBERGAlefHandle handle);
+CbergHandle cberg_scrape_result_browser(CbergHandle handle);
 
 /**
  * Get the `ssrf_refused_urls` field from a `ScrapeResult`.
@@ -4620,7 +4614,7 @@ CBERGAlefHandle cberg_scrape_result_browser(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_scrape_result_ssrf_refused_urls(CBERGAlefHandle handle);
+char *cberg_scrape_result_ssrf_refused_urls(CbergHandle handle);
 
 /**
  * Create a `SitemapUrl` from a JSON string. Returns null on failure.
@@ -4628,7 +4622,7 @@ char *cberg_scrape_result_ssrf_refused_urls(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_sitemap_url_free`.
  */
-CBERGAlefHandle cberg_sitemap_url_from_json(const char *json);
+CbergHandle cberg_sitemap_url_from_json(const char *json);
 
 /**
  * Serialize a `SitemapUrl` to a JSON string. Returns null on failure.
@@ -4636,14 +4630,14 @@ CBERGAlefHandle cberg_sitemap_url_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_sitemap_url_to_json(CBERGAlefHandle handle);
+char *cberg_sitemap_url_to_json(CbergHandle handle);
 
 /**
  * Free a `SitemapUrl` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_sitemap_url_free(CBERGAlefHandle handle);
+void cberg_sitemap_url_free(CbergHandle handle);
 
 /**
  * Get the `url` field from a `SitemapUrl`.
@@ -4652,7 +4646,7 @@ void cberg_sitemap_url_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_sitemap_url_url(CBERGAlefHandle handle);
+char *cberg_sitemap_url_url(CbergHandle handle);
 
 /**
  * Get the `lastmod` field from a `SitemapUrl`.
@@ -4661,7 +4655,7 @@ char *cberg_sitemap_url_url(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_sitemap_url_lastmod(CBERGAlefHandle handle);
+char *cberg_sitemap_url_lastmod(CbergHandle handle);
 
 /**
  * Get the `changefreq` field from a `SitemapUrl`.
@@ -4670,7 +4664,7 @@ char *cberg_sitemap_url_lastmod(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_sitemap_url_changefreq(CBERGAlefHandle handle);
+char *cberg_sitemap_url_changefreq(CbergHandle handle);
 
 /**
  * Get the `priority` field from a `SitemapUrl`.
@@ -4679,7 +4673,7 @@ char *cberg_sitemap_url_changefreq(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_sitemap_url_priority(CBERGAlefHandle handle);
+char *cberg_sitemap_url_priority(CbergHandle handle);
 
 /**
  * Create a `SsrfPolicy` from a JSON string. Returns null on failure.
@@ -4687,7 +4681,7 @@ char *cberg_sitemap_url_priority(CBERGAlefHandle handle);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_ssrf_policy_free`.
  */
-CBERGAlefHandle cberg_ssrf_policy_from_json(const char *json);
+CbergHandle cberg_ssrf_policy_from_json(const char *json);
 
 /**
  * Serialize a `SsrfPolicy` to a JSON string. Returns null on failure.
@@ -4695,21 +4689,21 @@ CBERGAlefHandle cberg_ssrf_policy_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_ssrf_policy_to_json(CBERGAlefHandle handle);
+char *cberg_ssrf_policy_to_json(CbergHandle handle);
 
 /**
  * Free a `SsrfPolicy` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_ssrf_policy_free(CBERGAlefHandle handle);
+void cberg_ssrf_policy_free(CbergHandle handle);
 
 /**
  * Get the `deny_private` field from a `SsrfPolicy`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_ssrf_policy_deny_private(CBERGAlefHandle handle);
+int32_t cberg_ssrf_policy_deny_private(CbergHandle handle);
 
 /**
  * Get the `allowlist` field from a `SsrfPolicy`.
@@ -4718,7 +4712,7 @@ int32_t cberg_ssrf_policy_deny_private(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_ssrf_policy_allowlist(CBERGAlefHandle handle);
+char *cberg_ssrf_policy_allowlist(CbergHandle handle);
 
 /**
  * Get the `denylist` field from a `SsrfPolicy`.
@@ -4727,14 +4721,14 @@ char *cberg_ssrf_policy_allowlist(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_ssrf_policy_denylist(CBERGAlefHandle handle);
+char *cberg_ssrf_policy_denylist(CbergHandle handle);
 
 /**
  * Get the `max_redirects` field from a `SsrfPolicy`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint8_t cberg_ssrf_policy_max_redirects(CBERGAlefHandle handle);
+uint8_t cberg_ssrf_policy_max_redirects(CbergHandle handle);
 
 /**
  * Get the `scheme_allowlist` field from a `SsrfPolicy`.
@@ -4743,13 +4737,13 @@ uint8_t cberg_ssrf_policy_max_redirects(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_ssrf_policy_scheme_allowlist(CBERGAlefHandle handle);
+char *cberg_ssrf_policy_scheme_allowlist(CbergHandle handle);
 
 /**
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_ssrf_policy_default(void);
+CbergHandle cberg_ssrf_policy_default(void);
 
 /**
  * Create a policy from environment variables.
@@ -4773,7 +4767,7 @@ CBERGAlefHandle cberg_ssrf_policy_default(void);
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_ssrf_policy_from_env(void);
+CbergHandle cberg_ssrf_policy_from_env(void);
 
 /**
  * Create a `WafBlockDetails` from a JSON string. Returns null on failure.
@@ -4781,7 +4775,7 @@ CBERGAlefHandle cberg_ssrf_policy_from_env(void);
  * JSON string must be valid UTF-8 and null-terminated.
  * Returned handle must be freed with `cberg_waf_block_details_free`.
  */
-CBERGAlefHandle cberg_waf_block_details_from_json(const char *json);
+CbergHandle cberg_waf_block_details_from_json(const char *json);
 
 /**
  * Serialize a `WafBlockDetails` to a JSON string. Returns null on failure.
@@ -4789,14 +4783,14 @@ CBERGAlefHandle cberg_waf_block_details_from_json(const char *json);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_waf_block_details_to_json(CBERGAlefHandle handle);
+char *cberg_waf_block_details_to_json(CbergHandle handle);
 
 /**
  * Free a `WafBlockDetails` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_waf_block_details_free(CBERGAlefHandle handle);
+void cberg_waf_block_details_free(CbergHandle handle);
 
 /**
  * Get the `vendor` field from a `WafBlockDetails`.
@@ -4805,14 +4799,14 @@ void cberg_waf_block_details_free(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_waf_block_details_vendor(CBERGAlefHandle handle);
+char *cberg_waf_block_details_vendor(CbergHandle handle);
 
 /**
  * Get the `status` field from a `WafBlockDetails`.
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-uint16_t cberg_waf_block_details_status(CBERGAlefHandle handle);
+uint16_t cberg_waf_block_details_status(CbergHandle handle);
 
 /**
  * Report whether the `status` field on a `WafBlockDetails` is `Some`.
@@ -4825,7 +4819,7 @@ uint16_t cberg_waf_block_details_status(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-int32_t cberg_waf_block_details_has_status(CBERGAlefHandle handle);
+int32_t cberg_waf_block_details_has_status(CbergHandle handle);
 
 /**
  * Get the `body_prefix` field from a `WafBlockDetails`.
@@ -4834,7 +4828,7 @@ int32_t cberg_waf_block_details_has_status(CBERGAlefHandle handle);
  * # Safety
  * Pointer must be a valid handle returned by this library.
  */
-char *cberg_waf_block_details_body_prefix(CBERGAlefHandle handle);
+char *cberg_waf_block_details_body_prefix(CbergHandle handle);
 
 /**
  * Convert an integer to a `AssetCategory` variant. Returns -1 on invalid input.
@@ -5066,7 +5060,7 @@ int32_t cberg_scroll_direction_from_str(const char *name);
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_asset_category_free(CBERGAlefHandle handle);
+void cberg_asset_category_free(CbergHandle handle);
 
 /**
  * Serialize a `AssetCategory` to a JSON string. Returns null on failure.
@@ -5074,7 +5068,7 @@ void cberg_asset_category_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_asset_category_to_json(CBERGAlefHandle handle);
+char *cberg_asset_category_to_json(CbergHandle handle);
 
 /**
  * Render a `AssetCategory` as its string representation
@@ -5084,14 +5078,14 @@ char *cberg_asset_category_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_asset_category_to_string(CBERGAlefHandle handle);
+char *cberg_asset_category_to_string(CbergHandle handle);
 
 /**
  * Free a `AuthConfig` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_auth_config_free(CBERGAlefHandle handle);
+void cberg_auth_config_free(CbergHandle handle);
 
 /**
  * Serialize a `AuthConfig` to a JSON string. Returns null on failure.
@@ -5099,7 +5093,7 @@ void cberg_auth_config_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_auth_config_to_json(CBERGAlefHandle handle);
+char *cberg_auth_config_to_json(CbergHandle handle);
 
 /**
  * Render a `AuthConfig` as its string representation
@@ -5109,14 +5103,14 @@ char *cberg_auth_config_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_auth_config_to_string(CBERGAlefHandle handle);
+char *cberg_auth_config_to_string(CbergHandle handle);
 
 /**
  * Free a `BrowserBackend` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_browser_backend_free(CBERGAlefHandle handle);
+void cberg_browser_backend_free(CbergHandle handle);
 
 /**
  * Serialize a `BrowserBackend` to a JSON string. Returns null on failure.
@@ -5124,7 +5118,7 @@ void cberg_browser_backend_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_browser_backend_to_json(CBERGAlefHandle handle);
+char *cberg_browser_backend_to_json(CbergHandle handle);
 
 /**
  * Render a `BrowserBackend` as its string representation
@@ -5134,14 +5128,14 @@ char *cberg_browser_backend_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_browser_backend_to_string(CBERGAlefHandle handle);
+char *cberg_browser_backend_to_string(CbergHandle handle);
 
 /**
  * Free a `BrowserMode` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_browser_mode_free(CBERGAlefHandle handle);
+void cberg_browser_mode_free(CbergHandle handle);
 
 /**
  * Serialize a `BrowserMode` to a JSON string. Returns null on failure.
@@ -5149,7 +5143,7 @@ void cberg_browser_mode_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_browser_mode_to_json(CBERGAlefHandle handle);
+char *cberg_browser_mode_to_json(CbergHandle handle);
 
 /**
  * Render a `BrowserMode` as its string representation
@@ -5159,14 +5153,14 @@ char *cberg_browser_mode_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_browser_mode_to_string(CBERGAlefHandle handle);
+char *cberg_browser_mode_to_string(CbergHandle handle);
 
 /**
  * Free a `BrowserWait` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_browser_wait_free(CBERGAlefHandle handle);
+void cberg_browser_wait_free(CbergHandle handle);
 
 /**
  * Serialize a `BrowserWait` to a JSON string. Returns null on failure.
@@ -5174,7 +5168,7 @@ void cberg_browser_wait_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_browser_wait_to_json(CBERGAlefHandle handle);
+char *cberg_browser_wait_to_json(CbergHandle handle);
 
 /**
  * Render a `BrowserWait` as its string representation
@@ -5184,14 +5178,14 @@ char *cberg_browser_wait_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_browser_wait_to_string(CBERGAlefHandle handle);
+char *cberg_browser_wait_to_string(CbergHandle handle);
 
 /**
  * Free a `ContentFilterKind` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_content_filter_kind_free(CBERGAlefHandle handle);
+void cberg_content_filter_kind_free(CbergHandle handle);
 
 /**
  * Serialize a `ContentFilterKind` to a JSON string. Returns null on failure.
@@ -5199,7 +5193,7 @@ void cberg_content_filter_kind_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_content_filter_kind_to_json(CBERGAlefHandle handle);
+char *cberg_content_filter_kind_to_json(CbergHandle handle);
 
 /**
  * Render a `ContentFilterKind` as its string representation
@@ -5209,14 +5203,14 @@ char *cberg_content_filter_kind_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_content_filter_kind_to_string(CBERGAlefHandle handle);
+char *cberg_content_filter_kind_to_string(CbergHandle handle);
 
 /**
  * Free a `CrawlEvent` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_crawl_event_free(CBERGAlefHandle handle);
+void cberg_crawl_event_free(CbergHandle handle);
 
 /**
  * Serialize a `CrawlEvent` to a JSON string. Returns null on failure.
@@ -5224,7 +5218,7 @@ void cberg_crawl_event_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_crawl_event_to_json(CBERGAlefHandle handle);
+char *cberg_crawl_event_to_json(CbergHandle handle);
 
 /**
  * Render a `CrawlEvent` as its string representation
@@ -5234,14 +5228,14 @@ char *cberg_crawl_event_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_crawl_event_to_string(CBERGAlefHandle handle);
+char *cberg_crawl_event_to_string(CbergHandle handle);
 
 /**
  * Free a `CrawlStrategyKind` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_crawl_strategy_kind_free(CBERGAlefHandle handle);
+void cberg_crawl_strategy_kind_free(CbergHandle handle);
 
 /**
  * Serialize a `CrawlStrategyKind` to a JSON string. Returns null on failure.
@@ -5249,7 +5243,7 @@ void cberg_crawl_strategy_kind_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_crawl_strategy_kind_to_json(CBERGAlefHandle handle);
+char *cberg_crawl_strategy_kind_to_json(CbergHandle handle);
 
 /**
  * Render a `CrawlStrategyKind` as its string representation
@@ -5259,14 +5253,14 @@ char *cberg_crawl_strategy_kind_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_crawl_strategy_kind_to_string(CBERGAlefHandle handle);
+char *cberg_crawl_strategy_kind_to_string(CbergHandle handle);
 
 /**
  * Free a `DocumentContentEncoding` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_document_content_encoding_free(CBERGAlefHandle handle);
+void cberg_document_content_encoding_free(CbergHandle handle);
 
 /**
  * Serialize a `DocumentContentEncoding` to a JSON string. Returns null on failure.
@@ -5274,7 +5268,7 @@ void cberg_document_content_encoding_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_document_content_encoding_to_json(CBERGAlefHandle handle);
+char *cberg_document_content_encoding_to_json(CbergHandle handle);
 
 /**
  * Render a `DocumentContentEncoding` as its string representation
@@ -5284,14 +5278,14 @@ char *cberg_document_content_encoding_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_document_content_encoding_to_string(CBERGAlefHandle handle);
+char *cberg_document_content_encoding_to_string(CbergHandle handle);
 
 /**
  * Free a `FeedType` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_feed_type_free(CBERGAlefHandle handle);
+void cberg_feed_type_free(CbergHandle handle);
 
 /**
  * Serialize a `FeedType` to a JSON string. Returns null on failure.
@@ -5299,7 +5293,7 @@ void cberg_feed_type_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_feed_type_to_json(CBERGAlefHandle handle);
+char *cberg_feed_type_to_json(CbergHandle handle);
 
 /**
  * Render a `FeedType` as its string representation
@@ -5309,14 +5303,14 @@ char *cberg_feed_type_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_feed_type_to_string(CBERGAlefHandle handle);
+char *cberg_feed_type_to_string(CbergHandle handle);
 
 /**
  * Free a `ImageSource` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_image_source_free(CBERGAlefHandle handle);
+void cberg_image_source_free(CbergHandle handle);
 
 /**
  * Serialize a `ImageSource` to a JSON string. Returns null on failure.
@@ -5324,7 +5318,7 @@ void cberg_image_source_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_image_source_to_json(CBERGAlefHandle handle);
+char *cberg_image_source_to_json(CbergHandle handle);
 
 /**
  * Render a `ImageSource` as its string representation
@@ -5334,14 +5328,14 @@ char *cberg_image_source_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_image_source_to_string(CBERGAlefHandle handle);
+char *cberg_image_source_to_string(CbergHandle handle);
 
 /**
  * Free a `LinkType` handle.
  * # Safety
  * Handle must have been returned by this library, or be zero.
  */
-void cberg_link_type_free(CBERGAlefHandle handle);
+void cberg_link_type_free(CbergHandle handle);
 
 /**
  * Serialize a `LinkType` to a JSON string. Returns null on failure.
@@ -5349,7 +5343,7 @@ void cberg_link_type_free(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_link_type_to_json(CBERGAlefHandle handle);
+char *cberg_link_type_to_json(CbergHandle handle);
 
 /**
  * Render a `LinkType` as its string representation
@@ -5359,7 +5353,7 @@ char *cberg_link_type_to_json(CBERGAlefHandle handle);
  * `handle` must be a valid, non-zero handle returned by a `cberg` function.
  * The returned string must be freed with `cberg_free_string`.
  */
-char *cberg_link_type_to_string(CBERGAlefHandle handle);
+char *cberg_link_type_to_string(CbergHandle handle);
 
 /**
  * Allocate a cancel token.
@@ -5376,7 +5370,7 @@ char *cberg_link_type_to_string(CBERGAlefHandle handle);
  * Caller must ensure all pointer arguments are valid or null.
  * The returned handle is owned by the caller and must be freed with `cberg_cancel_token_free`.
  */
-CBERGAlefHandle cberg_cancel_token_new(void);
+CbergHandle cberg_cancel_token_new(void);
 
 /**
  * Trip a cancel token. Safe to call from any thread, repeatedly, and while a call using the
@@ -5389,7 +5383,7 @@ CBERGAlefHandle cberg_cancel_token_new(void);
  * Caller must ensure all pointer arguments are valid or null.
  * This function does not allocate and returns no owned pointer.
  */
-int32_t cberg_cancel_token_cancel(CBERGAlefHandle token);
+int32_t cberg_cancel_token_cancel(CbergHandle token);
 
 /**
  * Free a cancel token created by `cberg_cancel_token_new`.
@@ -5401,15 +5395,15 @@ int32_t cberg_cancel_token_cancel(CBERGAlefHandle token);
  * Caller must ensure all pointer arguments are valid or null.
  * `token` must be `0` or a handle returned by `cberg_cancel_token_new` that has not been freed.
  */
-void cberg_cancel_token_free(CBERGAlefHandle token);
+void cberg_cancel_token_free(CbergHandle token);
 
 /**
  * Crawl multiple seed URLs concurrently, each following links to configured depth.
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_batch_crawl(CBERGAlefHandle engine,
-                                  const char *urls);
+CbergHandle cberg_batch_crawl(CbergHandle engine,
+                              const char *urls);
 
 /**
  * Cancellable variant of `cberg_batch_crawl`.
@@ -5422,17 +5416,17 @@ CBERGAlefHandle cberg_batch_crawl(CBERGAlefHandle engine,
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_batch_crawl_cancellable(CBERGAlefHandle engine,
-                                              const char *urls,
-                                              CBERGAlefHandle alef_cancel_token);
+CbergHandle cberg_batch_crawl_cancellable(CbergHandle engine,
+                                          const char *urls,
+                                          CbergHandle alef_cancel_token);
 
 /**
  * Scrape multiple URLs concurrently.
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_batch_scrape(CBERGAlefHandle engine,
-                                   const char *urls);
+CbergHandle cberg_batch_scrape(CbergHandle engine,
+                               const char *urls);
 
 /**
  * Cancellable variant of `cberg_batch_scrape`.
@@ -5445,17 +5439,17 @@ CBERGAlefHandle cberg_batch_scrape(CBERGAlefHandle engine,
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_batch_scrape_cancellable(CBERGAlefHandle engine,
-                                               const char *urls,
-                                               CBERGAlefHandle alef_cancel_token);
+CbergHandle cberg_batch_scrape_cancellable(CbergHandle engine,
+                                           const char *urls,
+                                           CbergHandle alef_cancel_token);
 
 /**
  * Crawl a website starting from `url`, following links up to the configured depth.
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_crawl(CBERGAlefHandle engine,
-                            const char *url);
+CbergHandle cberg_crawl(CbergHandle engine,
+                        const char *url);
 
 /**
  * Cancellable variant of `cberg_crawl`.
@@ -5468,9 +5462,9 @@ CBERGAlefHandle cberg_crawl(CBERGAlefHandle engine,
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_crawl_cancellable(CBERGAlefHandle engine,
-                                        const char *url,
-                                        CBERGAlefHandle alef_cancel_token);
+CbergHandle cberg_crawl_cancellable(CbergHandle engine,
+                                    const char *url,
+                                    CbergHandle alef_cancel_token);
 
 /**
  * Create a new crawl engine with the given configuration.
@@ -5480,7 +5474,7 @@ CBERGAlefHandle cberg_crawl_cancellable(CBERGAlefHandle engine,
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_create_engine(CBERGAlefHandle config);
+CbergHandle cberg_create_engine(CbergHandle config);
 
 /**
  * Convert markdown links to numbered citations.
@@ -5491,16 +5485,16 @@ CBERGAlefHandle cberg_create_engine(CBERGAlefHandle config);
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_generate_citations(const char *markdown);
+CbergHandle cberg_generate_citations(const char *markdown);
 
 /**
  * Execute browser actions on a single page.
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_interact(CBERGAlefHandle engine,
-                               const char *url,
-                               const char *actions);
+CbergHandle cberg_interact(CbergHandle engine,
+                           const char *url,
+                           const char *actions);
 
 /**
  * Cancellable variant of `cberg_interact`.
@@ -5513,18 +5507,18 @@ CBERGAlefHandle cberg_interact(CBERGAlefHandle engine,
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_interact_cancellable(CBERGAlefHandle engine,
-                                           const char *url,
-                                           const char *actions,
-                                           CBERGAlefHandle alef_cancel_token);
+CbergHandle cberg_interact_cancellable(CbergHandle engine,
+                                       const char *url,
+                                       const char *actions,
+                                       CbergHandle alef_cancel_token);
 
 /**
  * Discover all pages on a website by following links and sitemaps.
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_map_urls(CBERGAlefHandle engine,
-                               const char *url);
+CbergHandle cberg_map_urls(CbergHandle engine,
+                           const char *url);
 
 /**
  * Cancellable variant of `cberg_map_urls`.
@@ -5537,17 +5531,17 @@ CBERGAlefHandle cberg_map_urls(CBERGAlefHandle engine,
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_map_urls_cancellable(CBERGAlefHandle engine,
-                                           const char *url,
-                                           CBERGAlefHandle alef_cancel_token);
+CbergHandle cberg_map_urls_cancellable(CbergHandle engine,
+                                       const char *url,
+                                       CbergHandle alef_cancel_token);
 
 /**
  * Scrape a single URL, returning extracted page data.
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_scrape(CBERGAlefHandle engine,
-                             const char *url);
+CbergHandle cberg_scrape(CbergHandle engine,
+                         const char *url);
 
 /**
  * Cancellable variant of `cberg_scrape`.
@@ -5560,8 +5554,8 @@ CBERGAlefHandle cberg_scrape(CBERGAlefHandle engine,
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */
-CBERGAlefHandle cberg_scrape_cancellable(CBERGAlefHandle engine,
-                                         const char *url,
-                                         CBERGAlefHandle alef_cancel_token);
+CbergHandle cberg_scrape_cancellable(CbergHandle engine,
+                                     const char *url,
+                                     CbergHandle alef_cancel_token);
 
 #endif  /* CBERG_H */

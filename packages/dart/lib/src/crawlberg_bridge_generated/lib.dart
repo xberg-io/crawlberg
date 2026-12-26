@@ -9,8 +9,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'lib.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `item`, `item`, `try_convert_asset_category_from_core`, `try_convert_auth_config_from_core`, `try_convert_browser_backend_from_core`, `try_convert_browser_mode_from_core`, `try_convert_browser_wait_from_core`, `try_convert_content_filter_kind_from_core`, `try_convert_crawl_event_from_core`, `try_convert_crawl_strategy_kind_from_core`, `try_convert_document_content_encoding_from_core`, `try_convert_feed_type_from_core`, `try_convert_host_matcher_from_core`, `try_convert_image_source_from_core`, `try_convert_link_type_from_core`, `try_convert_page_action_from_core`, `try_convert_scroll_direction_from_core`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `try_from`, `try_from`
+// These functions are ignored because they are not marked as `pub`: `alef_dart_runtime`, `item`, `item`, `try_convert_asset_category_from_core`, `try_convert_auth_config_from_core`, `try_convert_browser_backend_from_core`, `try_convert_browser_mode_from_core`, `try_convert_browser_wait_from_core`, `try_convert_content_filter_kind_from_core`, `try_convert_crawl_event_from_core`, `try_convert_crawl_strategy_kind_from_core`, `try_convert_document_content_encoding_from_core`, `try_convert_feed_type_from_core`, `try_convert_host_matcher_from_core`, `try_convert_image_source_from_core`, `try_convert_link_type_from_core`, `try_convert_page_action_from_core`, `try_convert_scroll_direction_from_core`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AlefAsyncRuntime`, `FLUTTER_RUST_BRIDGE_HANDLER`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `deref`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `initialize`, `spawn`, `try_from`, `try_from`
 
 /// Convert markdown links to numbered citations.
 ///
@@ -744,6 +745,7 @@ class BrowserConfig {
   /// The remaining navigation timeout also bounds this wait, independently of the quiet window.
   /// Chromiumoxide backend only.
   final PlatformInt64 domQuietCap;
+  final bool? alefCarriedPrivatePipe;
 
   const BrowserConfig({
     required this.mode,
@@ -766,6 +768,7 @@ class BrowserConfig {
     this.scrollContainers = false,
     this.domQuietWindow = 150,
     this.domQuietCap = 4000,
+    this.alefCarriedPrivatePipe,
   });
 
   @override
@@ -789,7 +792,8 @@ class BrowserConfig {
       chromeArgs.hashCode ^
       scrollContainers.hashCode ^
       domQuietWindow.hashCode ^
-      domQuietCap.hashCode;
+      domQuietCap.hashCode ^
+      alefCarriedPrivatePipe.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -815,7 +819,8 @@ class BrowserConfig {
           chromeArgs == other.chromeArgs &&
           scrollContainers == other.scrollContainers &&
           domQuietWindow == other.domQuietWindow &&
-          domQuietCap == other.domQuietCap;
+          domQuietCap == other.domQuietCap &&
+          alefCarriedPrivatePipe == other.alefCarriedPrivatePipe;
 }
 
 /// Browser-specific extras populated when the native browser backend was used.
@@ -2188,6 +2193,7 @@ class DownloadedDocument {
   /// Base64-encoded copy of `content`, populated only when
   /// `document_content_encoding` was set to `Base64`.
   final String? contentBase64;
+  final Uint8List? alefCarriedContent;
 
   const DownloadedDocument({
     required this.url,
@@ -2199,6 +2205,7 @@ class DownloadedDocument {
     required this.truncated,
     this.contentPath,
     this.contentBase64,
+    this.alefCarriedContent,
   });
 
   @override
@@ -2211,7 +2218,8 @@ class DownloadedDocument {
       headers.hashCode ^
       truncated.hashCode ^
       contentPath.hashCode ^
-      contentBase64.hashCode;
+      contentBase64.hashCode ^
+      alefCarriedContent.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2226,7 +2234,8 @@ class DownloadedDocument {
           headers == other.headers &&
           truncated == other.truncated &&
           contentPath == other.contentPath &&
-          contentBase64 == other.contentBase64;
+          contentBase64 == other.contentBase64 &&
+          alefCarriedContent == other.alefCarriedContent;
 }
 
 /// Metadata about an LLM extraction pass.
@@ -2496,6 +2505,7 @@ class InteractionResult {
   /// URLs of the requests the page sent during the session that the SSRF policy refused,
   /// including during the extra wait, without their credentials, each listed once.
   final List<String> ssrfRefusedUrls;
+  final List<Uint8List>? alefCarriedScreenshot;
 
   const InteractionResult({
     required this.actionResults,
@@ -2503,6 +2513,7 @@ class InteractionResult {
     required this.finalUrl,
     this.screenshotBase64,
     required this.ssrfRefusedUrls,
+    this.alefCarriedScreenshot,
   });
 
   @override
@@ -2511,7 +2522,8 @@ class InteractionResult {
       finalHtml.hashCode ^
       finalUrl.hashCode ^
       screenshotBase64.hashCode ^
-      ssrfRefusedUrls.hashCode;
+      ssrfRefusedUrls.hashCode ^
+      alefCarriedScreenshot.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2522,7 +2534,8 @@ class InteractionResult {
           finalHtml == other.finalHtml &&
           finalUrl == other.finalUrl &&
           screenshotBase64 == other.screenshotBase64 &&
-          ssrfRefusedUrls == other.ssrfRefusedUrls;
+          ssrfRefusedUrls == other.ssrfRefusedUrls &&
+          alefCarriedScreenshot == other.alefCarriedScreenshot;
 }
 
 /// A JSON-LD structured data entry found on a page.
@@ -3217,6 +3230,7 @@ class ScrapeResult {
   /// URLs of the requests the page sent in browser mode that the SSRF policy refused, without
   /// their credentials, each listed once. The page is kept; only the refused requests failed.
   final List<String> ssrfRefusedUrls;
+  final List<Uint8List>? alefCarriedScreenshot;
 
   const ScrapeResult({
     required this.statusCode,
@@ -3249,6 +3263,7 @@ class ScrapeResult {
     this.downloadedDocument,
     this.browser,
     required this.ssrfRefusedUrls,
+    this.alefCarriedScreenshot,
   });
 
   @override
@@ -3282,7 +3297,8 @@ class ScrapeResult {
       screenshotBase64.hashCode ^
       downloadedDocument.hashCode ^
       browser.hashCode ^
-      ssrfRefusedUrls.hashCode;
+      ssrfRefusedUrls.hashCode ^
+      alefCarriedScreenshot.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3318,7 +3334,8 @@ class ScrapeResult {
           screenshotBase64 == other.screenshotBase64 &&
           downloadedDocument == other.downloadedDocument &&
           browser == other.browser &&
-          ssrfRefusedUrls == other.ssrfRefusedUrls;
+          ssrfRefusedUrls == other.ssrfRefusedUrls &&
+          alefCarriedScreenshot == other.alefCarriedScreenshot;
 }
 
 /// Direction for a scroll action.

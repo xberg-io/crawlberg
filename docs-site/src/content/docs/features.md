@@ -13,26 +13,26 @@ The public wrapper surface from `crawlberg::*` includes `create_engine`, `scrape
 
 ### Version Labels
 
-| Version | Features introduced by that line |
-| ------- | -------------------------------- |
-| <span class="version-badge">v0.1</span> | Core `scrape` / `crawl` / `map_urls`, REST API, MCP server, Docker image, and CLI. |
-| <span class="version-badge">v0.2</span> | `ContentConfig`, `output_format`, plain text / Djot output, selector filtering, and charset reporting. |
+| Version                                 | Features introduced by that line                                                                                                                                                                                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <span class="version-badge">v0.1</span> | Core `scrape` / `crawl` / `map_urls`, REST API, MCP server, Docker image, and CLI.                                                                                                                                                                            |
+| <span class="version-badge">v0.2</span> | `ContentConfig`, `output_format`, plain text / Djot output, selector filtering, and charset reporting.                                                                                                                                                        |
 | <span class="version-badge">v0.3</span> | Native browser backend, `BrowserBackend`, `BrowserExtras`, network capture, C / Dart / Swift / Zig / Kotlin Android packages, aggregate batch wrappers, SSRF policy, dispatch/WAF hot reload, EWMA state, `interact`, `PageAction`, and streaming crawl APIs. |
 
 ---
 
 ### Core Crawling
 
-| Feature                 | Description                                                                                               |
-| ----------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Engine construction** <span class="version-badge">v0.1</span> | `create_engine(config)` builds an opaque `CrawlEngineHandle`; structural config validation runs before the engine is returned. |
-| **Concurrent fetching** <span class="version-badge">v0.1</span> | Tokio `JoinSet` + `Semaphore` for parallel requests, bounded by `CrawlConfig::max_concurrent`. |
-| **Sequential crawl** <span class="version-badge">v0.1</span> | `crawl(&engine, url)` follows links from a seed up to `max_depth` / `max_pages`. |
-| **Batch operations** <span class="version-badge">v0.3</span> | `batch_crawl(&engine, urls)` and `batch_scrape(&engine, urls)` return aggregate `Batch*Results` structs with per-URL results and counts. |
-| **URL discovery** <span class="version-badge">v0.1</span> | `map_urls(&engine, url)` returns a `MapResult` from sitemap parsing and link extraction. |
-| **Streaming crawl** <span class="version-badge">v0.3</span> | Native targets expose `crawl_stream` and `batch_crawl_stream` event APIs. |
-| **Page interaction** <span class="version-badge">v0.3</span> | `interact(&engine, url, actions)` runs validated `PageAction` values on one browser page. |
-| **Redirect handling** <span class="version-badge">v0.1</span> | HTTP 3xx, `Refresh` header, and meta-refresh detection with loop detection (`max_redirects`, default 10). |
+| Feature                                                         | Description                                                                                                                              |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| **Engine construction** <span class="version-badge">v0.1</span> | `create_engine(config)` builds an opaque `CrawlEngineHandle`; structural config validation runs before the engine is returned.           |
+| **Concurrent fetching** <span class="version-badge">v0.1</span> | Tokio `JoinSet` + `Semaphore` for parallel requests, bounded by `CrawlConfig::max_concurrent`.                                           |
+| **Sequential crawl** <span class="version-badge">v0.1</span>    | `crawl(&engine, url)` follows links from a seed up to `max_depth` / `max_pages`.                                                         |
+| **Batch operations** <span class="version-badge">v0.3</span>    | `batch_crawl(&engine, urls)` and `batch_scrape(&engine, urls)` return aggregate `Batch*Results` structs with per-URL results and counts. |
+| **URL discovery** <span class="version-badge">v0.1</span>       | `map_urls(&engine, url)` returns a `MapResult` from sitemap parsing and link extraction.                                                 |
+| **Streaming crawl** <span class="version-badge">v0.3</span>     | Native targets expose `crawl_stream` and `batch_crawl_stream` event APIs.                                                                |
+| **Page interaction** <span class="version-badge">v0.3</span>    | `interact(&engine, url, actions)` runs validated `PageAction` values on one browser page.                                                |
+| **Redirect handling** <span class="version-badge">v0.1</span>   | HTTP 3xx, `Refresh` header, and meta-refresh detection with loop detection (`max_redirects`, default 10).                                |
 
 Four traversal strategies — BFS (default), DFS, BestFirst, and Adaptive — are implemented internally; the public surface always uses BFS. A configuration knob for strategy selection is on the roadmap.
 
@@ -63,15 +63,15 @@ Every scraped page yields a `PageMetadata` struct alongside separate collections
 
 HTML→Markdown conversion runs automatically on every page via [html-to-markdown](https://docs.html-to-markdown.xberg.io). Results land in the `MarkdownResult` struct attached to every page.
 
-| Feature                  | Description                                                                                          |
-| ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| **Always-on conversion** <span class="version-badge">v0.1</span> | Every HTML page result includes a `markdown` field with converted content. |
-| **Output formats** <span class="version-badge">v0.2</span> | `content.output_format` accepts `"markdown"`, `"plain"`, or `"djot"`. |
-| **Document structure** <span class="version-badge">v0.1</span> | Optional structured tree of semantic nodes alongside the rendered Markdown. |
-| **Table extraction** <span class="version-badge">v0.1</span> | Structured table data preserved alongside Markdown output. |
-| **Link-to-citations** <span class="version-badge">v0.3</span> | `MarkdownResult.citations` is `bool`; call `generate_citations(markdown)` for `CitationResult.references`. |
-| **Fit Markdown** <span class="version-badge">v0.1</span> | Heuristic-based pruning and truncation optimised for LLM consumption (`MarkdownResult.fit_content`). |
-| **Warnings** <span class="version-badge">v0.1</span> | Non-fatal processing warnings surfaced in `MarkdownResult.warnings`. |
+| Feature                                                          | Description                                                                                                |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Always-on conversion** <span class="version-badge">v0.1</span> | Every HTML page result includes a `markdown` field with converted content.                                 |
+| **Output formats** <span class="version-badge">v0.2</span>       | `content.output_format` accepts `"markdown"`, `"plain"`, or `"djot"`.                                      |
+| **Document structure** <span class="version-badge">v0.1</span>   | Optional structured tree of semantic nodes alongside the rendered Markdown.                                |
+| **Table extraction** <span class="version-badge">v0.1</span>     | Structured table data preserved alongside Markdown output.                                                 |
+| **Link-to-citations** <span class="version-badge">v0.3</span>    | `MarkdownResult.citations` is `bool`; call `generate_citations(markdown)` for `CitationResult.references`. |
+| **Fit Markdown** <span class="version-badge">v0.1</span>         | Heuristic-based pruning and truncation optimised for LLM consumption (`MarkdownResult.fit_content`).       |
+| **Warnings** <span class="version-badge">v0.1</span>             | Non-fatal processing warnings surfaced in `MarkdownResult.warnings`.                                       |
 
 ---
 
@@ -81,49 +81,49 @@ HTML→Markdown conversion runs automatically on every page via [html-to-markdow
 `browser` enables the Chromiumoxide CDP backend. `browser-native` enables the in-process native backend. `interact` is a compatibility alias for browser-backed interaction.
 :::
 
-| Feature                 | Description                                                                                                                                 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **BrowserBackend** <span class="version-badge">v0.3</span> | `BrowserBackend::Chromiumoxide` uses Chrome/CDP; `BrowserBackend::Native` uses the in-process native backend. |
-| **WAF detection** <span class="version-badge">v0.3</span> | Built-in TOML rules classify block signals and return the vendor when a fingerprint matches. |
-| **Auto fallback** <span class="version-badge">v0.1</span> | In `Auto` mode, WAF-blocked or JS-render-required responses can retry through the configured browser backend. |
-| **Wait strategies** <span class="version-badge">v0.1</span> | `NetworkIdle` (default), `Selector`, `Fixed`; plus optional `extra_wait` after the wait condition. |
-| **CDP endpoint** <span class="version-badge">v0.1</span> | Point the Chromiumoxide backend at an already-running browser via `BrowserConfig::endpoint`. |
-| **Native extras** <span class="version-badge">v0.3</span> | Native backend results can populate `BrowserExtras` with `eval_result`, `network_events`, and cookies. |
+| Feature                                                         | Description                                                                                                           |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **BrowserBackend** <span class="version-badge">v0.3</span>      | `BrowserBackend::Chromiumoxide` uses Chrome/CDP; `BrowserBackend::Native` uses the in-process native backend.         |
+| **WAF detection** <span class="version-badge">v0.3</span>       | Built-in TOML rules classify block signals and return the vendor when a fingerprint matches.                          |
+| **Auto fallback** <span class="version-badge">v0.1</span>       | In `Auto` mode, WAF-blocked or JS-render-required responses can retry through the configured browser backend.         |
+| **Wait strategies** <span class="version-badge">v0.1</span>     | `NetworkIdle` (default), `Selector`, `Fixed`; plus optional `extra_wait` after the wait condition.                    |
+| **CDP endpoint** <span class="version-badge">v0.1</span>        | Point the Chromiumoxide backend at an already-running browser via `BrowserConfig::endpoint`.                          |
+| **Native extras** <span class="version-badge">v0.3</span>       | Native backend results can populate `BrowserExtras` with `eval_result`, `network_events`, and cookies.                |
 | **Persistent profiles** <span class="version-badge">v0.3</span> | Named profiles via `CrawlConfig::browser_profile` / `save_browser_profile`. Profile names are path-traversal checked. |
-| **Screenshot capture** <span class="version-badge">v0.1</span> | Screenshot bytes are captured when `capture_screenshot` is enabled and the browser is used. |
-| **JS-render detection** <span class="version-badge">v0.1</span> | SPA-shell and noscript-warning heuristics flag pages that need browser rendering. |
+| **Screenshot capture** <span class="version-badge">v0.1</span>  | Screenshot bytes are captured when `capture_screenshot` is enabled and the browser is used.                           |
+| **JS-render detection** <span class="version-badge">v0.1</span> | SPA-shell and noscript-warning heuristics flag pages that need browser rendering.                                     |
 
 ---
 
 ### Network and Caching
 
-| Feature                      | Description                                                                  |
-| ---------------------------- | ---------------------------------------------------------------------------- |
-| **Per-domain rate limiting** | Default 200 ms delay per origin; configurable in `CrawlConfig`.              |
-| **HTTP caching**             | ETag and Last-Modified conditional requests with an on-disk cache.           |
-| **Proxy support**            | HTTP and HTTPS via `ProxyConfig`.                                            |
-| **User-Agent rotation**      | Configurable list rotated across requests.                                   |
-| **Cookie handling**          | Tracking, deduplication, and persistence across requests.                    |
-| **Authentication**           | Basic, Bearer, and custom-header authentication via `AuthConfig`.            |
-| **Timeouts**                 | Per-request timeout (default 30 s); `max_redirects` default 10 (cap 100).    |
-| **Retry logic**              | Configurable retry count with explicit status-code triggers (`retry_codes`). |
-| **SSRF policy** <span class="version-badge">v0.3</span> | `SsrfPolicy` rejects private networks and unsupported schemes by default, with Rust-side override hooks. |
+| Feature                                                    | Description                                                                                                    |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Per-domain rate limiting**                               | Default 200 ms delay per origin; configurable in `CrawlConfig`.                                                |
+| **HTTP caching**                                           | ETag and Last-Modified conditional requests with an on-disk cache.                                             |
+| **Proxy support**                                          | HTTP and HTTPS via `ProxyConfig`.                                                                              |
+| **User-Agent rotation**                                    | Configurable list rotated across requests.                                                                     |
+| **Cookie handling**                                        | Tracking, deduplication, and persistence across requests.                                                      |
+| **Authentication**                                         | Basic, Bearer, and custom-header authentication via `AuthConfig`.                                              |
+| **Timeouts**                                               | Per-request timeout (default 30 s); `max_redirects` default 10 (cap 100).                                      |
+| **Retry logic**                                            | Configurable retry count with explicit status-code triggers (`retry_codes`).                                   |
+| **SSRF policy** <span class="version-badge">v0.3</span>    | `SsrfPolicy` rejects private networks and unsupported schemes by default, with Rust-side override hooks.       |
 | **Dispatch state** <span class="version-badge">v0.3</span> | Dispatch profiles, WAF classifiers, hot-reloadable rules, and EWMA domain state drive retry/escalation policy. |
-| **Body-size limits**         | Optional `CrawlConfig::max_body_size` to cap response payloads.              |
+| **Body-size limits**                                       | Optional `CrawlConfig::max_body_size` to cap response payloads.                                                |
 
 ---
 
 ### Content Processing
 
-| Feature                   | Description                                                                                                            |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Preprocessing presets** <span class="version-badge">v0.2</span> | `content.preprocessing_preset` accepts `"minimal"`, `"standard"` (default), or `"aggressive"`. |
-| **Output format** <span class="version-badge">v0.2</span> | `content.output_format` selects Markdown, plain text, or Djot. |
-| **Selector filtering** <span class="version-badge">v0.2</span> | `content.exclude_selectors`, `strip_tags`, and `preserve_tags` control conversion-time filtering. |
-| **Charset reporting** <span class="version-badge">v0.2</span> | `detected_charset` records the charset declared by headers or HTML metadata, or detected from the bytes. |
-| **Tag removal** | `remove_tags` takes CSS selectors stripped before extraction. |
-| **Path filtering** | `include_paths` and `exclude_paths` accept regex patterns; excludes take priority. |
-| **Domain scoping** | `stay_on_domain` with optional `allow_subdomains`. |
+| Feature                                                           | Description                                                                                              |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Preprocessing presets** <span class="version-badge">v0.2</span> | `content.preprocessing_preset` accepts `"minimal"`, `"standard"` (default), or `"aggressive"`.           |
+| **Output format** <span class="version-badge">v0.2</span>         | `content.output_format` selects Markdown, plain text, or Djot.                                           |
+| **Selector filtering** <span class="version-badge">v0.2</span>    | `content.exclude_selectors`, `strip_tags`, and `preserve_tags` control conversion-time filtering.        |
+| **Charset reporting** <span class="version-badge">v0.2</span>     | `detected_charset` records the charset declared by headers or HTML metadata, or detected from the bytes. |
+| **Tag removal**                                                   | `remove_tags` takes CSS selectors stripped before extraction.                                            |
+| **Path filtering**                                                | `include_paths` and `exclude_paths` accept regex patterns; excludes take priority.                       |
+| **Domain scoping**                                                | `stay_on_domain` with optional `allow_subdomains`.                                                       |
 
 ---
 
@@ -167,11 +167,11 @@ Requires the `warc` feature: `crawlberg = { version = "0.3", features = ["warc"]
 
 ### REST API, MCP, and CLI
 
-| Feature        | Description                                                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **REST API** <span class="version-badge">v0.1</span> | `serve_api(config).await` starts an Axum-based, [Firecrawl v1-compatible](/reference/rest-api/) HTTP API (feature `api`). OpenAPI schema is generated by `utoipa`. |
-| **MCP server** <span class="version-badge">v0.1</span> | `start_mcp_server(...)` starts a Model Context Protocol server for AI-agent integration (feature `mcp`). |
-| **CLI** <span class="version-badge">v0.1</span> | The `crawlberg` binary exposes `scrape`, `crawl`, `map`, and `serve` subcommands. |
+| Feature                                                | Description                                                                                                                                                        |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **REST API** <span class="version-badge">v0.1</span>   | `serve_api(config).await` starts an Axum-based, [Firecrawl v1-compatible](/reference/rest-api/) HTTP API (feature `api`). OpenAPI schema is generated by `utoipa`. |
+| **MCP server** <span class="version-badge">v0.1</span> | `start_mcp_server(...)` starts a Model Context Protocol server for AI-agent integration (feature `mcp`).                                                           |
+| **CLI** <span class="version-badge">v0.1</span>        | The `crawlberg` binary exposes `scrape`, `crawl`, `map`, and `serve` subcommands.                                                                                  |
 
 ---
 

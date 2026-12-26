@@ -77,30 +77,30 @@ subcommands expose the same concurrency for many independent URLs.
 
 Per-subcommand flags:
 
-| Subcommand     | Positional        | Key flags                                                                                                      |
-| -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------- |
-| `scrape`       | `<url>`           | `--proxy`, `--user-agent` (plus shared flags below)                                                            |
-| `crawl`        | `<url...>`        | `--depth`/`-d` (2), `--max-pages`/`-n`, `--concurrent`/`-c` (10), `--rate-limit` (200), `--stay-on-domain`, `--proxy`, `--user-agent` |
-| `map`          | `<url>`           | `--limit`, `--search`                                                                                          |
-| `interact`     | `<url>`           | `--actions <json>` (required)                                                                                  |
-| `batch-scrape` | `<url...>`        | `--concurrent`/`-c` (10), `--proxy`, `--user-agent`                                                            |
-| `batch-crawl`  | `<url...>`        | `--depth`/`-d` (2), `--max-pages`/`-n`, `--concurrent`/`-c` (10), `--rate-limit` (200), `--stay-on-domain`, `--proxy`, `--user-agent` |
-| `download`     | `<url>`           | `--max-size`                                                                                                   |
-| `citations`    | `<input>`         | none (input is markdown text or `@file.md`)                                                                    |
-| `version`      | —                 | none                                                                                                           |
-| `serve`        | —                 | `--host` (0.0.0.0), `--port` (3000)                                                                            |
-| `mcp`          | —                 | none (stdio transport)                                                                                         |
+| Subcommand     | Positional | Key flags                                                                                                                             |
+| -------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `scrape`       | `<url>`    | `--proxy`, `--user-agent` (plus shared flags below)                                                                                   |
+| `crawl`        | `<url...>` | `--depth`/`-d` (2), `--max-pages`/`-n`, `--concurrent`/`-c` (10), `--rate-limit` (200), `--stay-on-domain`, `--proxy`, `--user-agent` |
+| `map`          | `<url>`    | `--limit`, `--search`                                                                                                                 |
+| `interact`     | `<url>`    | `--actions <json>` (required)                                                                                                         |
+| `batch-scrape` | `<url...>` | `--concurrent`/`-c` (10), `--proxy`, `--user-agent`                                                                                   |
+| `batch-crawl`  | `<url...>` | `--depth`/`-d` (2), `--max-pages`/`-n`, `--concurrent`/`-c` (10), `--rate-limit` (200), `--stay-on-domain`, `--proxy`, `--user-agent` |
+| `download`     | `<url>`    | `--max-size`                                                                                                                          |
+| `citations`    | `<input>`  | none (input is markdown text or `@file.md`)                                                                                           |
+| `version`      | —          | none                                                                                                                                  |
+| `serve`        | —          | `--host` (0.0.0.0), `--port` (3000)                                                                                                   |
+| `mcp`          | —          | none (stdio transport)                                                                                                                |
 
 ### Shared flags
 
-| Flag                    | Default  | Notes                                              |
-| ----------------------- | -------- | -------------------------------------------------- |
-| `--format`              | `json`   | `json` or `markdown`.                              |
-| `--timeout`             | `30000`  | Request timeout in milliseconds.                   |
-| `--browser-mode`        | `auto`   | `auto`, `always`, or `never`.                      |
-| `--browser-endpoint`    | —        | Optional CDP `ws://` or `wss://` URL.              |
-| `--respect-robots-txt`  | off      | Pass to obey `robots.txt`.                         |
-| `--config <json>`       | —        | Inline JSON or `@file.json` to override defaults.  |
+| Flag                   | Default | Notes                                             |
+| ---------------------- | ------- | ------------------------------------------------- |
+| `--format`             | `json`  | `json` or `markdown`.                             |
+| `--timeout`            | `30000` | Request timeout in milliseconds.                  |
+| `--browser-mode`       | `auto`  | `auto`, `always`, or `never`.                     |
+| `--browser-endpoint`   | —       | Optional CDP `ws://` or `wss://` URL.             |
+| `--respect-robots-txt` | off     | Pass to obey `robots.txt`.                        |
+| `--config <json>`      | —       | Inline JSON or `@file.json` to override defaults. |
 
 The `--config` flag accepts the full `CrawlConfig` schema. Anything you set
 explicitly on the CLI overrides the corresponding JSON field.
@@ -181,17 +181,17 @@ built with the `mcp` feature (see Installation).
 The server registers nine tools (the same set is served over the Streamable
 HTTP transport when running `crawlberg serve`):
 
-| Tool                 | Purpose                                                          | Parameters                                                                                 |
-| -------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `scrape`             | Scrape one URL to Markdown or JSON (content, metadata, links).  | `url` (required), `format` (`markdown`\|`json`), `use_browser` (bool — force browser)       |
-| `crawl`              | Follow links from a URL, bounded by depth/page count.          | `url` (required), `max_depth`, `max_pages`, `format`, `stay_on_domain`                      |
-| `map`                | Discover all URLs via links and sitemaps.                      | `url` (required), `limit`, `search`, `respect_robots_txt`                                   |
-| `batch_scrape`       | Scrape multiple URLs concurrently.                            | `urls` (required array), `format`, `concurrency`                                            |
-| `batch_crawl`        | Crawl multiple seed URLs concurrently.                       | `urls` (required array), `max_depth`, `max_pages`, `format`, `stay_on_domain`, `concurrency` |
-| `download`           | Download a document and return file metadata.                | `url` (required), `max_size`                                                                |
-| `interact`           | Execute browser actions on a page (mutating/destructive).    | `url` (required), `actions` (required array of action objects)                              |
-| `generate_citations` | Rewrite markdown links as numbered citations + reference list. | `markdown` (required)                                                                       |
-| `get_version`        | Return the crawlberg library version.                        | none                                                                                        |
+| Tool                 | Purpose                                                        | Parameters                                                                                   |
+| -------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `scrape`             | Scrape one URL to Markdown or JSON (content, metadata, links). | `url` (required), `format` (`markdown`\|`json`), `use_browser` (bool — force browser)        |
+| `crawl`              | Follow links from a URL, bounded by depth/page count.          | `url` (required), `max_depth`, `max_pages`, `format`, `stay_on_domain`                       |
+| `map`                | Discover all URLs via links and sitemaps.                      | `url` (required), `limit`, `search`, `respect_robots_txt`                                    |
+| `batch_scrape`       | Scrape multiple URLs concurrently.                             | `urls` (required array), `format`, `concurrency`                                             |
+| `batch_crawl`        | Crawl multiple seed URLs concurrently.                         | `urls` (required array), `max_depth`, `max_pages`, `format`, `stay_on_domain`, `concurrency` |
+| `download`           | Download a document and return file metadata.                  | `url` (required), `max_size`                                                                 |
+| `interact`           | Execute browser actions on a page (mutating/destructive).      | `url` (required), `actions` (required array of action objects)                               |
+| `generate_citations` | Rewrite markdown links as numbered citations + reference list. | `markdown` (required)                                                                        |
+| `get_version`        | Return the crawlberg library version.                          | none                                                                                         |
 
 Prefer MCP tools over shelling out when both are available:
 

@@ -5,8 +5,8 @@ name: crawlberg-scraping-html-to-markdown
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:224ebdcfa5f54c0f4fa72540ffcd0252493b48e6e1c78a8ad4649b7873c28432
-Source-Hash: blake3:d1001a790663e74043a86e95598b9a0a5ad80f53b36cce416533113da99251ff
+Content-Hash: blake3:5accf43d46ed73bcbc65aac3055d984b032929ce802d02c32da8030fa29a1ea1
+Source-Hash: blake3:451dbd56c4c1840a49c128d5d33998a226903cc90aebc69ff0626c55a891e855
 Schema-Version: v1
 -->
 
@@ -30,16 +30,16 @@ crawlberg scrape https://example.com/article --format json
 
 ## Flag surface
 
-| Flag                    | Default | Purpose                                                |
-| ----------------------- | ------- | ------------------------------------------------------ |
-| `--format`              | `json`  | `json` or `markdown`.                                  |
-| `--timeout`             | `30000` | Per-request timeout in ms.                             |
-| `--proxy`               | —       | HTTP, HTTPS, or SOCKS5 proxy URL.                      |
-| `--user-agent`          | —       | Override request UA.                                   |
-| `--respect-robots-txt`  | off     | Honour `robots.txt`.                                   |
-| `--browser-mode`        | `auto`  | `auto`, `always`, `never` — see headless-fallback skill. |
-| `--browser-endpoint`    | —       | External CDP `ws://` URL.                              |
-| `--config`              | —       | Inline JSON or `@file.json` for full `CrawlConfig`.    |
+| Flag                   | Default | Purpose                                                  |
+| ---------------------- | ------- | -------------------------------------------------------- |
+| `--format`             | `json`  | `json` or `markdown`.                                    |
+| `--timeout`            | `30000` | Per-request timeout in ms.                               |
+| `--proxy`              | —       | HTTP, HTTPS, or SOCKS5 proxy URL.                        |
+| `--user-agent`         | —       | Override request UA.                                     |
+| `--respect-robots-txt` | off     | Honour `robots.txt`.                                     |
+| `--browser-mode`       | `auto`  | `auto`, `always`, `never` — see headless-fallback skill. |
+| `--browser-endpoint`   | —       | External CDP `ws://` URL.                                |
+| `--config`             | —       | Inline JSON or `@file.json` for full `CrawlConfig`.      |
 
 ## Output shape
 

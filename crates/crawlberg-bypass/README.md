@@ -27,15 +27,15 @@ This crate is the OSS extension point for bypass vendors: you can ship your own 
 
 ### Top-level fields
 
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `vendor_name` | string | yes | Stable lowercase identifier used in spans and metrics |
-| `endpoint` | string | yes | Base URL of the vendor's extraction API |
-| `method` | `GET` or `POST` | yes | HTTP method |
-| `auth` | mapping | yes | Authentication scheme (see below) |
-| `request` | mapping | yes | Request shape (see below) |
-| `response` | mapping | yes | Response decoding + cost extraction (see below) |
-| `status_mapping` | array | no | Per-status-code error overrides (see below) |
+| Field            | Type            | Required | Description                                           |
+| ---------------- | --------------- | -------- | ----------------------------------------------------- |
+| `vendor_name`    | string          | yes      | Stable lowercase identifier used in spans and metrics |
+| `endpoint`       | string          | yes      | Base URL of the vendor's extraction API               |
+| `method`         | `GET` or `POST` | yes      | HTTP method                                           |
+| `auth`           | mapping         | yes      | Authentication scheme (see below)                     |
+| `request`        | mapping         | yes      | Request shape (see below)                             |
+| `response`       | mapping         | yes      | Response decoding + cost extraction (see below)       |
+| `status_mapping` | array           | no       | Per-status-code error overrides (see below)           |
 
 All string values support `${ENV_VAR_NAME}` interpolation.
 
@@ -100,15 +100,15 @@ No authentication.
 
 ```yaml
 request:
-  body:              # optional; POST requests only
+  body: # optional; POST requests only
     kind: json
     template: '{"url": "{{url}}", "format": "raw"}'
-  query:             # optional; fixed query params appended before url_param
+  query: # optional; fixed query params appended before url_param
     - name: render_js
       value: "true"
   url_param:
-    kind: query_param   # or body_field
-    name: url           # required for query_param
+    kind: query_param # or body_field
+    name: url # required for query_param
 ```
 
 #### `url_param.kind: query_param`
@@ -126,9 +126,9 @@ Substitutes `{{url}}` in the JSON body template with the target URL.
 ```yaml
 response:
   kind:
-    kind: raw_body          # or json_field
+    kind: raw_body # or json_field
   cost_extraction:
-    kind: static            # or none, header, json_field
+    kind: static # or none, header, json_field
   fallback_cost_usd: 0.003
 ```
 
@@ -168,7 +168,7 @@ cost_extraction:
   kind: header
   name: "x-request-cost"
   currency:
-    kind: usd           # or credits
+    kind: usd # or credits
 ```
 
 Read cost from a response header. Use `currency.kind: credits` with `conversion_rate_to_usd: 0.001` for credit-denominated vendors.
@@ -191,7 +191,7 @@ Read cost from a top-level JSON field in the response body.
 status_mapping:
   - http: 401
     error: unauthorized
-    message: "my_vendor auth failure"   # optional; defaults to "<vendor> status <code>"
+    message: "my_vendor auth failure" # optional; defaults to "<vendor> status <code>"
   - http: 429
     error: rate_limited
   - http: 402

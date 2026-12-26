@@ -564,7 +564,7 @@
         },
         "result_element_is_string": {
           "default": false,
-          "description": "When `true` (combined with `result_is_simple` + `result_is_array`),\nsignals that the result is `Vec<String>` returned to the host as a\nnative string array (e.g., Swift `[String]`) rather than an opaque\n`RustVec<RustString>` requiring `.asStr().toString()` per element.\n\nGenerators that emit per-element coercion for opaque RustVec types\n(currently Swift) drop the coercion and operate on the elements as\nnative strings when this flag is set.",
+          "description": "When `true` (combined with `result_is_simple` + `result_is_array`),\nsignals that the result is `Vec<String>` returned to the host as a\nnative string array (e.g., Swift `[String]`) rather than an opaque\n`RustVec<RustString>` requiring `.as_str().toString()` per element.\n\nGenerators that emit per-element coercion for opaque RustVec types\n(currently Swift) drop the coercion and operate on the elements as\nnative strings when this flag is set.",
           "type": "boolean"
         },
         "result_fields": {
@@ -1771,6 +1771,11 @@
           "default": {},
           "description": "Map of Rust type name -> host-native capsule (Language-passthrough) config.\nDart has no idiomatic high-level tree-sitter `Language` wrapper, so the binding\nreturns the raw `Pointer<TSLanguage>` / `Pointer<Void>` from the FFI boundary as\nthe passthrough value (`host_type` should name that pointer type). See\n[`crate::core::config::HostCapsuleTypeConfig`].",
           "type": "object"
+        },
+        "constructor_defaults": {
+          "default": false,
+          "description": "Constructor arguments of a type with a Rust `Default` default to the Rust default. A\nconstructor with an argument Dart has no constant for (`BigInt`, `Uint8List`, FRB integers\nand numeric lists, values computed in Rust) is not `const`; computed values need\n`RustLib.init()` first. The `ffi` style keeps computed values required. Defaults to `false`.",
+          "type": "boolean"
         },
         "core_crate_override": {
           "default": null,
@@ -3080,6 +3085,16 @@
     "FfiConfig": {
       "additionalProperties": false,
       "properties": {
+        "abi_version": {
+          "default": null,
+          "description": "Version of the generated C ABI. When set, the header defines `{PREFIX}_ABI_VERSION`, the\nlibrary exports `{prefix}_abi_version()`, and the Go, Java, C# and Zig bindings compare\nthe two when they load the library. Raise it on every incompatible ABI change.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "capsule_types": {
           "additionalProperties": {
             "$ref": "#/$defs/FfiCapsuleTypeConfig"
@@ -4720,6 +4735,11 @@
             "null"
           ]
         },
+        "u64_as_bigint": {
+          "default": false,
+          "description": "Expose Rust `u64` (including `Option<u64>` and containers of `u64`) as TypeScript\n`bigint` instead of `number`. Outputs are always `bigint`; inputs accept a `bigint` or a\nsafe-integer `number` and reject negative, overflowing and unsafe values. The generated\ncrate enables napi's `napi6` feature. Defaults to `false`.",
+          "type": "boolean"
+        },
         "visitor_context_accessors": {
           "additionalProperties": {
             "type": "string"
@@ -4960,7 +4980,7 @@
       "properties": {
         "user_owned": {
           "default": [],
-          "description": "Repo-relative glob patterns naming paths this repository owns and maintains by hand,\neven though alef's generators emit them.\n\nFor every path one of these patterns matches, alef:\n\n1. **Never overwrites it.** The check runs before the create-once skip, before the\n   content comparison and before the provenance-marker ownership guard, so it holds\n   regardless of `generated_header`, regardless of the `overwrite` flag a given write\n   stage passes, and regardless of `--clobber-create-once-seeds`. This is strictly\n   stronger than `generated_header = false`, which only holds for stages that pass\n   `overwrite: false`.\n2. **Seeds it once when it is absent**, exactly as it would today but *without* a\n   provenance marker, and reports having done so. Suppressing the creation instead\n   would leave `alef verify`'s missing-generated-file check failing forever with no\n   remedy -- the same stable bad state this option exists to end.\n3. **Never adds a provenance marker and never records it** in `.alef-ownership.toml`.\n   Both are claims of alef authorship, and the declaration is a disclaimer of exactly\n   that. One residue, stated rather than hidden: a path that was already alef-owned\n   and marked BEFORE it was declared keeps that marker, and the post-format stamping\n   pass (`cli::pipeline::generate::write::finalize_hashes`) still refreshes its\n   `alef:hash:` line from the file's own bytes. That pass rewrites the hash line and\n   nothing else -- the body is untouched -- and `alef verify` no longer reads the\n   stamp for a declared path. To retire the marker entirely, delete the line by hand\n   once; nothing will put it back.\n4. **Never verifies its contents.** `alef verify` will not report it as stale, frozen,\n   or adoptable, and `--exit-code` never gates on it. It is still counted and named in\n   verify's coverage report, so a run that stopped checking 17 files says so.\n\nMatched with [`glob::Pattern`] against the path relative to `base_dir`, with the same\nsemantics as `[crates.verify] ignore_ephemeral`: `*` is not separator-aware, so\n`test_apps/*` matches `test_apps/swift/Package.swift`.\n\nA pattern that does not compile as a glob is a hard error, unlike\n[`super::VerifyConfig::ignore_ephemeral`], which drops one silently. The asymmetry is\ndeliberate and load-bearing: a dropped `ignore_ephemeral` pattern only widens a\nread-only report, while a dropped `user_owned` pattern lets alef overwrite a file the\nconsumer declared their own. Silence there costs work.\n\n```toml\n[workspace.ownership]\nuser_owned = [\n  \"e2e/*/package.json\",\n  \"test_apps/*/Package.swift\",\n  \"packages/*/src/test/**\",\n]\n```",
+          "description": "Repo-relative glob patterns naming paths this repository owns and maintains by hand,\neven though alef's generators emit them.\n\nFor every path one of these patterns matches, alef:\n\n1. **Never overwrites it.** The check runs before the create-once skip, before the\n   content comparison and before the provenance-marker ownership guard, so it holds\n   regardless of `generated_header`, regardless of the `overwrite` flag a given write\n   stage passes, and regardless of `--clobber-create-once-seeds`. This is strictly\n   stronger than `generated_header = false`, which only holds for stages that pass\n   `overwrite: false`.\n2. **Seeds it once when it is absent**, exactly as it would today but *without* a\n   provenance marker, and reports having done so. Suppressing the creation instead\n   would leave `alef verify`'s missing-generated-file check failing forever with no\n   remedy -- the same stable bad state this option exists to end.\n3. **Never adds a provenance marker and never records it** in `.alef-ownership.toml`.\n   Both are claims of alef authorship, and the declaration is a disclaimer of exactly\n   that. One residue, stated rather than hidden: a path that was already alef-owned\n   and marked BEFORE it was declared keeps that marker, and the post-format stamping\n   pass (`cli::pipeline::generate::write::finalize_hashes`) still refreshes its\n   `alef:hash:` line from the file's own bytes. That pass rewrites the hash line and\n   nothing else -- the body is untouched -- and `alef verify` no longer reads the\n   stamp for a declared path. To retire the marker entirely, delete the line by hand\n   once; nothing will put it back.\n4. **Never verifies its contents.** `alef verify` will not report it as stale, frozen,\n   or adoptable, and the verify exit status never gates on it. It is still counted and named in\n   verify's coverage report, so a run that stopped checking 17 files says so.\n\nMatched with [`glob::Pattern`] against the path relative to `base_dir`, with the same\nsemantics as `[crates.verify] ignore_ephemeral`: `*` is not separator-aware, so\n`test_apps/*` matches `test_apps/swift/Package.swift`.\n\nA pattern that does not compile as a glob is a hard error, unlike\n[`super::VerifyConfig::ignore_ephemeral`], which drops one silently. The asymmetry is\ndeliberate and load-bearing: a dropped `ignore_ephemeral` pattern only widens a\nread-only report, while a dropped `user_owned` pattern lets alef overwrite a file the\nconsumer declared their own. Silence there costs work.\n\n```toml\n[workspace.ownership]\nuser_owned = [\n  \"e2e/*/package.json\",\n  \"test_apps/*/Package.swift\",\n  \"packages/*/src/test/**\",\n]\n```",
           "items": {
             "type": "string"
           },
@@ -5180,6 +5200,11 @@
             "string",
             "null"
           ]
+        },
+        "constructor_defaults": {
+          "default": false,
+          "description": "Every `#[php(constructor)]` argument of a type with a Rust `Default` is optional, and an\nomitted one keeps the Rust default. Named arguments then work for any subset; an explicit\n`null` counts as omitted. Needs serde in the binding crate. Defaults to `false`.",
+          "type": "boolean"
         },
         "exclude_functions": {
           "default": [],
@@ -5714,6 +5739,11 @@
             "array",
             "null"
           ]
+        },
+        "kw_only_options": {
+          "default": false,
+          "description": "When true, emit `kw_only=True` on every `options.py` dataclass, so fields can only be\npassed by name. Off by default: turning it on breaks positional callers.",
+          "type": "boolean"
         },
         "module_name": {
           "type": [
@@ -6579,13 +6609,6 @@
             "null"
           ]
         },
-        "config": {
-          "description": "Deprecated: path to an external YAML config file. Prefer inline fields below.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "discord_url": {
           "description": "Discord invite URL used in README templates.",
           "type": [
@@ -6758,7 +6781,7 @@
     },
     "RegistryConfig": {
       "additionalProperties": false,
-      "description": "Configuration for registry-mode e2e generation (`alef e2e generate --registry`).",
+      "description": "Configuration for registry-mode e2e generation (`alef test-apps generate`).",
       "properties": {
         "categories": {
           "default": [],
@@ -7202,7 +7225,7 @@
         },
         "host_app_inner_accessor": {
           "default": null,
-          "description": "Verbatim Rust expression that accesses the inner host-app value from the\ngenerated wrapper type's `self` receiver in verb-method emission.\n\nWhen the host-app wrapper type (e.g. the napi or wasm binding's `App` struct)\nwraps the real service owner behind a field (e.g. `Arc<Mutex<Owner>>`), set\nthis to the expression that unlocks or dereferences it so the generated\nverb methods can call `owner.{base_method}(...)` on the real type.\n\nExample:\n```toml\nhost_app_inner_accessor = \"self.inner.lock().expect(\\\"app mutex poisoned\\\")\"\n```\n\nWhen absent (the default), verb methods emit `self.{base_method}(...)` directly,\nwhich is correct when the generated wrapper IS the owner type.",
+          "description": "Verbatim Rust expression that accesses the inner host-app value from the\ngenerated wrapper type's `self` receiver in verb-method emission.\n\nWhen the host-app wrapper type (e.g. the napi or wasm binding's `App` struct)\nwraps the real service owner behind a field (e.g. `Arc<Mutex<Owner>>`), set\nthis to the expression that unlocks or dereferences it so the generated\nverb methods can call `owner.{base_method}(...)` on the real type.\n\nExample:\n```toml\nhost_app_inner_accessor = \"self.inner.lock().expect(\\\"app mutex poisoned\\\")\"\n```\n\nWhen absent (the default), the Node backend locks the wrapped owner itself\n(`self.inner.lock()`), and the other backends emit `self.{base_method}(...)`.",
           "type": [
             "string",
             "null"
@@ -7561,6 +7584,11 @@
           },
           "type": "array"
         },
+        "initializer_defaults": {
+          "default": false,
+          "description": "Initializers of generated structs take labelled arguments that default to the Rust default, so\nadding a field does not break callers. A defaulted argument may be omitted; the labels keep\ntheir declared order. Defaults to `false`.",
+          "type": "boolean"
+        },
         "lenient_serde_types": {
           "default": [],
           "description": "Types whose Swift DTO is generated without `serde(deny_unknown_fields)`: it ignores unknown\nkeys instead of rejecting them. For strict types whose fields use custom input codecs\n(`deserialize_with`, `with`) that the strict Swift decoder cannot mirror. Each entry must name\na type with `deny_unknown_fields`.",
@@ -7757,7 +7785,7 @@
               "type": "null"
             }
           ],
-          "description": "Command(s) to run before the main test commands; aborts on failure. Also runs ahead of\n`e2e` (e.g. building the native library the e2e suite loads), since `before` commonly\nsets up state both phases depend on."
+          "description": "Command(s) to run before the main test commands; aborts on failure. Also runs ahead of\n`e2e` (e.g. building the native library the e2e suite loads), since `before` commonly\nsets up state both phases depend on. Skipped when `precondition` fails."
         },
         "command": {
           "anyOf": [
@@ -8284,6 +8312,11 @@
         "omit_getrandom_02": {
           "default": false,
           "description": "Omit the legacy getrandom 0.2 JS feature shim when the WASM graph no longer uses it.",
+          "type": "boolean"
+        },
+        "options_constructors": {
+          "default": false,
+          "description": "Constructors of types with a `Default` take one object instead of one positional argument per\nfield. Every property is optional and an omitted one keeps the Rust default, so adding a field\ndoes not break callers. Changes the constructor's signature. Defaults to `false`.",
           "type": "boolean"
         },
         "package_name": {
@@ -8918,7 +8951,7 @@
       "type": "object"
     }
   },
-  "$id": "https://github.com/xberg-io/alef/releases/download/v0.135.22/alef.schema.json",
+  "$id": "https://github.com/xberg-io/alef/releases/download/v1.2.0/alef.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "JSON Schema for the JSON representation of alef.toml.",
@@ -9053,6 +9086,6 @@
   ],
   "title": "Alef configuration",
   "type": "object",
-  "version": "0.135.22",
-  "x-alef-version": "0.135.22"
+  "version": "1.2.0",
+  "x-alef-version": "1.2.0"
 }

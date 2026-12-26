@@ -63,12 +63,12 @@ pub enum AntibotError {
 
 The `BrowserConfig.mode` field controls when and how the browser is used. `BrowserMode::Stealth` is the new variant:
 
-| Variant | Escalation | Stealth surfaces | Use case |
-| ------- | ---------- | ---------------- | -------- |
-| `Auto` (default) | HTTP first, escalate to browser on WAF/403 | None | Balanced; handles most sites |
-| `Always` | Skip HTTP entirely | None | JS-heavy SPAs |
-| `Never` | No browser fallback | None | Performance-critical; no WAF expected |
-| `Stealth` | Browser tier for every request | JS patches, native TLS spoofing, UA/viewport defaults | Stealth-hardened mode for challenging sites |
+| Variant          | Escalation                                 | Stealth surfaces                                      | Use case                                    |
+| ---------------- | ------------------------------------------ | ----------------------------------------------------- | ------------------------------------------- |
+| `Auto` (default) | HTTP first, escalate to browser on WAF/403 | None                                                  | Balanced; handles most sites                |
+| `Always`         | Skip HTTP entirely                         | None                                                  | JS-heavy SPAs                               |
+| `Never`          | No browser fallback                        | None                                                  | Performance-critical; no WAF expected       |
+| `Stealth`        | Browser tier for every request             | JS patches, native TLS spoofing, UA/viewport defaults | Stealth-hardened mode for challenging sites |
 
 `BrowserMode::Stealth` behaves like `Always` for request routing (every page goes through the browser tier) but additionally enables:
 

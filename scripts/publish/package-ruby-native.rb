@@ -1,11 +1,11 @@
 # rubocop:disable Naming/FileName -- the publish workflow invokes the script by this name. ~keep
 # frozen_string_literal: true
 
-require "fileutils"
-require "rbconfig"
-require "rubygems/package"
-require "stringio"
-require "zlib"
+require 'fileutils'
+require 'rbconfig'
+require 'rubygems/package'
+require 'stringio'
+require 'zlib'
 
 # Packages an already compiled native extension as a platform gem for one Ruby ABI.
 module RubyNativePackage
@@ -13,14 +13,14 @@ module RubyNativePackage
 
   def canonical_platform(platform)
     version = platform.version
-    version = nil if platform.os == "darwin" || (platform.os == "linux" && version == "gnu")
+    version = nil if platform.os == 'darwin' || (platform.os == 'linux' && version == 'gnu')
     Gem::Platform.new([platform.cpu, platform.os, version]).to_s
   end
 
   def validate_inputs(directory, expected_platform, version)
     validate_platform(expected_platform)
     spec = load_spec(directory, version)
-    library = File.join("lib", "crawlberg_rb.#{RbConfig::CONFIG.fetch("DLEXT")}")
+    library = File.join('lib', "crawlberg_rb.#{RbConfig::CONFIG.fetch('DLEXT')}")
     validate_library(directory, library)
     [spec, library]
   end
@@ -33,9 +33,9 @@ module RubyNativePackage
   end
 
   def load_spec(directory, version)
-    spec = Gem::Specification.load(File.join(directory, "crawlberg.gemspec"))
-    raise ArgumentError, "missing crawlberg gemspec" unless spec
-    return spec if spec.name == "crawlberg" && spec.version.to_s == version
+    spec = Gem::Specification.load(File.join(directory, 'crawlberg.gemspec'))
+    raise ArgumentError, 'missing crawlberg gemspec' unless spec
+    return spec if spec.name == 'crawlberg' && spec.version.to_s == version
 
     raise ArgumentError, "gem identity/version does not match crawlberg #{version}"
   end
@@ -48,12 +48,12 @@ module RubyNativePackage
   end
 
   def abi_requirement
-    major, minor = RbConfig::CONFIG.fetch("ruby_version").split(".").map(&:to_i)
+    major, minor = RbConfig::CONFIG.fetch('ruby_version').split('.').map(&:to_i)
     [">= #{major}.#{minor}", "< #{major}.#{minor + 1}"]
   end
 
   def native_spec(spec, library, platform)
-    destination = File.join("lib", "crawlberg_rb", RbConfig::CONFIG.fetch("ruby_version"), File.basename(library))
+    destination = File.join('lib', 'crawlberg_rb', RbConfig::CONFIG.fetch('ruby_version'), File.basename(library))
     FileUtils.mkdir_p(File.dirname(destination))
     FileUtils.cp(library, destination)
     [platform_spec(spec, destination, platform), destination]
@@ -73,24 +73,24 @@ module RubyNativePackage
     verify_metadata(package.spec, platform, destination)
     return if packaged_payload(path, destination) == original
 
-    raise ArgumentError, "packaged native extension bytes differ"
+    raise ArgumentError, 'packaged native extension bytes differ'
   end
 
   def verify_metadata(spec, platform, destination)
     unless spec.required_ruby_version == Gem::Requirement.new(*abi_requirement)
-      raise ArgumentError, "packaged native gem has invalid Ruby ABI requirement"
+      raise ArgumentError, 'packaged native gem has invalid Ruby ABI requirement'
     end
 
     return if spec.platform.to_s == platform && spec.extensions.empty? && spec.files.include?(destination)
 
-    raise ArgumentError, "packaged native gem has invalid platform or payload metadata"
+    raise ArgumentError, 'packaged native gem has invalid platform or payload metadata'
   end
 
   def packaged_payload(path, destination)
     payload = nil
-    Gem::Package::TarReader.new(File.open(path, "rb")) do |outer|
+    Gem::Package::TarReader.new(File.open(path, 'rb')) do |outer|
       outer.each do |entry|
-        payload = read_data_entry(entry, destination) if entry.full_name == "data.tar.gz"
+        payload = read_data_entry(entry, destination) if entry.full_name == 'data.tar.gz'
       end
     end
 
@@ -111,18 +111,18 @@ module RubyNativePackage
   def build_gem(spec, library, platform)
     original = File.binread(library)
     native, destination = native_spec(spec, library, platform)
-    FileUtils.mkdir_p("pkg")
+    FileUtils.mkdir_p('pkg')
     filename = "crawlberg-#{spec.version}-#{platform}.gem"
-    result = Gem::Package.build(native, false, false, File.join("pkg", filename))
+    result = Gem::Package.build(native, false, false, File.join('pkg', filename))
     raise ArgumentError, "native gem filename does not match #{filename}" unless File.basename(result) == filename
 
-    verify_package(File.join("pkg", filename), platform, destination, original)
+    verify_package(File.join('pkg', filename), platform, destination, original)
     filename
   end
 
   def run(arguments)
     unless arguments.length == 3
-      raise ArgumentError, "usage: package-ruby-native.rb PACKAGE_DIR EXPECTED_PLATFORM VERSION"
+      raise ArgumentError, 'usage: package-ruby-native.rb PACKAGE_DIR EXPECTED_PLATFORM VERSION'
     end
 
     directory, platform, version = arguments
@@ -130,7 +130,7 @@ module RubyNativePackage
     Dir.chdir(directory) do
       spec, library = validate_inputs(directory, platform, version)
       filename = build_gem(spec, library, platform)
-      puts("Verified native gem pkg/#{filename} (Ruby ABI #{RbConfig::CONFIG.fetch("ruby_version")})")
+      puts("Verified native gem pkg/#{filename} (Ruby ABI #{RbConfig::CONFIG.fetch('ruby_version')})")
     end
   end
 end

@@ -5,8 +5,8 @@ name: crawlberg-mapping-urls
 
 <!--
 AI-RULEZ :: GENERATED FILE — DO NOT EDIT
-Content-Hash: blake3:26e1d5c5cc2fa54b3f29ebabb1a466df0163c29ca984cb489d8d738e610bd584
-Source-Hash: blake3:d1001a790663e74043a86e95598b9a0a5ad80f53b36cce416533113da99251ff
+Content-Hash: blake3:a850821af1014196f8f028e46b8fce1cf896181e03a1f20aeb3c80d9658bbedb
+Source-Hash: blake3:451dbd56c4c1840a49c128d5d33998a226903cc90aebc69ff0626c55a891e855
 Schema-Version: v1
 -->
 
@@ -28,16 +28,16 @@ follow-up `crawl`. JSON output (default) returns a structured `MapResult`.
 
 ## Flag surface
 
-| Flag                   | Default | Purpose                                                       |
-| ---------------------- | ------- | ------------------------------------------------------------- |
-| `--limit`              | —       | Maximum number of URLs to return. Unbounded if unset.         |
-| `--search`             | —       | Case-insensitive substring filter on discovered URLs.         |
-| `--respect-robots-txt` | off     | Honour `robots.txt`. Pass it for any third-party host.        |
-| `--format`             | `json`  | `json` (full `MapResult`) or `markdown` (one URL per line).   |
-| `--timeout`            | `30000` | Per-request timeout in ms.                                    |
-| `--browser-mode`       | `auto`  | `auto`, `always`, `never` — see the headless-fallback skill.  |
-| `--browser-endpoint`   | —       | External CDP `ws://` URL.                                     |
-| `--config`             | —       | Inline JSON or `@file.json` for the full `CrawlConfig`.       |
+| Flag                   | Default | Purpose                                                      |
+| ---------------------- | ------- | ------------------------------------------------------------ |
+| `--limit`              | —       | Maximum number of URLs to return. Unbounded if unset.        |
+| `--search`             | —       | Case-insensitive substring filter on discovered URLs.        |
+| `--respect-robots-txt` | off     | Honour `robots.txt`. Pass it for any third-party host.       |
+| `--format`             | `json`  | `json` (full `MapResult`) or `markdown` (one URL per line).  |
+| `--timeout`            | `30000` | Per-request timeout in ms.                                   |
+| `--browser-mode`       | `auto`  | `auto`, `always`, `never` — see the headless-fallback skill. |
+| `--browser-endpoint`   | —       | External CDP `ws://` URL.                                    |
+| `--config`             | —       | Inline JSON or `@file.json` for the full `CrawlConfig`.      |
 
 `map` takes a single seed URL positionally. There is no `--depth` or
 `--max-pages` here — those bound a `crawl`, not a map. Scope is the seed host's
@@ -93,6 +93,6 @@ crawlberg map https://unknown.example --respect-robots-txt --limit 200
 
 ## When to reach for crawl instead
 
-If the user needs the page *content* (Markdown, metadata, tables) rather than
+If the user needs the page _content_ (Markdown, metadata, tables) rather than
 just the URL list, use `crawlberg crawl` — see the `crawlberg-crawling-a-site` skill.
 Reach for `map` first when the goal is enumeration, planning, or seeding.

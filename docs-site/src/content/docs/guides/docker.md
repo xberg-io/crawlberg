@@ -88,8 +88,8 @@ The MCP server uses stdio transport, so the container must run with `-i` (intera
 
 ## Environment variables
 
-| Variable   | Default | Description                                                                               |
-| ---------- | ------- | ----------------------------------------------------------------------------------------- |
+| Variable   | Default | Description                                                                      |
+| ---------- | ------- | -------------------------------------------------------------------------------- |
 | `RUST_LOG` | `info`  | Log level filter for Rust tracing subscribers (e.g. `debug`, `crawlberg=trace`). |
 
 ## Health checks

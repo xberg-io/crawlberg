@@ -3,13 +3,9 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
-import 'package:crawlberg/src/native_loader.dart';
+import 'package:crawlberg/src/library_resolver_io.dart'
+    if (dart.library.js_interop) 'package:crawlberg/src/library_resolver_web.dart';
 
-import 'dart:ffi';
-import 'dart:isolate';
-import 'dart:io';
-import 'dart:core' as _DartCore;
-import 'dart:core';
 import 'dart:async';
 import 'dart:convert';
 
@@ -27,214 +23,6 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 
   RustLib._();
 
-  /// Resolve the prebuilt native library from the environment, the package's bundled
-  /// natives, or the versioned user cache — downloading it if the cache is cold.
-  ///
-  /// Never returns `null`. The return type stays nullable to match flutter_rust_bridge's
-  /// `init` signature, but an unresolvable native throws a descriptive `StateError`
-  /// instead of deferring to FRB's default loader, whose relative-path dlopen would fail
-  /// anyway under a hardened runtime.
-  ///
-  /// Checks in order:
-  /// 1. The `nativeLibDirEnv` environment variable
-  ///    (allows test harnesses to point to development build paths)
-  /// 2. Package-installed location with RID subdirectory (lib/src/native/<rid>/)
-  ///    (for published pub.dev packages with platform-specific bundled native libraries)
-  /// 3. Package-installed location (lib/src/crawlberg_bridge_generated/)
-  ///    (legacy fallback for development or packages without per-platform binaries)
-  /// 4. Versioned user cache populated by `dart run crawlberg:download_libs`
-  ///    (`<cache>/crawlberg/<version>/<rid>/`), shared with the download script
-  ///    via `nativeCachedLibPath()` in `native_loader.dart`.
-  /// 5. On a cache miss, downloads and caches the release asset via
-  ///    `nativeDownloadAndCacheLibrary()` and opens the result.
-  /// 6. Throws a StateError naming the expected release asset URL, the
-  ///    download command, and the env-var override (never a silent null miss).
-  static Future<ExternalLibrary?> _alefResolveExternalLibrary() async {
-    try {
-      const candidates = <String>[
-        // macOS: framework bundle (preferred modern packaging)
-        'crawlberg_dart.framework',
-        // macOS: bare dylib fallback
-        'libcrawlberg_dart.dylib',
-        // Linux
-        'libcrawlberg_dart.so',
-        // Windows
-        'crawlberg_dart.dll',
-      ];
-
-      // Helper to open a native library by absolute path.
-      // Normalizes path to absolute to avoid hardened-runtime "relative path rejected" errors.
-      ExternalLibrary? tryOpenAbsolute(String libPath) {
-        try {
-          final absPath = File(libPath).absolute.path;
-          return ExternalLibrary.open(absPath);
-        } catch (_) {
-          return null;
-        }
-      }
-
-      bool candidateExists(String libPath) {
-        return File(libPath).existsSync() || Directory(libPath).existsSync();
-      }
-
-      // Check the env-var override first, so test harnesses can point at a development
-      // build path. Read through `nativeLibDirEnv` rather than repeating the literal, so
-      // this and the error message below can never name different variables.
-      final envDir = Platform.environment[nativeLibDirEnv];
-      if (envDir != null && envDir.isNotEmpty) {
-        final absEnvDir = Directory(envDir).absolute.path;
-        final libDir = Directory(absEnvDir);
-        if (libDir.existsSync()) {
-          for (final candidate in candidates) {
-            final libPath = '$absEnvDir/$candidate';
-            if (candidateExists(libPath)) {
-              final result = tryOpenAbsolute(libPath);
-              if (result != null) return result;
-            }
-          }
-        }
-      }
-
-      // Compute RID (runtime identifier) from platform and architecture using Abi.current().
-      // This is more reliable than parsing Platform.version.
-      String? computeRid() {
-        final abi = Abi.current();
-        final os = Platform.operatingSystem;
-
-        // Map from (os, Abi) to RID string.
-        String? ridFromAbi() {
-          if (os == 'linux') {
-            if (abi == Abi.linuxX64) return 'linux-x64';
-            if (abi == Abi.linuxArm64) return 'linux-arm64';
-          } else if (os == 'macos') {
-            if (abi == Abi.macosArm64) return 'macos-arm64';
-          } else if (os == 'windows') {
-            if (abi == Abi.windowsX64) return 'windows-x64';
-            if (abi == Abi.windowsArm64) return 'windows-arm64';
-          }
-          return null;
-        }
-
-        return ridFromAbi();
-      }
-
-      final rid = computeRid();
-      if (rid != null) {
-        final packageRoot = await Isolate.resolvePackageUri(
-          _DartCore.Uri.parse('package:crawlberg/crawlberg.dart'),
-        );
-        if (packageRoot != null) {
-          final ridDir = packageRoot.resolve('src/native/$rid/');
-          for (final candidate in candidates) {
-            final libPath = ridDir.resolve(candidate).toFilePath();
-            if (candidateExists(libPath)) {
-              final result = tryOpenAbsolute(libPath);
-              if (result != null) return result;
-            }
-          }
-        }
-      }
-
-      // Check legacy package-installed location as fallback.
-      final packageRoot = await Isolate.resolvePackageUri(
-        _DartCore.Uri.parse('package:crawlberg/crawlberg.dart'),
-      );
-      if (packageRoot != null) {
-        final libDir = packageRoot.resolve('src/crawlberg_bridge_generated/');
-        for (final candidate in candidates) {
-          final libPath = libDir.resolve(candidate).toFilePath();
-          if (candidateExists(libPath)) {
-            final result = tryOpenAbsolute(libPath);
-            if (result != null) return result;
-          }
-        }
-      }
-
-      // As a last resort, resolve the running test/script's package root via
-      // `Platform.script` and search standard RID-relative locations there.
-      // Critical on macOS: `Directory.current` under hardened-runtime `dart` is
-      // the dart binary's own bin dir (relative-path dlopen rejected), whereas
-      // `Platform.script` resolves to the running .dart file's absolute URI,
-      // from which we can walk up to find the package root (the dir containing
-      // `pubspec.yaml`) and look for the bundled native library at standard
-      // paths. This handles the case where `Isolate.resolvePackageUri`
-      // resolution did not yield the actual staging location (e.g., a path
-      // dependency in local development, or a test_app whose host package
-      // contains the native lib directly rather than via the bridged package).
-      try {
-        final scriptPath = Platform.script.toFilePath();
-        var dir = File(scriptPath).absolute.parent;
-        while (dir.parent.path != dir.path &&
-            !File('${dir.path}/pubspec.yaml').existsSync()) {
-          dir = dir.parent;
-        }
-        if (File('${dir.path}/pubspec.yaml').existsSync()) {
-          final rid = computeRid();
-          final absRootPath = dir.absolute.path;
-          final searchRoots = <String>[
-            if (rid != null) '$absRootPath/lib/src/native/$rid',
-            '$absRootPath/lib',
-            absRootPath,
-          ];
-          for (final root in searchRoots) {
-            final absRoot = Directory(root).absolute.path;
-            for (final candidate in candidates) {
-              final libPath = '$absRoot/$candidate';
-              if (candidateExists(libPath)) {
-                final result = tryOpenAbsolute(libPath);
-                if (result != null) return result;
-              }
-            }
-          }
-        }
-      } catch (_) {
-        // fall through to the versioned-cache lookup below
-      }
-
-      // Versioned user cache populated by `dart run crawlberg:download_libs`.
-      // Shares its cache-path logic with the download script via
-      // `nativeCachedLibPath()` so the two can never disagree on the location.
-      final cachedLibPath = nativeCachedLibPath();
-      if (cachedLibPath != null && candidateExists(cachedLibPath)) {
-        final result = tryOpenAbsolute(cachedLibPath);
-        if (result != null) return result;
-      }
-
-      // Cache miss: download and cache the release asset, then open it. Any
-      // failure here (network, checksum mismatch) falls through to the loud
-      // StateError below rather than propagating a raw download exception.
-      try {
-        final downloadedPath = await nativeDownloadAndCacheLibrary();
-        final result = tryOpenAbsolute(downloadedPath);
-        if (result != null) return result;
-      } catch (_) {
-        // fall through to the descriptive miss below
-      }
-    } catch (_) {
-      // Fall through to the descriptive miss below on any resolution failure.
-    }
-
-    // Nothing bundled and nothing staged in the cache: fail loudly rather than
-    // let flutter_rust_bridge attempt a doomed relative-path dlopen. Name the
-    // exact release asset, the fetch command, and the env-var override so the
-    // consumer can recover.
-    final rid = nativeComputeRid();
-    if (rid == null) {
-      throw UnsupportedError(
-        'Native library for crawlberg is unavailable on ${Platform.operatingSystem}/${Abi.current()}. '
-        'Intel macOS (x86_64) is not supported; only Apple Silicon (arm64) builds are published.',
-      );
-    }
-    throw StateError(
-      'Native library for crawlberg ($rid) was not found. '
-      'Expected it in the versioned cache (${nativeCacheDir() ?? '<unresolved cache dir>'}) '
-      'or bundled with the package. Download it with '
-      '`dart run crawlberg:download_libs`, which fetches '
-      '${nativeAssetUrlBase()}.tar.gz and verifies its SHA-256, '
-      'or point $nativeLibDirEnv at a directory containing the native library.',
-    );
-  }
-
   /// Initialize flutter_rust_bridge
   static Future<void> init({
     RustLibApi? api,
@@ -242,7 +30,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
     ExternalLibrary? externalLibrary,
     bool forceSameCodegenVersion = true,
   }) async {
-    externalLibrary ??= await _alefResolveExternalLibrary();
+    externalLibrary ??= await alefResolveExternalLibrary();
     await instance.initImpl(
       api: api,
       handler: handler,
@@ -3043,8 +2831,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BrowserConfig dco_decode_browser_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 20)
-      throw Exception('unexpected arr length: expect 20 but see ${arr.length}');
+    if (arr.length != 21)
+      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
     return BrowserConfig(
       mode: dco_decode_browser_mode(arr[0]),
       backend: dco_decode_browser_backend(arr[1]),
@@ -3066,6 +2854,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       scrollContainers: dco_decode_bool(arr[17]),
       domQuietWindow: dco_decode_i_64(arr[18]),
       domQuietCap: dco_decode_i_64(arr[19]),
+      alefCarriedPrivatePipe: dco_decode_opt_box_autoadd_bool(arr[20]),
     );
   }
 
@@ -3419,8 +3208,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DownloadedDocument dco_decode_downloaded_document(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return DownloadedDocument(
       url: dco_decode_String(arr[0]),
       mimeType: dco_decode_String(arr[1]),
@@ -3431,6 +3220,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       truncated: dco_decode_bool(arr[6]),
       contentPath: dco_decode_opt_String(arr[7]),
       contentBase64: dco_decode_opt_String(arr[8]),
+      alefCarriedContent: dco_decode_opt_list_prim_u_8_strict(arr[9]),
     );
   }
 
@@ -3564,14 +3354,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   InteractionResult dco_decode_interaction_result(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return InteractionResult(
       actionResults: dco_decode_list_action_result(arr[0]),
       finalHtml: dco_decode_String(arr[1]),
       finalUrl: dco_decode_String(arr[2]),
       screenshotBase64: dco_decode_opt_String(arr[3]),
       ssrfRefusedUrls: dco_decode_list_String(arr[4]),
+      alefCarriedScreenshot: dco_decode_opt_list_list_prim_u_8_strict(arr[5]),
     );
   }
 
@@ -3710,6 +3501,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<LinkInfo> dco_decode_list_link_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_link_info).toList();
+  }
+
+  @protected
+  List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_list_prim_u_8_strict).toList();
   }
 
   @protected
@@ -3920,6 +3717,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<Uint8List>? dco_decode_opt_list_list_prim_u_8_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_list_prim_u_8_strict(raw);
+  }
+
+  @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_prim_u_8_strict(raw);
+  }
+
+  @protected
   PageAction dco_decode_page_action(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -4053,8 +3862,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ScrapeResult dco_decode_scrape_result(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 30)
-      throw Exception('unexpected arr length: expect 30 but see ${arr.length}');
+    if (arr.length != 31)
+      throw Exception('unexpected arr length: expect 31 but see ${arr.length}');
     return ScrapeResult(
       statusCode: dco_decode_i_64(arr[0]),
       finalUrl: dco_decode_String(arr[1]),
@@ -4088,6 +3897,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ),
       browser: dco_decode_opt_box_autoadd_browser_extras(arr[28]),
       ssrfRefusedUrls: dco_decode_list_String(arr[29]),
+      alefCarriedScreenshot: dco_decode_opt_list_list_prim_u_8_strict(arr[30]),
     );
   }
 
@@ -4753,6 +4563,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_scrollContainers = sse_decode_bool(deserializer);
     var var_domQuietWindow = sse_decode_i_64(deserializer);
     var var_domQuietCap = sse_decode_i_64(deserializer);
+    var var_alefCarriedPrivatePipe = sse_decode_opt_box_autoadd_bool(
+      deserializer,
+    );
     return BrowserConfig(
       mode: var_mode,
       backend: var_backend,
@@ -4774,6 +4587,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       scrollContainers: var_scrollContainers,
       domQuietWindow: var_domQuietWindow,
       domQuietCap: var_domQuietCap,
+      alefCarriedPrivatePipe: var_alefCarriedPrivatePipe,
     );
   }
 
@@ -5284,6 +5098,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_truncated = sse_decode_bool(deserializer);
     var var_contentPath = sse_decode_opt_String(deserializer);
     var var_contentBase64 = sse_decode_opt_String(deserializer);
+    var var_alefCarriedContent = sse_decode_opt_list_prim_u_8_strict(
+      deserializer,
+    );
     return DownloadedDocument(
       url: var_url,
       mimeType: var_mimeType,
@@ -5294,6 +5111,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       truncated: var_truncated,
       contentPath: var_contentPath,
       contentBase64: var_contentBase64,
+      alefCarriedContent: var_alefCarriedContent,
     );
   }
 
@@ -5433,12 +5251,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_finalUrl = sse_decode_String(deserializer);
     var var_screenshotBase64 = sse_decode_opt_String(deserializer);
     var var_ssrfRefusedUrls = sse_decode_list_String(deserializer);
+    var var_alefCarriedScreenshot = sse_decode_opt_list_list_prim_u_8_strict(
+      deserializer,
+    );
     return InteractionResult(
       actionResults: var_actionResults,
       finalHtml: var_finalHtml,
       finalUrl: var_finalUrl,
       screenshotBase64: var_screenshotBase64,
       ssrfRefusedUrls: var_ssrfRefusedUrls,
+      alefCarriedScreenshot: var_alefCarriedScreenshot,
     );
   }
 
@@ -5699,6 +5521,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <LinkInfo>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_link_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<Uint8List> sse_decode_list_list_prim_u_8_strict(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <Uint8List>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_list_prim_u_8_strict(deserializer));
     }
     return ans_;
   }
@@ -6083,6 +5919,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<Uint8List>? sse_decode_opt_list_list_prim_u_8_strict(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_list_prim_u_8_strict(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_prim_u_8_strict(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   PageAction sse_decode_page_action(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -6303,6 +6163,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
     var var_browser = sse_decode_opt_box_autoadd_browser_extras(deserializer);
     var var_ssrfRefusedUrls = sse_decode_list_String(deserializer);
+    var var_alefCarriedScreenshot = sse_decode_opt_list_list_prim_u_8_strict(
+      deserializer,
+    );
     return ScrapeResult(
       statusCode: var_statusCode,
       finalUrl: var_finalUrl,
@@ -6334,6 +6197,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       downloadedDocument: var_downloadedDocument,
       browser: var_browser,
       ssrfRefusedUrls: var_ssrfRefusedUrls,
+      alefCarriedScreenshot: var_alefCarriedScreenshot,
     );
   }
 
@@ -7010,6 +6874,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.scrollContainers, serializer);
     sse_encode_i_64(self.domQuietWindow, serializer);
     sse_encode_i_64(self.domQuietCap, serializer);
+    sse_encode_opt_box_autoadd_bool(self.alefCarriedPrivatePipe, serializer);
   }
 
   @protected
@@ -7128,12 +6993,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_String(self.trackingParams, serializer);
     sse_encode_Map_String_String_None(self.customHeaders, serializer);
     sse_encode_i_64(self.requestTimeout, serializer);
-    sse_encode_opt_box_autoadd_u_64(self.rateLimitMs, serializer);
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.rateLimitMs, 'rateLimitMs'),
+      serializer,
+    );
     sse_encode_i_64(self.maxRedirects, serializer);
     sse_encode_i_64(self.retryCount, serializer);
     sse_encode_list_prim_i_64_strict(self.retryCodes, serializer);
-    sse_encode_u_64(self.retryInitialDelayMs, serializer);
-    sse_encode_u_64(self.retryMaxDelayMs, serializer);
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.retryInitialDelayMs, 'retryInitialDelayMs'),
+      serializer,
+    );
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.retryMaxDelayMs, 'retryMaxDelayMs'),
+      serializer,
+    );
     sse_encode_f_64(self.rateLimitJitterRatio, serializer);
     sse_encode_bool(self.cookiesEnabled, serializer);
     sse_encode_opt_box_autoadd_auth_config(self.auth, serializer);
@@ -7372,6 +7246,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.truncated, serializer);
     sse_encode_opt_String(self.contentPath, serializer);
     sse_encode_opt_String(self.contentBase64, serializer);
+    sse_encode_opt_list_prim_u_8_strict(self.alefCarriedContent, serializer);
   }
 
   @protected
@@ -7381,8 +7256,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_opt_box_autoadd_f_64(self.cost, serializer);
-    sse_encode_opt_box_autoadd_u_64(self.promptTokens, serializer);
-    sse_encode_opt_box_autoadd_u_64(self.completionTokens, serializer);
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.promptTokens, 'promptTokens'),
+      serializer,
+    );
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.completionTokens, 'completionTokens'),
+      serializer,
+    );
     sse_encode_opt_String(self.model, serializer);
     sse_encode_i_64(self.chunksProcessed, serializer);
   }
@@ -7485,6 +7366,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.finalUrl, serializer);
     sse_encode_opt_String(self.screenshotBase64, serializer);
     sse_encode_list_String(self.ssrfRefusedUrls, serializer);
+    sse_encode_opt_list_list_prim_u_8_strict(
+      self.alefCarriedScreenshot,
+      serializer,
+    );
   }
 
   @protected
@@ -7710,6 +7595,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_link_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_list_prim_u_8_strict(
+    List<Uint8List> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_list_prim_u_8_strict(item, serializer);
     }
   }
 
@@ -8089,6 +7986,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_list_list_prim_u_8_strict(
+    List<Uint8List>? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_list_prim_u_8_strict(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_prim_u_8_strict(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_page_action(PageAction self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
@@ -8221,7 +8144,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_feed_info(self.feeds, serializer);
     sse_encode_list_json_ld_entry(self.jsonLd, serializer);
     sse_encode_bool(self.isAllowed, serializer);
-    sse_encode_opt_box_autoadd_u_64(self.crawlDelay, serializer);
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.crawlDelay, 'crawlDelay'),
+      serializer,
+    );
     sse_encode_bool(self.noindexDetected, serializer);
     sse_encode_bool(self.nofollowDetected, serializer);
     sse_encode_opt_String(self.xRobotsTag, serializer);
@@ -8243,6 +8169,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
     sse_encode_opt_box_autoadd_browser_extras(self.browser, serializer);
     sse_encode_list_String(self.ssrfRefusedUrls, serializer);
+    sse_encode_opt_list_list_prim_u_8_strict(
+      self.alefCarriedScreenshot,
+      serializer,
+    );
   }
 
   @protected
@@ -8376,4 +8306,24 @@ BigInt _alefCheckU64BeforeEncode(BigInt value) {
     );
   }
   return value;
+}
+
+BigInt _alefCheckNamedU64(BigInt value, String name) {
+  if (value.isNegative || value.bitLength > 64) {
+    throw RangeError(
+      '`$name`: u64 unsigned value must be between 0 and 18446744073709551615: $value',
+    );
+  }
+  return value;
+}
+
+BigInt? _alefCheckNamedOptionalU64(BigInt? value, String name) {
+  return value == null ? null : _alefCheckNamedU64(value, name);
+}
+
+List<BigInt?> _alefCheckNamedU64List(List<BigInt?> values, String name) {
+  for (final value in values) {
+    _alefCheckNamedOptionalU64(value, name);
+  }
+  return values;
 }
