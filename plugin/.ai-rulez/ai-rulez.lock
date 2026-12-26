@@ -2,10 +2,10 @@
 # Refresh it with `ai-rulez lock`; `ai-rulez generate --locked` fails when it is stale.
 
 version = 1
-ai_rulez_version = '5.9.8'
+ai_rulez_version = '5.20.0'
 scope = 'all'
 outputs_pinned = true
-tree = 'sha256:b08b868c4737f180dfe87097e989d29514ef97a8f1e2d0105157c951631ba84c'
+tree = 'sha256:5c4b5d81d266a6b7caa4294ee98adedf1e0fcd35cbb044dcec5e0520980d2421'
 
 [[item]]
 kind = 'command'
@@ -23,19 +23,19 @@ digest = 'sha256:473839abe2bf98875c746e51b8c60a1415d0166f40bc24b3be23972d3833464
 kind = 'skill'
 id = 'crawlberg'
 path = 'skills/crawlberg'
-digest = 'sha256:0930d15142d12d21b6d668256c313917f3e1e1f3f27000ce87bed70d5df47ea9'
+digest = 'sha256:6a8dd1272a5dacaff1dacd0df66f62f09280692ff276d2685c0cc7f9e767b6f2'
 
 [[item]]
 kind = 'skill'
 id = 'crawlberg-automating-the-browser'
 path = 'skills/crawlberg-automating-the-browser'
-digest = 'sha256:796f7681c39eaa26e148d989d3900098e45183100aeaadcfebb1f726af1df19e'
+digest = 'sha256:85100a38abfad2412fdead99b9eec5fbc47461fcb7042d852f923cb43e98f7bf'
 
 [[item]]
 kind = 'skill'
 id = 'crawlberg-crawling-a-site'
 path = 'skills/crawlberg-crawling-a-site'
-digest = 'sha256:849dad6d3875ad58e432783556bfca50d18ff67fa76112e2fbc0bf25c6e77b71'
+digest = 'sha256:3779f00f355285963b3fc7f88a6f8aab32c5be941afe20a3f272dc28b9d8aa13'
 
 [[item]]
 kind = 'skill'
@@ -47,16 +47,16 @@ digest = 'sha256:fee0b246112a68018b687e4a4b006939296722df30753505e2d584e71da479b
 kind = 'skill'
 id = 'crawlberg-mapping-urls'
 path = 'skills/crawlberg-mapping-urls'
-digest = 'sha256:66837dd8ddc4c703e4c6ef1382dc580c8f3d42ce943d39b51a31a9e6cf881590'
+digest = 'sha256:9bac4f0ab1627e877ce062db5352ca557eaa37565fac709df0d81bd03b8e3647'
 
 [[item]]
 kind = 'skill'
 id = 'crawlberg-scraping-html-to-markdown'
 path = 'skills/crawlberg-scraping-html-to-markdown'
-digest = 'sha256:28205b0ad9318718c07922a35fe36b7337d55511a0cb57d4c5e47d5451e2a7f6'
+digest = 'sha256:d958db3c06f786b7139a71c1212362344fd615ad5eecbb47ef59fbb5b65c6d96'
 
 [[item]]
 kind = 'skill'
 id = 'crawlberg-serving-the-api'
 path = 'skills/crawlberg-serving-the-api'
-digest = 'sha256:a7fa9878c53e5e5a20bc2ac161d428279f16dc4b3dd5a305fd24e115bfc0c4d2'
+digest = 'sha256:6693976f8db9c3719651982a0a2019eb4772225eca00eb659330e45cecba4a03'
