@@ -83,14 +83,17 @@ async fn should_preserve_converter_markup_when_literal_escaping_is_requested() {
 }
 
 #[tokio::test]
-async fn should_keep_existing_abbreviation_and_literal_defaults() {
+async fn should_expand_abbreviations_and_escape_markup_in_page_text_by_default() {
     assert_eq!(
         markdown_with(
             r#"<p>The <abbr title="World Health Organization">WHO</abbr>: 350*250 I`am [beta](gamma).</p>"#,
             json!({}),
         )
         .await,
-        "The WHO (World Health Organization): 350*250 I`am [beta](gamma).\n"
+        concat!(
+            r"The WHO (World Health Organization): 350*250 I\`am \[beta\](gamma).",
+            "\n"
+        )
     );
 }
 

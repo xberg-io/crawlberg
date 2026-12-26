@@ -9,6 +9,8 @@ All notable changes to crawlberg are documented here.
 ### Changed
 
 - Require html-to-markdown-rs 4.2.0 (was 4.1.1) and html5ever 0.40.1, the parser it builds on.
+  Its security fix changes the Markdown output: every `<`, backtick, `[` and `]` of page text is now written with
+  a backslash, also without `escape_misc`. The rendered text is the same.
 - Build with Rust 1.101.0 and lint with poly 0.40.1, which checks Ruby with rbcop. The Ruby gem's `Gemfile` no
   longer lists the RuboCop gems.
 - Require liter-llm 3.1.0 (was 3.0.7), and raise deno_core to 0.415, rmcp to 3.17 and uuid to 1.30.
