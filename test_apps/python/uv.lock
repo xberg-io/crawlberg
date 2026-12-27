@@ -13,14 +13,14 @@ wheels = [
 
 [[package]]
 name = "crawlberg"
-version = "2.1.1"
+version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e3/5a/7805cad300903ba9cbf64b0436d99d497270f70d039d17ccd534bb6dc80f/crawlberg-2.1.1.tar.gz", hash = "sha256:51682ef21524b51b1c9f0bc72c69f76736c5b84ea5014d01ed8f97fc446671f7", size = 142022, upload-time = "2026-12-14T14:13:18.053Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8c/37/ab687451fad4fbdb1490ac4367f4f7046f2914f97cc5f622ecf730d13cea/crawlberg-2.2.0.tar.gz", hash = "sha256:80392fbe8b91924c3a79d9bb0632ff6adbe197c89ea6492e1d482f4000ee5030", size = 123289, upload-time = "2026-12-27T01:29:55.853Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9d/c2/5496903d7d7b935d2c91f84621e2a6ea2062cfb81aeeebf1471acb725ff1/crawlberg-2.1.1-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:3ccd6083e61cc355f728abe021fc1ee21348236a465f375b6a6add97cff2ddc3", size = 13498366, upload-time = "2026-12-14T14:13:09.066Z" },
-    { url = "https://files.pythonhosted.org/packages/f0/af/2db6f713d84b03b800dbcaee8f04d234cf80105e3a14ba62b0cc3ff8c806/crawlberg-2.1.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:00c9fed689b2c3209ac784615d24f62978683b5d75794e0276a6cddf82fe418e", size = 15256730, upload-time = "2026-12-14T14:13:11.309Z" },
-    { url = "https://files.pythonhosted.org/packages/92/81/217510b8577577f147acacc4c2997d3fa90e149b0c5ca57271dfaf1a701c/crawlberg-2.1.1-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:67359a6d88c0ee6ae56b24270efedda6d11235cbacd7cdfbde73b73dc3458cbc", size = 14832058, upload-time = "2026-12-14T14:13:13.553Z" },
-    { url = "https://files.pythonhosted.org/packages/30/94/288e61561a83ef8f743654119e6a162a8bafd3989ee981e82a190e9f3fc9/crawlberg-2.1.1-cp311-abi3-win_amd64.whl", hash = "sha256:ea50f7e2a0edb2cd19074f9c036ccfc6684128b3569b3c9892875010e6ad3cea", size = 21339245, upload-time = "2026-12-14T14:13:16.127Z" },
+    { url = "https://files.pythonhosted.org/packages/99/e9/096ee02aaec7d93f0b7cc83613c68ad50594367bdca0a4697fe612af5f9b/crawlberg-2.2.0-cp311-abi3-macosx_15_0_arm64.whl", hash = "sha256:6a57773160d1a2f8c2ce11867e52d9e0304f1666e49823fda8f3d48fb0bc6081", size = 13732476, upload-time = "2026-12-27T01:29:48.098Z" },
+    { url = "https://files.pythonhosted.org/packages/63/ae/64860a9741f1f2fddf4aec4bc4f33966c9472620ad53b07fa1291cb21a42/crawlberg-2.2.0-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:c76eea773b94c6641db244eea038b710fb497ace444d896eb5ddd985f22d44c9", size = 15496514, upload-time = "2026-12-27T01:29:50.319Z" },
+    { url = "https://files.pythonhosted.org/packages/44/c6/ca75715e058336804f30ec2ff9de83c1711f8dc6b12eb5df9f14d7d59351/crawlberg-2.2.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:ea3bce0827325f0acb16c6a2d00ad96f478ce97a731588aa5acea8f65c876bf3", size = 15034796, upload-time = "2026-12-27T01:29:52.274Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/33/63e27e1df714b30db2336cd6e17fec7489bc867d672b3bf85d3af7c36af7/crawlberg-2.2.0-cp311-abi3-win_amd64.whl", hash = "sha256:fed446152793fe80ec17302c0197a8972ce272714f33dafad1c3be9751f33852", size = 21064331, upload-time = "2026-12-27T01:29:54.147Z" },
 ]
 
 [[package]]
@@ -36,7 +36,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "crawlberg", specifier = ">=2.1.1" },
+    { name = "crawlberg", specifier = ">=2.2.0" },
     { name = "pytest", specifier = ">=7.4" },
     { name = "pytest-asyncio", specifier = ">=0.23" },
     { name = "pytest-timeout", specifier = ">=2.1" },
