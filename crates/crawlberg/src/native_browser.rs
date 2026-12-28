@@ -12,6 +12,7 @@ use tracing::Instrument as _;
 
 use crate::error::CrawlError;
 use crate::http::HttpResponse;
+use crate::net::cookie::{StoreSlot, plan_cookie_merge};
 use crate::telemetry::attributes::{CRAWL_BROWSER_BACKEND, CRAWL_BROWSER_SESSION_ID, CRAWL_PAGES_RENDERED};
 use crate::telemetry::metrics::registry;
 use crate::types::{BrowserExtras, BrowserWait, CookieInfo, CrawlConfig, ResponseMeta};
@@ -307,7 +308,7 @@ pub(crate) fn stored_cookie_to_native(cookie: crate::net::cookie::StoredCookie) 
 /// scoped to the rendered page's hosts (`requested` and `final_url`).
 ///
 /// Unchanged seeded cookies are left untouched so their original expiry and `SameSite`
-/// attributes in the HTTP store are preserved.
+/// attributes in the HTTP store are preserved, and so is a stored cookie `before` does not have.
 pub(crate) fn sync_native_cookie_delta(
     store: &crate::net::cookie::PolicyCookieStore,
     before: &[NativeStoredCookie],
@@ -324,38 +325,28 @@ pub(crate) fn sync_native_cookie_delta(
         return;
     }
 
-    let slot_of = |cookie: &NativeStoredCookie| {
+    let identity = |cookie: &NativeStoredCookie| {
         (
-            cookie.domain.trim_start_matches('.').to_ascii_lowercase(),
-            cookie.name.clone(),
-            cookie.path.clone(),
+            StoreSlot::new(&cookie.domain, &cookie.path, &cookie.name),
             cookie.host_only,
         )
     };
-    let mut before_by_slot: std::collections::HashMap<_, &NativeStoredCookie> =
-        before.iter().map(|cookie| (slot_of(cookie), cookie)).collect();
-
-    let mut changed = Vec::new();
-    for after_cookie in after {
-        let slot = slot_of(after_cookie);
-        let prev = before_by_slot.remove(&slot);
-        if prev.is_some_and(|before_cookie| before_cookie == after_cookie) {
-            continue;
-        }
-        if native_cookie_in_hosts(after_cookie, &hosts) {
-            changed.push((after_cookie, prev.is_some_and(|cookie| cookie.secure)));
-        }
-    }
+    // ~keep The native jar is in-process and starts empty, so what it held before the render is
+    // ~keep exactly what it was seeded with.
+    let merge = plan_cookie_merge(store, before, before, after, identity, |a, b| a == b);
 
     // ~keep Deletions go first: the store keys a host-only and a domain cookie by one domain
     // ~keep string, so a later deletion would expire the cookie that replaced the deleted one.
-    for (_, deleted_cookie) in before_by_slot {
-        if native_cookie_in_hosts(deleted_cookie, &hosts) {
-            write_native_cookie_to_store(store, deleted_cookie, true, deleted_cookie.secure);
+    for cookie in merge.deletions {
+        if native_cookie_in_hosts(cookie, &hosts) {
+            write_native_cookie_to_store(store, cookie, true, cookie.secure);
         }
     }
-    for (cookie, before_was_secure) in changed {
-        write_native_cookie_to_store(store, cookie, false, before_was_secure);
+    for (cookie, previous) in merge.upserts {
+        if native_cookie_in_hosts(cookie, &hosts) {
+            let before_was_secure = previous.is_some_and(|previous| previous.secure);
+            write_native_cookie_to_store(store, cookie, false, before_was_secure);
+        }
     }
 }
 
@@ -1211,6 +1202,47 @@ mod tests {
             assert_eq!(stored[0].value, "new");
             assert_eq!(stored[0].host_only, !was_host_only);
         }
+    }
+
+    #[test]
+    fn sync_native_cookie_delta_leaves_stored_slots_it_was_not_seeded_with() {
+        let cookie = |name: &str, path: &str, host_only: bool, value: &str| NativeStoredCookie {
+            name: name.to_owned(),
+            value: value.to_owned(),
+            domain: "app.example.org".to_owned(),
+            path: path.to_owned(),
+            secure: false,
+            http_only: host_only,
+            host_only,
+            same_site: None,
+            expires_unix_secs: None,
+        };
+        let store = crate::net::cookie::PolicyCookieStore::default();
+        let seeded = cookie("sid", "/", true, "server");
+        write_native_cookie_to_store(&store, &seeded, false, false);
+        write_native_cookie_to_store(&store, &cookie("late", "/", true, "stored"), false, false);
+        let url = "https://app.example.org/";
+
+        let after = [
+            seeded.clone(),
+            cookie("sid", "/", false, "shadow"),
+            cookie("late", "/", false, "page"),
+        ];
+        sync_native_cookie_delta(&store, &[seeded], &after, url, url);
+
+        let mut stored: Vec<_> = store
+            .unexpired_cookies()
+            .into_iter()
+            .map(|c| (c.name, c.value, c.host_only))
+            .collect();
+        stored.sort();
+        assert_eq!(
+            stored,
+            [
+                ("late".to_owned(), "stored".to_owned(), true),
+                ("sid".to_owned(), "server".to_owned(), true),
+            ]
+        );
     }
 
     #[test]

@@ -8,6 +8,7 @@ use chromiumoxide::cdp::browser_protocol::storage::{
 };
 
 use crate::error::CrawlError;
+use crate::net::cookie::{StoreSlot, plan_cookie_merge};
 use crate::ssrf_intercept::Watch;
 use crate::types::BrowserCookie;
 
@@ -268,9 +269,11 @@ fn store_browser_cookie_with_origin(
 /// Merge only the cookies changed by a Chromiumoxide Auto render (new, modified, or deleted
 /// relative to `before`) back into `store`, scoped to the rendered page's hosts (`requested`
 /// and `final_url`). Unchanged cookies are untouched so their original HTTP-store metadata stays
-/// intact; partitioned cookies are ignored.
+/// intact; partitioned cookies are ignored. `seed` is what the render was given from `store`: a
+/// cookie an external browser already held, and a stored slot outside `seed`, are left alone.
 pub(crate) fn sync_http_store_delta(
     store: &crate::net::cookie::PolicyCookieStore,
+    seed: &[BrowserCookie],
     before: &[BrowserCookie],
     after: &[BrowserCookie],
     requested: &str,
@@ -280,41 +283,29 @@ pub(crate) fn sync_http_store_delta(
     if hosts.is_empty() {
         return;
     }
-    let mut before_by_slot: HashMap<Slot, &BrowserCookie> =
-        before.iter().map(|cookie| (Slot::of(cookie), cookie)).collect();
-
-    let mut changed = Vec::new();
-    for after_cookie in after {
-        let slot = Slot::of(after_cookie);
-        let prev = before_by_slot.remove(&slot);
-        if prev.is_some_and(|before_cookie| before_cookie.params == after_cookie.params) {
-            continue;
-        }
-        if slot
+    let identity = |cookie: &BrowserCookie| {
+        let slot = Slot::of(cookie);
+        let path = slot.path.as_deref().unwrap_or("/");
+        let store_slot = StoreSlot::new(slot.site.as_deref().unwrap_or_default(), path, &slot.name);
+        (store_slot, slot)
+    };
+    let merge = plan_cookie_merge(store, seed, before, after, identity, |a, b| a.params == b.params);
+    let in_hosts = |cookie: &BrowserCookie| {
+        Slot::of(cookie)
             .site
-            .as_deref()
-            .is_some_and(|domain| domain_in_hosts(domain, &hosts))
-        {
-            changed.push((
-                after_cookie,
-                prev.is_some_and(|cookie| cookie.params.secure == Some(true)),
-            ));
-        }
-    }
+            .is_some_and(|domain| domain_in_hosts(&domain, &hosts))
+    };
 
     // ~keep Deletions go first: the store keys a host-only and a domain cookie by one domain
     // ~keep string, so a later deletion would expire the cookie that replaced the deleted one.
-    for (slot, deleted_cookie) in before_by_slot {
-        if slot
-            .site
-            .as_deref()
-            .is_some_and(|domain| domain_in_hosts(domain, &hosts))
-        {
-            store_browser_cookie_with_origin(store, deleted_cookie, true, deleted_cookie.params.secure == Some(true));
-        }
+    for cookie in merge.deletions.into_iter().filter(|cookie| in_hosts(cookie)) {
+        store_browser_cookie(store, cookie, true);
     }
-    for (cookie, before_was_secure) in changed {
-        store_browser_cookie_with_origin(store, cookie, false, before_was_secure);
+    for (cookie, previous) in merge.upserts {
+        if in_hosts(cookie) {
+            let before_was_secure = previous.is_some_and(|previous| previous.params.secure == Some(true));
+            store_browser_cookie_with_origin(store, cookie, false, before_was_secure);
+        }
     }
 }
 

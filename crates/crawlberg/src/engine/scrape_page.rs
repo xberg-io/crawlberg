@@ -19,6 +19,7 @@ enum AutoCookieSync {
     },
     #[cfg(feature = "browser-chromiumoxide")]
     Chromiumoxide {
+        seed: Vec<BrowserCookie>,
         before: Vec<BrowserCookie>,
         after: Vec<BrowserCookie>,
     },
@@ -309,8 +310,15 @@ impl CrawlEngine {
                             );
                         }
                         #[cfg(feature = "browser-chromiumoxide")]
-                        AutoCookieSync::Chromiumoxide { before, after } => {
-                            crate::browser::sync_http_store_delta(store, &before, &after, final_url, &rendered_url);
+                        AutoCookieSync::Chromiumoxide { seed, before, after } => {
+                            crate::browser::sync_http_store_delta(
+                                store,
+                                &seed,
+                                &before,
+                                &after,
+                                final_url,
+                                &rendered_url,
+                            );
                         }
                     }
                 }
@@ -437,6 +445,7 @@ impl CrawlEngine {
             }
             let cookie_sync = if seeded_from_store {
                 AutoCookieSync::Chromiumoxide {
+                    seed: prior_cookies.unwrap_or_default(),
                     before: std::mem::take(&mut page.baseline_cookies),
                     after: page.cookies.clone(),
                 }

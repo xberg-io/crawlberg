@@ -11,6 +11,8 @@
 //! storing a cookie, so `http::build_client` can hand it to
 //! `ClientBuilder::cookie_provider` in place of the unvalidated `cookie_store(true)`.
 
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+use std::collections::{HashMap, HashSet};
 use std::sync::{PoisonError, RwLock};
 
 use reqwest::cookie::CookieStore;
@@ -142,6 +144,93 @@ pub(crate) struct StoredCookie {
     pub(crate) host_only: bool,
     pub(crate) same_site: Option<String>,
     pub(crate) expires_unix_secs: Option<i64>,
+}
+
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+/// The place a cookie takes in [`PolicyCookieStore`], which keys a host-only and a domain cookie
+/// by the same domain string.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct StoreSlot {
+    domain: String,
+    path: String,
+    name: String,
+}
+
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+impl StoreSlot {
+    pub(crate) fn new(domain: &str, path: &str, name: &str) -> Self {
+        Self {
+            domain: domain.trim_start_matches('.').to_ascii_lowercase(),
+            path: path.to_owned(),
+            name: name.to_owned(),
+        }
+    }
+}
+
+/// The writes that merge one render's cookie changes back into the store: every deletion first,
+/// then every upsert.
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+pub(crate) struct CookieMerge<'a, C> {
+    pub(crate) deletions: Vec<&'a C>,
+    /// Each new or changed cookie, with the one it had before the render.
+    pub(crate) upserts: Vec<(&'a C, Option<&'a C>)>,
+}
+
+/// Plan the merge of a render whose jar was seeded with `seed` from `store`, held `before` when
+/// the page started to load, and holds `after`. `identity` is what makes two cookies one cookie
+/// in the renderer's jar: its store slot and whatever else tells it apart there.
+///
+/// ~keep A cookie held before the render but not seeded belongs to the owner of an external
+/// ~keep browser: it is neither copied nor deleted. A store slot that was not seeded (another
+/// ~keep path or site) is never overwritten or deleted, and neither is a seeded cookie the page
+/// ~keep still holds, by an unseeded cookie that shares its slot.
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+pub(crate) fn plan_cookie_merge<'a, C, K: std::hash::Hash + Eq>(
+    store: &PolicyCookieStore,
+    seed: &[C],
+    before: &'a [C],
+    after: &'a [C],
+    identity: impl Fn(&C) -> (StoreSlot, K),
+    unchanged: impl Fn(&C, &C) -> bool,
+) -> CookieMerge<'a, C> {
+    let stored: HashSet<StoreSlot> = store
+        .unexpired_cookies()
+        .iter()
+        .map(|cookie| StoreSlot::new(&cookie.domain, &cookie.path, &cookie.name))
+        .collect();
+    let seeded: HashSet<(StoreSlot, K)> = seed.iter().map(&identity).collect();
+    let seeded_slots: HashSet<&StoreSlot> = seeded.iter().map(|(slot, _)| slot).collect();
+    let kept: HashSet<StoreSlot> = after
+        .iter()
+        .map(&identity)
+        .filter(|id| seeded.contains(id))
+        .map(|(slot, _)| slot)
+        .collect();
+    let mut remaining: HashMap<(StoreSlot, K), &'a C> =
+        before.iter().map(|cookie| (identity(cookie), cookie)).collect();
+
+    let mut upserts = Vec::new();
+    for cookie in after {
+        let id = identity(cookie);
+        let previous = remaining.remove(&id);
+        if previous.is_some_and(|previous| unchanged(previous, cookie)) {
+            continue;
+        }
+        if !seeded.contains(&id) {
+            let slot = &id.0;
+            let takes_unseeded_slot = stored.contains(slot) && !seeded_slots.contains(slot);
+            if previous.is_some() || kept.contains(slot) || takes_unseeded_slot {
+                continue;
+            }
+        }
+        upserts.push((cookie, previous));
+    }
+    let deletions = remaining
+        .into_iter()
+        .filter(|(id, _)| seeded.contains(id))
+        .map(|(_, cookie)| cookie)
+        .collect();
+    CookieMerge { deletions, upserts }
 }
 
 /// [`reqwest::cookie::CookieStore`] that enforces [`validate_cookie_domain`] on every

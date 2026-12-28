@@ -752,6 +752,7 @@ fn sync_http_store_delta_merges_only_changed_and_deleted_in_scope_cookies() {
     sync_http_store_delta(
         &store,
         &before,
+        &before,
         &after,
         "https://app.example.org/app",
         "https://app.example.org/app",
@@ -787,7 +788,8 @@ fn sync_http_store_delta_keeps_a_cookie_that_moves_between_host_only_and_domain_
         let old = scoped(from, "old");
         store_browser_cookie(&store, &old, false);
 
-        sync_http_store_delta(&store, &[old], &[scoped(to, "new")], url, url);
+        let seed = [old];
+        sync_http_store_delta(&store, &seed, &seed, &[scoped(to, "new")], url, url);
 
         let stored = store.unexpired_cookies();
         assert_eq!(stored.len(), 1, "{from} to {to}: {stored:?}");
@@ -806,6 +808,51 @@ fn name_prefix_rules_ignore_case() {
     assert!(!keeps_prefix_rules("__http-a", true, false, Some("/"), false));
     assert!(!keeps_prefix_rules("__HOST-HTTP-a", true, false, Some("/"), false));
     assert!(keeps_prefix_rules("__host-http-a", true, false, Some("/"), true));
+}
+
+/// The cookie `name=value` of `example.com` on `path`.
+fn on_path(name: &str, value: &str, path: &str) -> BrowserCookie {
+    let mut cookie = cookie("example.com", true, -1.0, None);
+    cookie.name = name.to_owned();
+    cookie.value = value.to_owned();
+    cookie.path = path.to_owned();
+    browser_cookie(cookie, 100.0).expect("browser cookie")
+}
+
+fn stored_pairs(store: &crate::net::cookie::PolicyCookieStore) -> Vec<String> {
+    let mut pairs: Vec<String> = store
+        .unexpired_cookies()
+        .into_iter()
+        .map(|cookie| format!("{}={}", cookie.name, cookie.value))
+        .collect();
+    pairs.sort();
+    pairs
+}
+
+#[test]
+fn sync_http_store_delta_leaves_stored_slots_outside_the_seed() {
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    store_browser_cookie(&store, &on_path("kept", "stored", "/other"), false);
+    store_browser_cookie(&store, &on_path("gone", "stored", "/other"), false);
+    let url = "https://example.com/private";
+    let before = [on_path("gone", "stored", "/other")];
+    let after = [on_path("kept", "page", "/other"), on_path("new", "page", "/private")];
+
+    sync_http_store_delta(&store, &[], &before, &after, url, url);
+
+    assert_eq!(stored_pairs(&store), ["gone=stored", "kept=stored", "new=page"]);
+}
+
+#[test]
+fn sync_http_store_delta_never_copies_cookies_the_browser_already_held() {
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    let url = "https://example.com/private";
+    let before = [on_path("owner", "1", "/private"), on_path("other", "1", "/private")];
+    let after = [on_path("owner", "rotated", "/private")];
+
+    sync_http_store_delta(&store, &[], &before, &after, url, url);
+
+    assert_eq!(stored_pairs(&store), Vec::<String>::new());
 }
 
 fn cookie(domain: &str, session: bool, expires: f64, partition_key: Option<CookiePartitionKey>) -> Cookie {
