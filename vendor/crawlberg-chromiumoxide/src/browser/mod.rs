@@ -6,6 +6,9 @@ use futures::channel::mpsc::{Sender, channel, unbounded};
 use futures::channel::oneshot::channel as oneshot_channel;
 use futures::select;
 
+use async_tungstenite::WebSocketStream;
+use async_tungstenite::tokio::ConnectStream;
+use async_tungstenite::tungstenite::http::HeaderMap;
 use chromiumoxide_cdp::cdp::browser_protocol::browser::{
     BrowserContextId, CloseReturns, GetVersionParams, GetVersionReturns,
 };
@@ -20,7 +23,7 @@ use chromiumoxide_types::*;
 pub use self::config::{BrowserConfig, BrowserConfigBuilder, LAUNCH_TIMEOUT};
 use crate::async_process::{Child, ExitStatus, ManagedChild, SpawnedChild};
 use crate::cmd::{CommandMessage, to_command_response};
-use crate::conn::Connection;
+use crate::conn::{ConnectHeaders, Connection};
 use crate::error::{BrowserStderr, CdpError, Result};
 use crate::handler::browser::BrowserContext;
 use crate::handler::{Handler, HandlerConfig, HandlerConnection, HandlerMessage};
@@ -46,6 +49,8 @@ pub struct Browser {
     child: Option<SpawnedChild>,
     /// The debug web socket url of the chromium instance
     debug_ws_url: String,
+    /// The headers of the handshake with a browser that the caller connected to.
+    connect_headers: ConnectHeaders,
     /// The context of the browser
     browser_context: BrowserContext,
     #[cfg(unix)]
@@ -114,9 +119,30 @@ impl Browser {
     ///
     /// If the URL is a http URL, it will first attempt to retrieve the Websocket URL from the `json/version` endpoint.
     pub async fn connect_with_config(url: impl Into<String>, config: HandlerConfig) -> Result<(Self, Handler)> {
+        Self::connect_with_headers(url, config, HeaderMap::new()).await
+    }
+
+    /// Like [`Self::connect_with_config`], with `headers` added to the WebSocket handshake, for
+    /// example an `Authorization` header that the browser's server requires. The returned browser
+    /// keeps them for [`Self::open_websocket`].
+    ///
+    /// With headers, `url` must be a `ws://` or `wss://` address. A lookup through
+    /// `json/version` names another address, possibly on another host, so it is refused. The
+    /// handshake does not follow a redirect.
+    pub async fn connect_with_headers(
+        url: impl Into<String>,
+        config: HandlerConfig,
+        headers: HeaderMap,
+    ) -> Result<(Self, Handler)> {
         let mut debug_ws_url = url.into();
+        let headers = ConnectHeaders::new(headers);
 
         if debug_ws_url.starts_with("http") {
+            if !headers.is_empty() {
+                return Err(CdpError::msg(
+                    "connection headers can be sent only to a ws:// or wss:// address",
+                ));
+            }
             match reqwest::Client::new()
                 .get(
                     if debug_ws_url.ends_with("/json/version") || debug_ws_url.ends_with("/json/version/") {
@@ -149,7 +175,7 @@ impl Browser {
             }
         }
 
-        let conn = Connection::<CdpEventMessage>::connect(&debug_ws_url).await?;
+        let conn = Connection::<CdpEventMessage>::connect_with_headers(&debug_ws_url, &headers).await?;
 
         let (tx, rx) = channel(1);
 
@@ -162,6 +188,7 @@ impl Browser {
             config: None,
             child: None,
             debug_ws_url,
+            connect_headers: headers,
             #[cfg(unix)]
             pipe_hub: None,
             browser_context,
@@ -305,6 +332,7 @@ impl Browser {
             config: Some(config),
             child: Some(child),
             debug_ws_url: launch.address,
+            connect_headers: ConnectHeaders::default(),
             #[cfg(unix)]
             pipe_hub: launch.hub,
             browser_context,
@@ -490,6 +518,12 @@ impl Browser {
     /// Returns the address of the websocket this browser is attached to
     pub fn websocket_address(&self) -> &String {
         &self.debug_ws_url
+    }
+
+    /// Open one more WebSocket to [`Self::websocket_address`], for a second CDP client of the
+    /// same browser. It sends the headers of [`Self::connect_with_headers`].
+    pub async fn open_websocket(&self) -> Result<WebSocketStream<ConnectStream>> {
+        crate::conn::open_websocket(&self.debug_ws_url, &self.connect_headers, None).await
     }
 
     /// For a browser that was launched on a private debugging pipe: a future that opens one
@@ -722,6 +756,7 @@ mod tests {
             config: None,
             child: Some(SpawnedChild::Runtime(child)),
             debug_ws_url: String::new(),
+            connect_headers: ConnectHeaders::default(),
             browser_context: BrowserContext::default(),
             pipe_hub: None,
         }
@@ -766,14 +801,13 @@ mod tests {
             config: None,
             child: None,
             debug_ws_url: server_of_one_message(OVER_THE_FRAME_LIMIT).await,
+            connect_headers: ConnectHeaders::default(),
             browser_context: BrowserContext::default(),
             pipe_hub: None,
         };
 
         // ~keep The firewall opens its client with this call, on the address of the browser.
-        let (mut independent, _) = async_tungstenite::tokio::connect_async(browser.websocket_address().as_str())
-            .await
-            .expect("independent client");
+        let mut independent = browser.open_websocket().await.expect("independent client");
         let refused = tokio::time::timeout(WAIT, independent.next())
             .await
             .expect("the independent client must answer");

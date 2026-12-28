@@ -4,6 +4,8 @@ use std::pin::Pin;
 use std::task::ready;
 
 use async_tungstenite::tungstenite::Message as WsMessage;
+use async_tungstenite::tungstenite::client::IntoClientRequest;
+use async_tungstenite::tungstenite::http::HeaderMap;
 use async_tungstenite::{WebSocketStream, tungstenite::protocol::WebSocketConfig};
 use futures::stream::Stream;
 use futures::task::{Context, Poll};
@@ -12,6 +14,8 @@ use futures::{SinkExt, StreamExt};
 use async_tungstenite::tokio::ConnectStream;
 use chromiumoxide_cdp::cdp::browser_protocol::target::SessionId;
 use chromiumoxide_types::{CallId, EventMessage, Message, MethodCall, MethodId};
+use tracing::instrument::WithSubscriber;
+use tracing::subscriber::NoSubscriber;
 
 use crate::error::CdpError;
 use crate::error::Result;
@@ -34,9 +38,13 @@ pub struct Connection<T: EventMessage> {
 
 impl<T: EventMessage + Unpin> Connection<T> {
     pub async fn connect(debug_ws_url: impl AsRef<str>) -> Result<Self> {
+        Self::connect_with_headers(debug_ws_url, &ConnectHeaders::default()).await
+    }
+
+    pub(crate) async fn connect_with_headers(debug_ws_url: impl AsRef<str>, headers: &ConnectHeaders) -> Result<Self> {
         let config = WebSocketConfig::default().max_message_size(None).max_frame_size(None);
 
-        let (ws, _) = async_tungstenite::tokio::connect_async_with_config(debug_ws_url.as_ref(), Some(config)).await?;
+        let ws = open_websocket(debug_ws_url.as_ref(), headers, Some(config)).await?;
 
         Ok(Self {
             pending_commands: Default::default(),
@@ -47,6 +55,53 @@ impl<T: EventMessage + Unpin> Connection<T> {
             _marker: Default::default(),
         })
     }
+}
+
+/// The headers that the caller adds to each WebSocket handshake with one browser. The values
+/// are credentials, so `Debug` prints the names only.
+#[derive(Clone, Default)]
+pub(crate) struct ConnectHeaders(HeaderMap);
+
+impl ConnectHeaders {
+    pub(crate) fn new(mut headers: HeaderMap) -> Self {
+        headers.values_mut().for_each(|value| value.set_sensitive(true));
+        Self(headers)
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl std::fmt::Debug for ConnectHeaders {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_set().entries(self.0.keys()).finish()
+    }
+}
+
+/// Open a WebSocket to `url`, with `headers` added to the handshake request.
+///
+/// The handshake does not follow a redirect, so the headers reach the host of `url` only.
+///
+/// `tungstenite` logs the whole handshake request at trace level, header values included. A
+/// handshake that carries headers therefore runs with `tracing` disabled, which also drops the
+/// `log` records that a `tracing` subscriber collects.
+pub(crate) async fn open_websocket(
+    url: &str,
+    headers: &ConnectHeaders,
+    config: Option<WebSocketConfig>,
+) -> Result<WebSocketStream<ConnectStream>> {
+    if headers.is_empty() {
+        let (ws, _) = async_tungstenite::tokio::connect_async_with_config(url, config).await?;
+        return Ok(ws);
+    }
+    let mut request = url.into_client_request()?;
+    for (name, value) in &headers.0 {
+        request.headers_mut().append(name, value.clone());
+    }
+    let handshake = async_tungstenite::tokio::connect_async_with_config(request, config);
+    let (ws, _) = handshake.with_subscriber(NoSubscriber::default()).await?;
+    Ok(ws)
 }
 
 impl<T: EventMessage> Connection<T> {
@@ -761,5 +816,92 @@ mod tests {
             .to_string()
             .replace(r#""value""#, r#""\ud83d""#);
         assert_security_event(&text, PrivateNetworkRequestPolicy::PermissionBlock, "\u{fffd}");
+    }
+}
+
+#[cfg(test)]
+mod header_tests {
+    use std::time::Duration;
+
+    use async_tungstenite::tungstenite::http::{HeaderMap, HeaderValue, header::AUTHORIZATION};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    use super::{ConnectHeaders, open_websocket};
+    use crate::browser::Browser;
+    use crate::handler::HandlerConfig;
+
+    const SECRET: &str = "Bearer s3cr3t-token";
+    const WAIT: Duration = Duration::from_secs(30);
+
+    fn secret_headers() -> HeaderMap {
+        HeaderMap::from_iter([(AUTHORIZATION, HeaderValue::from_static(SECRET))])
+    }
+
+    /// Accept one client, return its request head and answer with `response`.
+    async fn answer_one(listener: TcpListener, response: String) -> String {
+        let (mut stream, _) = listener.accept().await.expect("client");
+        let mut head = Vec::new();
+        while !head.ends_with(b"\r\n\r\n") {
+            head.push(stream.read_u8().await.expect("request byte"));
+        }
+        stream.write_all(response.as_bytes()).await.expect("response");
+        String::from_utf8(head).expect("an ASCII request")
+    }
+
+    async fn listener() -> (TcpListener, std::net::SocketAddr) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("listener");
+        let address = listener.local_addr().expect("listener address");
+        (listener, address)
+    }
+
+    #[tokio::test]
+    async fn a_redirect_is_not_followed_with_the_headers() {
+        let (first, first_address) = listener().await;
+        let (other, other_address) = listener().await;
+        let redirect = format!("HTTP/1.1 302 Found\r\nLocation: ws://{other_address}/\r\nContent-Length: 0\r\n\r\n");
+        let server = tokio::spawn(answer_one(first, redirect));
+
+        let headers = ConnectHeaders::new(secret_headers());
+        let refused = tokio::time::timeout(WAIT, open_websocket(&format!("ws://{first_address}/"), &headers, None))
+            .await
+            .expect("the handshake must end");
+
+        assert!(refused.is_err(), "a redirect must end the handshake");
+        let request = server.await.expect("server");
+        assert!(request.contains(&format!("authorization: {SECRET}\r\n")), "{request}");
+        assert!(
+            tokio::time::timeout(Duration::from_millis(200), other.accept())
+                .await
+                .is_err(),
+            "the address of the redirect must get no connection"
+        );
+    }
+
+    #[tokio::test]
+    async fn headers_are_refused_for_an_http_address() {
+        let (server, address) = listener().await;
+
+        let refused =
+            Browser::connect_with_headers(format!("http://{address}"), HandlerConfig::default(), secret_headers())
+                .await;
+
+        let error = refused
+            .map(drop)
+            .expect_err("an http address with headers must be refused");
+        assert!(!error.to_string().contains("s3cr3t"), "{error}");
+        assert!(
+            tokio::time::timeout(Duration::from_millis(200), server.accept())
+                .await
+                .is_err(),
+            "no request may leave"
+        );
+    }
+
+    #[test]
+    fn debug_prints_the_header_names_only() {
+        let printed = format!("{:?}", ConnectHeaders::new(secret_headers()));
+
+        assert_eq!(printed, r#"{"authorization"}"#);
     }
 }

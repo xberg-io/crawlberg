@@ -2,7 +2,7 @@
 edition = "2024"
 rust-version = "1.88"
 name = "crawlberg-chromiumoxide"
-version = "0.10.0"
+version = "0.10.1"
 authors = ["Matthias Seitz <matthias.seitz@outlook.de>"]
 build = false
 autolib = false
