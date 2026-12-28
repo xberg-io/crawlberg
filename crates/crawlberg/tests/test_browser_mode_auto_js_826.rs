@@ -1082,8 +1082,8 @@ async fn auto_mode_fallback_warning_omits_query_values_and_credentials() {
 }
 
 /// Finding 1 (integration): a configured external Chromiumoxide endpoint must receive ONLY
-/// HTTP-store cookies in scope for the scraped URL via `Storage.setCookies`, excluding
-/// unrelated-host and mismatched-path cookies.
+/// HTTP-store cookies of the scraped URL's site via `Storage.setCookies`: cookies for other
+/// paths, which subrequests may need, and none of an unrelated host.
 #[tokio::test]
 async fn auto_mode_chromiumoxide_endpoint_seeds_only_in_scope_cookies() {
     use async_tungstenite::tungstenite::Message;
@@ -1208,8 +1208,8 @@ async fn auto_mode_chromiumoxide_endpoint_seeds_only_in_scope_cookies() {
         "{test_name}: unrelated-host cookie 'foreign' must not be sent to external endpoint: {sent_names:?}"
     );
     assert!(
-        !sent_names.iter().any(|name| name == "other"),
-        "{test_name}: mismatched-path cookie 'other' must not be sent to external endpoint: {sent_names:?}"
+        sent_names.iter().any(|name| name == "other"),
+        "{test_name}: cookie 'other' of another path of the site must be seeded, got {sent_names:?}"
     );
 }
 

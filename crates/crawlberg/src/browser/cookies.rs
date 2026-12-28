@@ -443,10 +443,11 @@ pub(crate) fn cookies_from_http_store(store: &crate::net::cookie::PolicyCookieSt
         .collect()
 }
 
-/// Convert only the unexpired cookies in `store` that are in scope for `url` into CDP
-/// [`BrowserCookie`] parameters: RFC 6265 domain-match (exact host for host-only cookies,
-/// exact or subdomain for domain cookies), RFC 6265 path-match, and `Secure` cookies only
-/// for secure URLs (`https`, or `http` on localhost/loopback).
+/// Convert the unexpired cookies in `store` that a render of `url` may need into CDP
+/// [`BrowserCookie`] parameters: those of the same registrable domain, whatever their host and
+/// path, since the page's subrequests go to other paths and sibling hosts. Chrome applies each
+/// cookie's own scope when it sends it. `Secure` cookies are given only for secure URLs
+/// (`https`, or `http` on localhost/loopback).
 pub(crate) fn cookies_from_http_store_for_url(
     store: &crate::net::cookie::PolicyCookieStore,
     url: &str,
@@ -457,46 +458,33 @@ pub(crate) fn cookies_from_http_store_for_url(
     store
         .unexpired_cookies()
         .into_iter()
-        .filter(|cookie| stored_cookie_matches_url(cookie, &parsed))
+        .filter(|cookie| stored_cookie_is_for_site(cookie, &parsed))
         .filter_map(browser_cookie_from_stored)
         .collect()
 }
 
-fn stored_cookie_matches_url(cookie: &crate::net::cookie::StoredCookie, url: &url::Url) -> bool {
+/// ~keep An IP address or a host with no registrable domain is a site of its own, and the public
+/// ~keep suffix list keeps tenants of a shared suffix (`github.io`) apart.
+fn stored_cookie_is_for_site(cookie: &crate::net::cookie::StoredCookie, url: &url::Url) -> bool {
     let Some(host) = url.host_str() else {
         return false;
     };
-    let cookie_domain = cookie.domain.trim_start_matches('.');
-    if cookie_domain.is_empty() {
+    let host = host.to_ascii_lowercase();
+    let cookie_domain = cookie.domain.trim_start_matches('.').to_ascii_lowercase();
+    if cookie_domain.is_empty() || (cookie.secure && !secure_cookie_source(url)) {
         return false;
     }
-    let domain_ok = if cookie.host_only {
-        host.eq_ignore_ascii_case(cookie_domain)
-    } else {
-        host.eq_ignore_ascii_case(cookie_domain)
-            || (matches!(url.host(), Some(url::Host::Domain(_)))
-                && host
-                    .to_ascii_lowercase()
-                    .ends_with(&format!(".{}", cookie_domain.to_ascii_lowercase())))
-    };
-    if !domain_ok {
+    if host == cookie_domain {
+        return true;
+    }
+    if !matches!(url.host(), Some(url::Host::Domain(_))) {
         return false;
     }
-    if cookie.secure && !secure_cookie_source(url) {
-        return false;
-    }
-    rfc6265_path_match(url.path(), &cookie.path)
-}
-
-/// RFC 6265 §5.1.4 path-match: `request_path` equals `cookie_path`, or starts with
-/// `cookie_path` on a `/` boundary.
-fn rfc6265_path_match(request_path: &str, cookie_path: &str) -> bool {
-    if cookie_path.is_empty() {
-        return false;
-    }
-    request_path
-        .strip_prefix(cookie_path)
-        .is_some_and(|rest| rest.is_empty() || cookie_path.ends_with('/') || rest.starts_with('/'))
+    let under_domain_cookie = !cookie.host_only
+        && host
+            .strip_suffix(&cookie_domain)
+            .is_some_and(|prefix| prefix.ends_with('.'));
+    under_domain_cookie || psl::domain_str(&host).is_some_and(|site| psl::domain_str(&cookie_domain) == Some(site))
 }
 
 fn browser_cookie_from_stored(cookie: crate::net::cookie::StoredCookie) -> Option<BrowserCookie> {

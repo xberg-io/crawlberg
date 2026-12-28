@@ -635,7 +635,7 @@ fn cookies_from_http_store_preserves_host_only_and_domain_scope() {
 }
 
 #[test]
-fn cookies_from_http_store_for_url_scopes_by_domain_path_and_secure() {
+fn cookies_from_http_store_for_url_takes_the_whole_site_and_no_other() {
     use reqwest::cookie::CookieStore as _;
     let store = crate::net::cookie::PolicyCookieStore::default();
     let set = |origin: &str, raw: &str| {
@@ -648,13 +648,13 @@ fn cookies_from_http_store_for_url_scopes_by_domain_path_and_secure() {
         "https://app.example.org/app",
         "parent_wide=2; Domain=example.org; Path=/",
     );
-    set("https://example.org/", "parent_host_only=3; Path=/");
-    set("https://other.example.org/app", "other_host=4; Path=/app");
-    set("https://victim.test/", "unrelated=5; Path=/");
-    set("https://app.example.org/other", "wrong_path=6; Path=/other");
-    set("https://app.example.org/app", "secure_only=7; Path=/app; Secure");
-    set("http://localhost/app", "local_secure=8; Path=/app; Secure");
-    set("http://127.0.0.1/app", "loopback_secure=9; Path=/app; Secure");
+    set("https://api.example.org/", "api_host_only=3; Path=/api");
+    set("https://victim.test/", "unrelated=4; Path=/");
+    set("https://app.example.org/app", "secure_only=5; Path=/app; Secure");
+    set("http://localhost/app", "local_secure=6; Path=/app; Secure");
+    set("http://127.0.0.1/app", "loopback_secure=7; Path=/app; Secure");
+    set("http://10.0.0.1/", "other_ip=8; Path=/");
+    set("https://alice.github.io/", "alice=9; Path=/");
 
     let names_for = |target: &str| -> Vec<String> {
         let mut names: Vec<String> = cookies_from_http_store_for_url(&store, target)
@@ -666,34 +666,19 @@ fn cookies_from_http_store_for_url_scopes_by_domain_path_and_secure() {
     };
 
     assert_eq!(
-        names_for("https://app.example.org/app"),
-        vec!["host_exact", "parent_wide", "secure_only"]
-    );
-    assert_eq!(
-        names_for("https://app.example.org/app/sub/page"),
-        vec!["host_exact", "parent_wide", "secure_only"]
+        names_for("https://app.example.org/elsewhere"),
+        ["api_host_only", "host_exact", "parent_wide", "secure_only"]
     );
     assert_eq!(
         names_for("http://app.example.org/app"),
-        vec!["host_exact", "parent_wide"],
+        ["api_host_only", "host_exact", "parent_wide"],
         "Secure cookie must be excluded on plain http non-loopback"
     );
-    assert_eq!(
-        names_for("https://app.example.org/app2"),
-        vec!["parent_wide"],
-        "RFC 6265 path-match must exclude /app for /app2"
-    );
-    assert_eq!(
-        names_for("https://notexample.org/app"),
-        Vec::<String>::new(),
-        "partial domain suffix must not match"
-    );
-    assert_eq!(
-        names_for("https://example.org/"),
-        vec!["parent_host_only", "parent_wide"]
-    );
-    assert_eq!(names_for("http://localhost/app"), vec!["local_secure"]);
-    assert_eq!(names_for("http://127.0.0.1/app"), vec!["loopback_secure"]);
+    assert_eq!(names_for("https://notexample.org/app"), Vec::<String>::new());
+    assert_eq!(names_for("https://bob.github.io/"), Vec::<String>::new());
+    assert_eq!(names_for("http://localhost/app"), ["local_secure"]);
+    assert_eq!(names_for("http://127.0.0.1/app"), ["loopback_secure"]);
+    assert_eq!(names_for("http://20.0.0.1/"), Vec::<String>::new());
     assert_eq!(names_for("not a url"), Vec::<String>::new());
     assert_eq!(names_for("data:text/html,hi"), Vec::<String>::new());
 }
