@@ -8,7 +8,7 @@ use crate::{
     AuthConfig, BrowserConfig, CrawlConfig, DispatchProfile, HostMatcher, ProxyConfig, SsrfPolicy, StaticProxyProvider,
 };
 
-const EXPECTED_FORBIDDEN_FIELDS: [&str; 16] = [
+const EXPECTED_FORBIDDEN_FIELDS: [&str; 17] = [
     "/ssrf",
     "/ssrf_deny_private_explicit",
     "/max_redirects",
@@ -16,6 +16,7 @@ const EXPECTED_FORBIDDEN_FIELDS: [&str; 16] = [
     "/proxy",
     "/browser/proxy",
     "/browser/endpoint",
+    "/browser/endpoint_headers",
     "/browser/chrome_path",
     "/browser/chrome_args",
     "/browser/private_pipe",

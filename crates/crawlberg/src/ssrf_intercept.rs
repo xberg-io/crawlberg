@@ -11321,7 +11321,7 @@ mod race_tests {
             Arc::new(std::sync::atomic::AtomicBool::new(false)),
         )
         .await;
-        let (browser, handler) = crate::browser_pool::connect_endpoint(&relay, None)
+        let (browser, handler) = crate::browser_pool::connect_endpoint(&relay, &[])
             .await
             .expect("the check must connect through the relay");
         let handler = crate::browser_pool::spawn_handler(handler);

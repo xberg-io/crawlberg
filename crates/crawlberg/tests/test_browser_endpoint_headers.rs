@@ -10,10 +10,15 @@ use std::time::Duration;
 use async_tungstenite::tokio::accept_hdr_async;
 use async_tungstenite::tungstenite::Message;
 use async_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
-use crawlberg::{BrowserPool, BrowserPoolConfig};
+use crawlberg::{
+    BrowserBackend, BrowserConfig, BrowserMode, BrowserPool, BrowserPoolConfig, CrawlConfig, PageAction, create_engine,
+    interact, scrape,
+};
 use futures::{SinkExt, StreamExt};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+use wiremock::matchers::method;
+use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const WAIT: Duration = Duration::from_secs(30);
 
@@ -167,4 +172,78 @@ async fn a_redirect_and_the_logs_get_no_header() {
     );
     assert!(!error.to_string().contains("s3cr3t-redirect"), "{error}");
     assert!(!logs().contains("s3cr3t-redirect"), "the token was logged");
+}
+
+async fn page_server() -> MockServer {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw("<html><body></body></html>", "text/html"))
+        .mount(&server)
+        .await;
+    server
+}
+
+/// A config that renders through `address` with no browser pool: an engine makes no pool of
+/// its own for a named `browser_profile`, so the fetch connects by itself.
+fn unpooled_config(address: std::net::SocketAddr, token: &str) -> CrawlConfig {
+    CrawlConfig {
+        browser: BrowserConfig {
+            backend: BrowserBackend::Chromiumoxide,
+            mode: BrowserMode::Always,
+            endpoint: Some(format!("ws://{address}/devtools/browser/fake")),
+            endpoint_headers: vec![format!("Authorization: Bearer {token}")],
+            ..BrowserConfig::default()
+        },
+        browser_profile: Some("endpoint-headers".to_owned()),
+        ..CrawlConfig::builder().allow_private_networks(true).build()
+    }
+}
+
+/// An endpoint that records the head of the first handshake and refuses it.
+async fn refusing_endpoint() -> (std::net::SocketAddr, tokio::task::JoinHandle<String>) {
+    let (server, address) = listener().await;
+    let refusal = "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n".to_owned();
+    (address, tokio::spawn(answer_one(server, refusal)))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_one_shot_fetch_sends_the_headers() {
+    let (address, handshake) = refusing_endpoint().await;
+    let engine = create_engine(Some(unpooled_config(address, "s3cr3t-one-shot"))).expect("engine");
+    let page = page_server().await;
+
+    let outcome = tokio::time::timeout(WAIT, scrape(&engine, &page.uri()))
+        .await
+        .expect("scrape must end");
+
+    assert!(outcome.is_err(), "a refused handshake must fail the fetch");
+    let request = tokio::time::timeout(WAIT, handshake)
+        .await
+        .expect("the endpoint must be called")
+        .expect("server");
+    assert!(
+        request.contains("authorization: Bearer s3cr3t-one-shot\r\n"),
+        "{request}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn interact_sends_the_headers() {
+    let (address, handshake) = refusing_endpoint().await;
+    let engine = create_engine(Some(unpooled_config(address, "s3cr3t-interact"))).expect("engine");
+    let page = page_server().await;
+
+    let outcome = tokio::time::timeout(WAIT, interact(&engine, &page.uri(), vec![PageAction::Scrape]))
+        .await
+        .expect("interact must end");
+
+    assert!(outcome.is_err(), "a refused handshake must fail the interaction");
+    let request = tokio::time::timeout(WAIT, handshake)
+        .await
+        .expect("the endpoint must be called")
+        .expect("server");
+    assert!(
+        request.contains("authorization: Bearer s3cr3t-interact\r\n"),
+        "{request}"
+    );
 }
