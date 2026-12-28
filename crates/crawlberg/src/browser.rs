@@ -34,7 +34,7 @@ mod navigation;
 mod user_agent;
 mod virtual_scroll;
 
-pub(crate) use self::cookies::{CrawlCookies, cookies_from_http_store};
+pub(crate) use self::cookies::{CrawlCookies, cookies_from_http_store_for_url, sync_http_store_delta};
 
 /// ~keep A cancelled caller leaves its supervised launch running to completion. This global cap
 /// ~keep deliberately applies backpressure across profile-lock waits, launches and endpoint
@@ -125,6 +125,8 @@ pub(crate) struct BrowserPage {
     pub(crate) redirected: bool,
     /// The URLs the SSRF policy refused for requests the page sent, credential-redacted.
     pub(crate) refused: Vec<String>,
+    /// Cookies in Chromium's jar after seeding prior cookies, before navigation.
+    pub(crate) baseline_cookies: Vec<BrowserCookie>,
     /// Cookies in Chromium's jar after this page finished rendering. ~keep
     pub(crate) cookies: Vec<BrowserCookie>,
     /// New or changed cookies scoped to this navigation, excluding its initial store. ~keep
@@ -291,6 +293,7 @@ async fn browser_fetch_once(
                 response,
                 refused,
                 redirects,
+                baseline_cookies: Vec::new(),
                 cookies: Vec::new(),
                 result_cookies: Vec::new(),
                 // ~keep The native backend decoded the document, with the character set it reports.
@@ -304,6 +307,7 @@ async fn browser_fetch_once(
         redirects: page.redirects,
         redirected: page.redirected,
         refused: page.refused,
+        baseline_cookies: page.baseline_cookies,
         cookies: page.cookies,
         result_cookies: page.result_cookies,
         text: page.text,

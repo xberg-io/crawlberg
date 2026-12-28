@@ -178,6 +178,7 @@ async fn fetch_in_turn(
     rendered.cookies = page_cookies(watch).await?;
     if config.cookies_enabled {
         rendered.result_cookies = result_cookie_delta(&baseline, &rendered.cookies, url, &rendered.response.final_url);
+        rendered.baseline_cookies = baseline;
     }
     rendered.refused = refused;
     Ok(rendered)
@@ -347,6 +348,7 @@ async fn read_rendered(
         redirects,
         redirected,
         refused: Vec::new(),
+        baseline_cookies: Vec::new(),
         cookies: Vec::new(),
         result_cookies: Vec::new(),
         text: BodyText::Decoded { charset },
@@ -482,6 +484,7 @@ fn undecoded_page(stop: StoppedResponse, redirects: usize, redirected: bool) -> 
         redirects,
         redirected,
         refused: Vec::new(),
+        baseline_cookies: Vec::new(),
         cookies: Vec::new(),
         result_cookies: Vec::new(),
         text: BodyText::Undecoded,

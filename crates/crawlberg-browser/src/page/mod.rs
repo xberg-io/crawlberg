@@ -302,14 +302,16 @@ impl Page {
                 // ~keep SOP gate: HTTP(S) pages must not navigate to `file:` and then read the loaded document.
                 tracing::warn!(
                     "blocking JS-initiated cross-scheme navigation to file: {} -> {}",
-                    current_url,
-                    next_url,
+                    crate::redact::redact_url_for_log(&current_url),
+                    crate::redact::redact_url_for_log(&next_url),
                 );
                 break;
             }
             if max_redirects.is_some_and(|limit| followed >= limit) {
                 tracing::debug!(
-                    "not following a script navigation past the redirect limit: {current_url} -> {next_url}"
+                    "not following a script navigation past the redirect limit: {} -> {}",
+                    crate::redact::redact_url_for_log(&current_url),
+                    crate::redact::redact_url_for_log(&next_url),
                 );
                 break;
             }
@@ -322,8 +324,8 @@ impl Page {
             tracing::info!(
                 "JS-triggered navigation chain: {} {} -> {}",
                 current_method,
-                current_url,
-                next_url
+                crate::redact::redact_url_for_log(&current_url),
+                crate::redact::redact_url_for_log(&next_url),
             );
             current_url = next_url;
             current_method = next_method;

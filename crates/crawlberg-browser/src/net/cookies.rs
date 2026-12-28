@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::RwLock;
 use url::Url;
 
-use crate::adapter::NativeCookie;
+use crate::adapter::{NativeCookie, NativeStoredCookie};
 
 pub struct CookieJar {
     cookies: RwLock<HashMap<String, HashMap<CookieKey, CookieEntry>>>,
@@ -321,6 +321,76 @@ impl CookieJar {
         };
         let mut cookies = self.cookies.write().unwrap();
         cookies.entry(domain).or_default().insert(entry.key(), entry);
+    }
+
+    /// Insert a cookie from full stored metadata, preserving expiry and `SameSite`.
+    pub(crate) fn set_stored_cookie(&self, cookie: &NativeStoredCookie) {
+        let domain = cookie.domain.trim_start_matches('.').to_ascii_lowercase();
+        if cookie.name.is_empty() || domain.is_empty() {
+            return;
+        }
+        if let Some(exp) = cookie.expires_unix_secs
+            && exp < unix_now_seconds()
+        {
+            return;
+        }
+        let same_site = match cookie.same_site.as_deref().map(str::to_ascii_lowercase).as_deref() {
+            Some("strict") => SameSite::Strict,
+            Some("lax") => SameSite::Lax,
+            Some("none") => SameSite::None,
+            _ => SameSite::Default,
+        };
+        let entry = CookieEntry {
+            name: cookie.name.clone(),
+            value: cookie.value.clone(),
+            path: if cookie.path.is_empty() {
+                "/".to_owned()
+            } else {
+                cookie.path.clone()
+            },
+            domain: domain.clone(),
+            secure: cookie.secure,
+            http_only: cookie.http_only,
+            same_site,
+            host_only: cookie.host_only,
+            expires: cookie.expires_unix_secs,
+        };
+        let mut cookies = self.cookies.write().unwrap();
+        cookies.entry(domain).or_default().insert(entry.key(), entry);
+    }
+
+    /// Snapshot all non-expired cookies with full storage metadata (including expiry and `SameSite`).
+    pub(crate) fn snapshot_stored(&self) -> Vec<NativeStoredCookie> {
+        let cookies = self.cookies.read().unwrap();
+        let now = unix_now_seconds();
+        let mut result = Vec::new();
+        for domain_cookies in cookies.values() {
+            for entry in domain_cookies.values() {
+                if let Some(exp) = entry.expires
+                    && exp < now
+                {
+                    continue;
+                }
+                let same_site = match entry.same_site {
+                    SameSite::Default => None,
+                    SameSite::Strict => Some("Strict".to_owned()),
+                    SameSite::Lax => Some("Lax".to_owned()),
+                    SameSite::None => Some("None".to_owned()),
+                };
+                result.push(NativeStoredCookie {
+                    name: entry.name.clone(),
+                    value: entry.value.clone(),
+                    domain: entry.domain.clone(),
+                    path: entry.path.clone(),
+                    secure: entry.secure,
+                    http_only: entry.http_only,
+                    host_only: entry.host_only,
+                    same_site,
+                    expires_unix_secs: entry.expires,
+                });
+            }
+        }
+        result
     }
 
     /// Snapshot all non-expired cookies as flat tuples; the last field is the host-only flag.

@@ -44,6 +44,51 @@ pub struct NativeCookie {
     pub host_only: bool,
 }
 
+/// Internal full cookie snapshot including expiry and `SameSite`, for synchronizing
+/// cookies between `crawlberg`'s HTTP cookie store and [`NativeRenderState`] without
+/// altering the public [`NativeCookie`] transport type.
+#[doc(hidden)]
+#[derive(Clone, PartialEq, Eq)]
+#[cfg_attr(alef, alef(skip))]
+pub struct NativeStoredCookie {
+    pub name: String,
+    pub value: String,
+    pub domain: String,
+    pub path: String,
+    pub secure: bool,
+    pub http_only: bool,
+    pub host_only: bool,
+    pub same_site: Option<String>,
+    pub expires_unix_secs: Option<u64>,
+}
+
+impl std::fmt::Debug for NativeStoredCookie {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            name,
+            value,
+            domain,
+            path,
+            secure,
+            http_only,
+            host_only,
+            same_site,
+            expires_unix_secs,
+        } = self;
+        f.debug_struct("NativeStoredCookie")
+            .field("name", name)
+            .field("value", &(!value.is_empty()).then_some(REDACTED))
+            .field("domain", domain)
+            .field("path", path)
+            .field("secure", secure)
+            .field("http_only", http_only)
+            .field("host_only", host_only)
+            .field("same_site", same_site)
+            .field("expires_unix_secs", expires_unix_secs)
+            .finish()
+    }
+}
+
 #[derive(Clone)]
 #[cfg_attr(alef, alef(skip))]
 pub struct NativeRenderState {
@@ -64,6 +109,26 @@ impl NativeRenderState {
             site_for_cookies: None,
             subdomain_headers: None,
         }
+    }
+
+    /// Create a fresh navigation state seeded with full cookie storage attributes.
+    #[doc(hidden)]
+    pub fn from_stored_cookies(prior_cookies: &[NativeStoredCookie]) -> Self {
+        let cookie_jar = Arc::new(CookieJar::new());
+        for cookie in prior_cookies {
+            cookie_jar.set_stored_cookie(cookie);
+        }
+        Self {
+            cookie_jar,
+            site_for_cookies: None,
+            subdomain_headers: None,
+        }
+    }
+
+    /// Snapshot all non-expired cookies currently held by this state's jar.
+    #[doc(hidden)]
+    pub fn snapshot_stored_cookies(&self) -> Vec<NativeStoredCookie> {
+        self.cookie_jar.snapshot_stored()
     }
 
     /// Set explicitly public headers for proper DNS subdomains of the carrier's host.

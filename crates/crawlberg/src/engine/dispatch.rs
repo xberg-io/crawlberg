@@ -474,6 +474,7 @@ mod tests {
             redirects: 0,
             redirected: false,
             refused: vec!["http://127.0.0.1/secret".to_owned()],
+            baseline_cookies: Vec::new(),
             cookies: Vec::new(),
             result_cookies: Vec::new(),
             text: crate::tower::BodyText::Decoded {

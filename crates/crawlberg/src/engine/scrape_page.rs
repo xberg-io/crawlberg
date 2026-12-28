@@ -4,6 +4,26 @@ use super::{CrawlEngine, SeedUrl};
 use crate::error::CrawlError;
 use crate::types::*;
 
+/// Cookie delta captured during a standalone `BrowserMode::Auto` JS render so it can be
+/// merged back into `config.cookie_store` only if the rendered response is used (2xx).
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    any(feature = "browser-chromiumoxide", feature = "browser-native")
+))]
+enum AutoCookieSync {
+    None,
+    #[cfg(feature = "browser-native")]
+    Native {
+        before: Vec<crawlberg_browser::adapter::NativeStoredCookie>,
+        after: Vec<crawlberg_browser::adapter::NativeStoredCookie>,
+    },
+    #[cfg(feature = "browser-chromiumoxide")]
+    Chromiumoxide {
+        before: Vec<BrowserCookie>,
+        after: Vec<BrowserCookie>,
+    },
+}
+
 impl CrawlEngine {
     /// Scrape a single URL, returning the extracted data.
     ///
@@ -251,7 +271,7 @@ impl CrawlEngine {
         match self.auto_js_browser_render(final_url, remaining_redirects).await {
             // ~keep With `soft_http_errors` an error status is a result, not an error. The HTTP fetch
             // ~keep of this page succeeded, so a browser that is refused must not replace it.
-            Ok((_, rendered_resp, _)) if !(200..300).contains(&rendered_resp.status) => {
+            Ok((_, rendered_resp, _, _)) if !(200..300).contains(&rendered_resp.status) => {
                 tracing::warn!(
                     url = %crate::net::redact::redact_url_for_log(final_url),
                     status = rendered_resp.status,
@@ -259,7 +279,7 @@ impl CrawlEngine {
                 );
                 Ok(result)
             }
-            Ok((rendered_url, rendered_resp, extras)) => {
+            Ok((rendered_url, rendered_resp, extras, cookie_sync)) => {
                 let mut rendered = crate::scrape::scrape_from_crawl_response(
                     &rendered_url,
                     &rendered_resp,
@@ -268,6 +288,25 @@ impl CrawlEngine {
                     self.document_filter.as_deref(),
                 )
                 .await?;
+                if let Some(store) = self.config.cookie_store.as_deref() {
+                    match cookie_sync {
+                        AutoCookieSync::None => {}
+                        #[cfg(feature = "browser-native")]
+                        AutoCookieSync::Native { before, after } => {
+                            crate::native_browser::sync_native_cookie_delta(
+                                store,
+                                &before,
+                                &after,
+                                final_url,
+                                &rendered_url,
+                            );
+                        }
+                        #[cfg(feature = "browser-chromiumoxide")]
+                        AutoCookieSync::Chromiumoxide { before, after } => {
+                            crate::browser::sync_http_store_delta(store, &before, &after, final_url, &rendered_url);
+                        }
+                    }
+                }
                 rendered.browser_used = true;
                 if let Some(extras) = extras.or_else(|| rendered_resp.landed.and_then(|landed| landed.extras)) {
                     rendered.browser = Some(extras);
@@ -301,36 +340,44 @@ impl CrawlEngine {
         &self,
         url: &str,
         max_redirects: usize,
-    ) -> Result<(String, crate::tower::CrawlResponse, Option<BrowserExtras>), CrawlError> {
+    ) -> Result<
+        (
+            String,
+            crate::tower::CrawlResponse,
+            Option<BrowserExtras>,
+            AutoCookieSync,
+        ),
+        CrawlError,
+    > {
         let mut render_engine = self.clone();
         render_engine.config.max_redirects = max_redirects;
 
         #[cfg(feature = "browser-native")]
         if self.config.browser.backend == BrowserBackend::Native {
-            let prior_cookies = if self.native_cookies.is_none() {
-                self.config
+            let seeded_from_store =
+                self.native_cookies.is_none() && self.config.cookies_enabled && self.config.cookie_store.is_some();
+            let mut native_state = if seeded_from_store {
+                let prior_cookies: Vec<_> = self
+                    .config
                     .cookie_store
                     .as_deref()
                     .map(|store| {
                         store
                             .unexpired_cookies()
                             .into_iter()
-                            .map(|cookie| crawlberg_browser::adapter::NativeCookie {
-                                name: cookie.name,
-                                value: cookie.value,
-                                domain: Some(cookie.domain),
-                                path: Some(cookie.path),
-                                secure: cookie.secure,
-                                http_only: cookie.http_only,
-                                host_only: cookie.host_only,
-                            })
-                            .collect::<Vec<_>>()
+                            .map(crate::native_browser::stored_cookie_to_native)
+                            .collect()
                     })
-                    .unwrap_or_default()
+                    .unwrap_or_default();
+                crawlberg_browser::adapter::NativeRenderState::from_stored_cookies(&prior_cookies)
+            } else {
+                crawlberg_browser::adapter::NativeRenderState::new(&[])
+            };
+            let before_cookies = if seeded_from_store {
+                native_state.snapshot_stored_cookies()
             } else {
                 Vec::new()
             };
-            let mut native_state = crawlberg_browser::adapter::NativeRenderState::new(&prior_cookies);
             let (mut crawl_resp, _) = render_engine.native_render(url, &mut native_state).await?;
             let current_url = crawl_resp
                 .landed
@@ -343,20 +390,30 @@ impl CrawlEngine {
             }
             let landed_url = self.validated_rendered_url(url, &crawl_resp).await?;
             let extras = crawl_resp.landed.as_mut().and_then(|landed| landed.extras.take());
-            return Ok((landed_url, crawl_resp, extras));
+            let cookie_sync = if seeded_from_store {
+                AutoCookieSync::Native {
+                    before: before_cookies,
+                    after: native_state.snapshot_stored_cookies(),
+                }
+            } else {
+                AutoCookieSync::None
+            };
+            return Ok((landed_url, crawl_resp, extras, cookie_sync));
         }
         #[cfg(feature = "browser-chromiumoxide")]
         {
-            let prior_cookies = if self.crawl_cookies.is_none() {
+            let seeded_from_store =
+                self.crawl_cookies.is_none() && self.config.cookies_enabled && self.config.cookie_store.is_some();
+            let prior_cookies = if seeded_from_store {
                 self.config
                     .cookie_store
                     .as_deref()
-                    .map(crate::browser::cookies_from_http_store)
+                    .map(|store| crate::browser::cookies_from_http_store_for_url(store, url))
                     .filter(|cookies| !cookies.is_empty())
             } else {
                 None
             };
-            let page = render_engine
+            let mut page = render_engine
                 .browser_fetch(url, prior_cookies.as_deref(), false)
                 .await?;
             if let Some(error) =
@@ -364,12 +421,20 @@ impl CrawlEngine {
             {
                 return Err(error);
             }
+            let cookie_sync = if seeded_from_store {
+                AutoCookieSync::Chromiumoxide {
+                    before: std::mem::take(&mut page.baseline_cookies),
+                    after: page.cookies.clone(),
+                }
+            } else {
+                AutoCookieSync::None
+            };
             let (mut crawl_resp, mut extras) = Self::browser_http_to_crawl(page);
             if extras.is_none() {
                 extras = crawl_resp.landed.as_mut().and_then(|landed| landed.extras.take());
             }
             let landed_url = self.validated_rendered_url(url, &crawl_resp).await?;
-            Ok((landed_url, crawl_resp, extras))
+            Ok((landed_url, crawl_resp, extras, cookie_sync))
         }
         #[cfg(not(feature = "browser-chromiumoxide"))]
         Err(CrawlError::unsupported("Browser tier requires the 'browser' feature"))

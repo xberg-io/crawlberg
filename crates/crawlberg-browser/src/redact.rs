@@ -78,9 +78,71 @@ impl fmt::Debug for RedactedHeaders<'_> {
     }
 }
 
+/// Redact credentials (userinfo), query, and fragment from a URL for log output.
+///
+/// Keeps scheme, host, non-default port, and path so logs identify the route without
+/// disclosing signed query parameters, fragments, or embedded credentials. Fails closed
+/// to [`REDACTED`] when `input` does not parse as a single URL with a host.
+pub(crate) fn redact_url_for_log(input: &str) -> String {
+    let Ok(mut url) = url::Url::parse(input) else {
+        return REDACTED.to_owned();
+    };
+    if url.host().is_none() || input.contains(char::is_whitespace) {
+        return REDACTED.to_owned();
+    }
+    let _ = url.set_username("");
+    let _ = url.set_password(None);
+    url.set_query(None);
+    url.set_fragment(None);
+    url.to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn redact_url_for_log_removes_userinfo_query_and_fragment() {
+        assert_eq!(
+            redact_url_for_log("https://user:secret@example.com:8443/doc/signed?sig=abc123&exp=99#frag"),
+            "https://example.com:8443/doc/signed"
+        );
+        assert_eq!(
+            redact_url_for_log("https://token@example.com/path?bare_secret"),
+            "https://example.com/path"
+        );
+        assert_eq!(
+            redact_url_for_log("https://:pass@example.com/path#hash"),
+            "https://example.com/path"
+        );
+        assert_eq!(
+            redact_url_for_log("http://127.0.0.1:8080/page?sig=secret"),
+            "http://127.0.0.1:8080/page"
+        );
+        assert_eq!(
+            redact_url_for_log("http://[::1]:8080/page?sig=secret#sec"),
+            "http://[::1]:8080/page"
+        );
+        assert_eq!(
+            redact_url_for_log("https://example.com/clean/path"),
+            "https://example.com/clean/path"
+        );
+    }
+
+    #[test]
+    fn redact_url_for_log_fails_closed_for_non_urls_or_hostless_urls() {
+        for input in [
+            "not a url?sig=secret",
+            "https://ex ample.com/path?sig=secret",
+            "file:///etc/passwd",
+            "data:text/html,secret",
+            "javascript:alert('secret')",
+            "user:secret@example.com/path?sig=1",
+            "",
+        ] {
+            assert_eq!(redact_url_for_log(input), REDACTED, "input '{input}'");
+        }
+    }
 
     #[test]
     fn redacted_headers_hide_only_sensitive_values_in_any_case() {

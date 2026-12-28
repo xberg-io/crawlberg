@@ -1015,3 +1015,441 @@ async fn auto_mode_fallback_warning_omits_query_values_and_credentials() {
         "warning log must not leak query values, got: {output}"
     );
 }
+
+/// Finding 1 (integration): a configured external Chromiumoxide endpoint must receive ONLY
+/// HTTP-store cookies in scope for the scraped URL via `Storage.setCookies`, excluding
+/// unrelated-host and mismatched-path cookies.
+#[tokio::test]
+async fn auto_mode_chromiumoxide_endpoint_seeds_only_in_scope_cookies() {
+    use async_tungstenite::tungstenite::Message;
+    use futures::StreamExt as _;
+
+    let test_name = "auto_mode_chromiumoxide_endpoint_seeds_only_in_scope_cookies";
+    let Some(browser_config) =
+        expect_chrome_or_skip(test_name, chromiumoxide::browser::BrowserConfig::builder().build())
+    else {
+        return;
+    };
+    let (mut browser, mut handler) = match chromiumoxide::browser::Browser::launch(browser_config).await {
+        Ok(launched) => launched,
+        Err(error) if is_missing_chrome_message(&error.to_string()) => {
+            announce_chrome_skip(test_name, &error.to_string());
+            return;
+        }
+        Err(error) => panic!("{test_name}: failed to launch Chrome: {error:?}"),
+    };
+    let handler_task = tokio::spawn(async move { while handler.next().await.is_some() {} });
+    let upstream_ws = browser.websocket_address().to_owned();
+
+    let recorded_cookies: Arc<std::sync::Mutex<Vec<serde_json::Value>>> = Arc::default();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind CDP relay");
+    let relay_url = format!(
+        "ws://{}/devtools/browser/relay",
+        listener.local_addr().expect("relay addr")
+    );
+    let recorded_for_relay = Arc::clone(&recorded_cookies);
+    let relay_task = tokio::spawn(async move {
+        while let Ok((stream, _)) = listener.accept().await {
+            let upstream = upstream_ws.clone();
+            let recorded = Arc::clone(&recorded_for_relay);
+            tokio::spawn(async move {
+                let Ok(client) = async_tungstenite::tokio::accept_async(stream).await else {
+                    return;
+                };
+                let Ok((chrome, _)) = async_tungstenite::tokio::connect_async(upstream.as_str()).await else {
+                    return;
+                };
+                let (mut to_client, mut from_client) = client.split();
+                let (mut to_chrome, mut from_chrome) = chrome.split();
+                let up = tokio::spawn(async move {
+                    while let Some(Ok(message)) = from_client.next().await {
+                        if let Message::Text(text) = &message
+                            && let Ok(value) = serde_json::from_str::<serde_json::Value>(text)
+                            && value["method"] == "Storage.setCookies"
+                            && let Some(cookies) = value["params"]["cookies"].as_array()
+                        {
+                            recorded.lock().unwrap().extend(cookies.iter().cloned());
+                        }
+                        if to_chrome.send(message).await.is_err() {
+                            break;
+                        }
+                    }
+                });
+                while let Some(Ok(message)) = from_chrome.next().await {
+                    if to_client.send(message).await.is_err() {
+                        break;
+                    }
+                }
+                up.abort();
+            });
+        }
+    });
+
+    let other_site = MockServer::start().await;
+    let prose = "Server-rendered page on an unrelated host with plenty of text. ".repeat(8);
+    Mock::given(method("GET"))
+        .and(path("/"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .append_header("set-cookie", "foreign=secret-other-host; Path=/")
+                .set_body_raw(format!("<html><body><p>{prose}</p></body></html>"), "text/html"),
+        )
+        .mount(&other_site)
+        .await;
+
+    let target_site = MockServer::start().await;
+    mount_cookie_redirect_spa(&target_site).await;
+
+    let mut config = config_with_mode(BrowserMode::Auto);
+    config.cookies_enabled = true;
+    config.browser.endpoint = Some(relay_url);
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    // 1. Seed the engine's HTTP store with a cookie on 127.0.0.1 (different host than localhost).
+    let foreign_res = scrape(&engine, &format!("http://127.0.0.1:{}/", other_site.address().port()))
+        .await
+        .expect("foreign host scrape succeeds");
+    assert!(!foreign_res.browser_used);
+
+    // 2. Scrape the SPA on localhost, which sets Path=/app and Path=/other cookies and redirects to /app.
+    let target_url = format!("http://localhost:{}/start", target_site.address().port());
+    let result = scrape(&engine, &target_url).await.expect("SPA scrape succeeds");
+
+    relay_task.abort();
+    let _ = browser.close().await;
+    handler_task.abort();
+
+    assert!(result.browser_used, "{test_name}: expected Chrome to render /app");
+    assert!(
+        result.html.contains("<p>authed:</p>"),
+        "{test_name}: expected authenticated render, got: {}",
+        result.html
+    );
+
+    let sent_names: Vec<String> = recorded_cookies
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|c| c["name"].as_str().map(str::to_owned))
+        .collect();
+    assert!(
+        sent_names.iter().any(|name| name == "session"),
+        "{test_name}: expected in-scope 'session' cookie to be seeded, got {sent_names:?}"
+    );
+    assert!(
+        !sent_names.iter().any(|name| name == "foreign"),
+        "{test_name}: unrelated-host cookie 'foreign' must not be sent to external endpoint: {sent_names:?}"
+    );
+    assert!(
+        !sent_names.iter().any(|name| name == "other"),
+        "{test_name}: mismatched-path cookie 'other' must not be sent to external endpoint: {sent_names:?}"
+    );
+}
+
+/// Finding 2 (regression): native Auto rendering whose page executes a script navigation to
+/// a signed URL must redact credentials, query parameters, and fragments from tracing logs.
+#[cfg(feature = "browser-native")]
+#[tokio::test]
+async fn auto_mode_native_script_navigation_logs_redact_query_and_fragment() {
+    let site = MockServer::start().await;
+    let spa_nav_html = r#"<div id="root"></div><script>window.location.href = "/signed?sig=top-secret-signature#secret-frag";</script>"#;
+    Mock::given(method("GET"))
+        .and(path("/start"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(spa_nav_html, "text/html"))
+        .mount(&site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/signed"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(
+            "<html><body><main><p>Signed document rendered cleanly.</p></main></body></html>",
+            "text/html",
+        ))
+        .mount(&site)
+        .await;
+
+    let engine = create_engine(Some(native_auto_config())).expect("engine builds");
+
+    let logs = LogCapture::default();
+    let writer = logs.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::INFO)
+        .with_ansi(false)
+        .with_writer(move || writer.clone())
+        .finish();
+
+    let start_url = format!("{}/start?init=initial-secret#init-frag", site.uri());
+    let result = scrape(&engine, &start_url)
+        .with_subscriber(subscriber)
+        .await
+        .expect("native Auto scrape succeeds");
+
+    assert!(result.browser_used);
+    assert!(
+        result.html.contains("Signed document rendered cleanly."),
+        "expected signed destination HTML, got: {}",
+        result.html
+    );
+
+    let output = String::from_utf8(logs.0.lock().unwrap().clone()).expect("UTF-8 logs");
+    let nav_line = output
+        .lines()
+        .find(|line| line.contains("JS-triggered navigation chain"))
+        .unwrap_or_else(|| panic!("expected JS-triggered navigation chain log entry, got: {output}"));
+    assert!(
+        nav_line.contains("/start") && nav_line.contains("/signed"),
+        "expected route paths to remain visible in navigation log, got: {nav_line}"
+    );
+    assert!(
+        !nav_line.contains("initial-secret")
+            && !nav_line.contains("init-frag")
+            && !nav_line.contains("top-secret-signature")
+            && !nav_line.contains("secret-frag"),
+        "navigation chain log must not disclose query parameters or fragments, got: {nav_line}"
+    );
+    assert!(
+        !output.contains("top-secret-signature") && !output.contains("secret-frag"),
+        "signed navigation target query/fragment must not appear anywhere in logs, got: {output}"
+    );
+}
+
+async fn mount_cookie_rotation_site(site: &MockServer) {
+    const ROTATING_SPA_HTML: &str = r#"<div id="root"></div><script>document.cookie = "js_cookie=from-js; Path=/"; document.getElementById("root").innerHTML = "<p>rotated</p>"</script>"#;
+    let prose = "Follow-up server-rendered page with plenty of readable content so Auto uses HTTP. ".repeat(8);
+
+    Mock::given(method("GET"))
+        .and(path("/start"))
+        .respond_with(
+            ResponseTemplate::new(302)
+                .append_header("set-cookie", "session=old; Path=/; HttpOnly")
+                .append_header("set-cookie", "dropme=gone; Path=/")
+                .append_header("set-cookie", "keep=still-here; Path=/")
+                .append_header("location", "/app"),
+        )
+        .mount(site)
+        .await;
+    // First /app hit (HTTP fetch): requires session=old, returns SPA shell without rotating.
+    Mock::given(method("GET"))
+        .and(path("/app"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(ROTATING_SPA_HTML, "text/html"))
+        .up_to_n_times(1)
+        .with_priority(1)
+        .mount(site)
+        .await;
+    // Second /app hit (Auto browser render): rotates session=old -> session=new and deletes dropme.
+    Mock::given(method("GET"))
+        .and(path("/app"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .append_header("set-cookie", "session=new; Path=/; HttpOnly")
+                .append_header("set-cookie", "dropme=; Path=/; Max-Age=0")
+                .set_body_raw(ROTATING_SPA_HTML, "text/html"),
+        )
+        .with_priority(2)
+        .mount(site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/after"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_raw(format!("<html><body><p>{prose}</p></body></html>"), "text/html"),
+        )
+        .mount(site)
+        .await;
+}
+
+/// Finding 3 (native): when a native Auto render rotates, adds, or deletes cookies, those
+/// changes must be merged back into the engine's HTTP cookie store so subsequent HTTP
+/// requests send the updated session.
+#[cfg(feature = "browser-native")]
+#[tokio::test]
+async fn auto_mode_native_merges_rotated_and_deleted_cookies_back_to_http_store() {
+    let site = MockServer::start().await;
+    mount_cookie_rotation_site(&site).await;
+
+    let mut config = native_auto_config();
+    config.cookies_enabled = true;
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let first = scrape(&engine, &format!("{}/start", site.uri()))
+        .await
+        .expect("initial Auto scrape succeeds");
+    assert!(first.browser_used);
+    assert!(first.html.contains("<p>rotated</p>"));
+
+    let second = scrape(&engine, &format!("{}/after", site.uri()))
+        .await
+        .expect("follow-up HTTP scrape succeeds");
+    assert!(!second.browser_used, "follow-up non-JS page must use plain HTTP");
+
+    let after_cookie_header = site
+        .received_requests()
+        .await
+        .expect("wiremock records requests")
+        .into_iter()
+        .find(|req| req.url.path() == "/after")
+        .expect("recorded /after request")
+        .headers
+        .get("cookie")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
+
+    assert!(
+        after_cookie_header.contains("session=new"),
+        "expected rotated session=new on follow-up HTTP request, got: {after_cookie_header:?}"
+    );
+    assert!(
+        after_cookie_header.contains("keep=still-here"),
+        "expected untouched cookie to survive, got: {after_cookie_header:?}"
+    );
+    assert!(
+        after_cookie_header.contains("js_cookie=from-js"),
+        "expected document.cookie addition to be merged back, got: {after_cookie_header:?}"
+    );
+    assert!(
+        !after_cookie_header.contains("session=old"),
+        "old rotated session must not be sent, got: {after_cookie_header:?}"
+    );
+    assert!(
+        !after_cookie_header.contains("dropme="),
+        "deleted cookie must not be sent, got: {after_cookie_header:?}"
+    );
+}
+
+/// Finding 3 (error-status guard): when a native Auto render returns a non-2xx status and
+/// is discarded in favour of the HTTP result, cookies set by that unused error response
+/// must NOT overwrite the engine's HTTP cookie store.
+#[cfg(feature = "browser-native")]
+#[tokio::test]
+async fn auto_mode_native_error_render_does_not_overwrite_http_cookies() {
+    let site = MockServer::start().await;
+    let prose = "Follow-up server-rendered page with plenty of readable content so Auto uses HTTP. ".repeat(8);
+
+    Mock::given(method("GET"))
+        .and(path("/app"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .append_header("set-cookie", "session=old; Path=/; HttpOnly")
+                .set_body_raw(ISSUE_SPA_HTML, "text/html"),
+        )
+        .up_to_n_times(1)
+        .with_priority(1)
+        .mount(&site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/app"))
+        .respond_with(
+            ResponseTemplate::new(500)
+                .append_header("set-cookie", "session=bad; Path=/; HttpOnly")
+                .set_body_raw("<p>error</p>", "text/html"),
+        )
+        .with_priority(2)
+        .mount(&site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/after"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_raw(format!("<html><body><p>{prose}</p></body></html>"), "text/html"),
+        )
+        .mount(&site)
+        .await;
+
+    let mut config = native_auto_config();
+    config.cookies_enabled = true;
+    config.soft_http_errors = true;
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let first = scrape(&engine, &format!("{}/app", site.uri()))
+        .await
+        .expect("HTTP fallback result returned");
+    assert_eq!(first.status_code, 200);
+    assert!(!first.browser_used);
+
+    let second = scrape(&engine, &format!("{}/after", site.uri()))
+        .await
+        .expect("follow-up HTTP scrape succeeds");
+    assert!(!second.browser_used);
+
+    let after_cookie_header = site
+        .received_requests()
+        .await
+        .expect("wiremock records requests")
+        .into_iter()
+        .find(|req| req.url.path() == "/after")
+        .expect("recorded /after request")
+        .headers
+        .get("cookie")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
+    assert!(
+        after_cookie_header.contains("session=old") && !after_cookie_header.contains("session=bad"),
+        "discarded 500 render must not overwrite session=old, got: {after_cookie_header:?}"
+    );
+}
+
+/// Finding 3 (chromiumoxide): when a Chromiumoxide Auto render rotates, adds, or deletes
+/// cookies, those changes must be merged back into the engine's HTTP cookie store so
+/// subsequent HTTP requests send the updated session.
+#[tokio::test]
+async fn auto_mode_chromiumoxide_merges_rotated_and_deleted_cookies_back_to_http_store() {
+    let test_name = "auto_mode_chromiumoxide_merges_rotated_and_deleted_cookies_back_to_http_store";
+    if !chrome_available(test_name) {
+        return;
+    }
+
+    let site = MockServer::start().await;
+    mount_cookie_rotation_site(&site).await;
+
+    let mut config = config_with_mode(BrowserMode::Auto);
+    config.cookies_enabled = true;
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let first = match scrape(&engine, &format!("{}/start", site.uri())).await {
+        Ok(result) => result,
+        Err(error) if chrome_missing(test_name, &error) => return,
+        Err(error) => panic!("{test_name}: {error:?}"),
+    };
+    assert!(first.browser_used, "{test_name}: expected Chrome to render /app");
+    assert!(first.html.contains("<p>rotated</p>"));
+
+    let second = scrape(&engine, &format!("{}/after", site.uri()))
+        .await
+        .expect("follow-up HTTP scrape succeeds");
+    assert!(!second.browser_used, "{test_name}: follow-up non-JS page must use HTTP");
+
+    let after_cookie_header = site
+        .received_requests()
+        .await
+        .expect("wiremock records requests")
+        .into_iter()
+        .find(|req| req.url.path() == "/after")
+        .expect("recorded /after request")
+        .headers
+        .get("cookie")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
+
+    assert!(
+        after_cookie_header.contains("session=new"),
+        "{test_name}: expected rotated session=new on follow-up HTTP request, got: {after_cookie_header:?}"
+    );
+    assert!(
+        after_cookie_header.contains("keep=still-here"),
+        "{test_name}: expected untouched cookie to survive, got: {after_cookie_header:?}"
+    );
+    assert!(
+        after_cookie_header.contains("js_cookie=from-js"),
+        "{test_name}: expected document.cookie addition to be merged back, got: {after_cookie_header:?}"
+    );
+    assert!(
+        !after_cookie_header.contains("session=old"),
+        "{test_name}: old rotated session must not be sent, got: {after_cookie_header:?}"
+    );
+    assert!(
+        !after_cookie_header.contains("dropme="),
+        "{test_name}: deleted cookie must not be sent, got: {after_cookie_header:?}"
+    );
+}

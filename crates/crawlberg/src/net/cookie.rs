@@ -140,9 +140,7 @@ pub(crate) struct StoredCookie {
     pub(crate) secure: bool,
     pub(crate) http_only: bool,
     pub(crate) host_only: bool,
-    #[cfg(any(test, feature = "browser-chromiumoxide"))]
     pub(crate) same_site: Option<String>,
-    #[cfg(any(test, feature = "browser-chromiumoxide"))]
     pub(crate) expires_unix_secs: Option<i64>,
 }
 
@@ -187,9 +185,7 @@ impl PolicyCookieStore {
                     secure: cookie.secure() == Some(true),
                     http_only: cookie.http_only() == Some(true),
                     host_only,
-                    #[cfg(any(test, feature = "browser-chromiumoxide"))]
                     same_site: cookie.same_site().map(|site| site.to_string()),
-                    #[cfg(any(test, feature = "browser-chromiumoxide"))]
                     expires_unix_secs: match &cookie.expires {
                         cookie_store::CookieExpiration::AtUtc(expiry) => Some(expiry.unix_timestamp()),
                         cookie_store::CookieExpiration::SessionEnd => None,
