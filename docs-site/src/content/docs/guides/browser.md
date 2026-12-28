@@ -131,7 +131,7 @@ endpoint = "ws://chrome:9222/devtools/browser/..."
 endpoint_headers = ["Authorization: Bearer <token>"]
 ```
 
-The headers are sent to `endpoint` only, and a redirect is an error. The values are redacted in `Debug` output, and the handshake that carries them is not traced. An application that collects `log` records without `tracing` must keep the `tungstenite` target below trace level. A `ws://` connection is not encrypted, so send a token that way only on a network you trust.
+The headers are sent to `endpoint` only, and a redirect is an error. The values are redacted in `Debug` output, and the handshake that carries them is not traced. An application that collects `log` records without `tracing` must keep the `tungstenite` target below trace level. A `wss://` endpoint does not work yet ([#832](https://github.com/xberg-io/crawlberg/issues/832)), so a token travels in cleartext over `ws://`: send one only on a network you trust.
 
 ## Choosing the Chrome binary and flags
 

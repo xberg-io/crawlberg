@@ -353,8 +353,7 @@ impl std::fmt::Debug for BrowserConfig {
     /// Redacted: a CDP `endpoint` is itself the capability (the GUID in
     /// `ws://host:9222/devtools/browser/<GUID>` drives the browser), so only its scheme, host
     /// and port print, and an endpoint that does not parse prints as `***`. `endpoint_headers`
-    /// prints its names, with each value as `***`. `eval_script`
-    /// prints as `***` with its length, because a script can embed a token. `proxy` redacts
+    /// prints each entry as `***`. `eval_script` prints as `***` with its length, because a script can embed a token. `proxy` redacts
     /// its own secrets. `chrome_args` prints as a count, because a flag value such as
     /// `--proxy-server=http://user:password@host` can carry a credential. The exhaustive
     /// destructure makes a new field a compile error here, not a silent gap.
