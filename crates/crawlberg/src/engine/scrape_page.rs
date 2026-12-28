@@ -24,6 +24,13 @@ enum AutoCookieSync {
     },
 }
 
+/// Whether `browser_profile` reaches the Chrome a render uses. An external `browser.endpoint` and
+/// a shared browser pool both ignore it.
+#[cfg(all(not(target_arch = "wasm32"), feature = "browser-chromiumoxide"))]
+fn browser_profile_in_effect(config: &CrawlConfig, has_pool: bool) -> bool {
+    config.browser_profile.is_some() && config.browser.endpoint.is_none() && !has_pool
+}
+
 impl CrawlEngine {
     /// Scrape a single URL, returning the extracted data.
     ///
@@ -408,7 +415,7 @@ impl CrawlEngine {
         {
             // ~keep A browser profile holds its own logins; seeding would overwrite them.
             let seeded_from_store = self.crawl_cookies.is_none()
-                && self.config.browser_profile.is_none()
+                && !browser_profile_in_effect(&self.config, self.browser_pool().is_some())
                 && self.config.cookies_enabled
                 && self.config.cookie_store.is_some();
             let prior_cookies = if seeded_from_store {
@@ -719,6 +726,18 @@ impl CrawlEngine {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "browser-chromiumoxide")]
+    #[test]
+    fn a_browser_profile_is_in_effect_only_for_a_chrome_launched_with_it() {
+        let mut config = CrawlConfig::default();
+        assert!(!browser_profile_in_effect(&config, false), "no profile");
+        config.browser_profile = Some("work".to_owned());
+        assert!(browser_profile_in_effect(&config, false));
+        assert!(!browser_profile_in_effect(&config, true), "a shared pool ignores it");
+        config.browser.endpoint = Some("ws://127.0.0.1:9222/devtools/browser/x".to_owned());
+        assert!(!browser_profile_in_effect(&config, false), "an endpoint ignores it");
+    }
 
     #[test]
     fn strategy_reaches_browser_matches_escalation_chain() {
