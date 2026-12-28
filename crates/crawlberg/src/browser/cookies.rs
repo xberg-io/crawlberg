@@ -283,6 +283,7 @@ pub(crate) fn sync_http_store_delta(
     let mut before_by_slot: HashMap<Slot, &BrowserCookie> =
         before.iter().map(|cookie| (Slot::of(cookie), cookie)).collect();
 
+    let mut changed = Vec::new();
     for after_cookie in after {
         let slot = Slot::of(after_cookie);
         let prev = before_by_slot.remove(&slot);
@@ -294,11 +295,15 @@ pub(crate) fn sync_http_store_delta(
             .as_deref()
             .is_some_and(|domain| domain_in_hosts(domain, &hosts))
         {
-            let before_was_secure = prev.is_some_and(|cookie| cookie.params.secure == Some(true));
-            store_browser_cookie_with_origin(store, after_cookie, false, before_was_secure);
+            changed.push((
+                after_cookie,
+                prev.is_some_and(|cookie| cookie.params.secure == Some(true)),
+            ));
         }
     }
 
+    // ~keep Deletions go first: the store keys a host-only and a domain cookie by one domain
+    // ~keep string, so a later deletion would expire the cookie that replaced the deleted one.
     for (slot, deleted_cookie) in before_by_slot {
         if slot
             .site
@@ -307,6 +312,9 @@ pub(crate) fn sync_http_store_delta(
         {
             store_browser_cookie_with_origin(store, deleted_cookie, true, deleted_cookie.params.secure == Some(true));
         }
+    }
+    for (cookie, before_was_secure) in changed {
+        store_browser_cookie_with_origin(store, cookie, false, before_was_secure);
     }
 }
 

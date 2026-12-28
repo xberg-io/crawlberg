@@ -335,6 +335,7 @@ pub(crate) fn sync_native_cookie_delta(
     let mut before_by_slot: std::collections::HashMap<_, &NativeStoredCookie> =
         before.iter().map(|cookie| (slot_of(cookie), cookie)).collect();
 
+    let mut changed = Vec::new();
     for after_cookie in after {
         let slot = slot_of(after_cookie);
         let prev = before_by_slot.remove(&slot);
@@ -342,15 +343,19 @@ pub(crate) fn sync_native_cookie_delta(
             continue;
         }
         if native_cookie_in_hosts(after_cookie, &hosts) {
-            let before_was_secure = prev.is_some_and(|cookie| cookie.secure);
-            write_native_cookie_to_store(store, after_cookie, false, before_was_secure);
+            changed.push((after_cookie, prev.is_some_and(|cookie| cookie.secure)));
         }
     }
 
+    // ~keep Deletions go first: the store keys a host-only and a domain cookie by one domain
+    // ~keep string, so a later deletion would expire the cookie that replaced the deleted one.
     for (_, deleted_cookie) in before_by_slot {
         if native_cookie_in_hosts(deleted_cookie, &hosts) {
             write_native_cookie_to_store(store, deleted_cookie, true, deleted_cookie.secure);
         }
+    }
+    for (cookie, before_was_secure) in changed {
+        write_native_cookie_to_store(store, cookie, false, before_was_secure);
     }
 }
 
@@ -1178,6 +1183,34 @@ mod tests {
             ["session=abc"],
             "a.localhost must get the prior cookie for localhost"
         );
+    }
+
+    #[test]
+    fn sync_native_cookie_delta_keeps_a_cookie_that_moves_between_host_only_and_domain_scope() {
+        let cookie = |host_only: bool, value: &str| NativeStoredCookie {
+            name: "sid".to_owned(),
+            value: value.to_owned(),
+            domain: "app.example.org".to_owned(),
+            path: "/".to_owned(),
+            secure: false,
+            http_only: false,
+            host_only,
+            same_site: None,
+            expires_unix_secs: None,
+        };
+        let url = "https://app.example.org/";
+        for was_host_only in [true, false] {
+            let store = crate::net::cookie::PolicyCookieStore::default();
+            let old = cookie(was_host_only, "old");
+            write_native_cookie_to_store(&store, &old, false, false);
+
+            sync_native_cookie_delta(&store, &[old], &[cookie(!was_host_only, "new")], url, url);
+
+            let stored = store.unexpired_cookies();
+            assert_eq!(stored.len(), 1, "was_host_only={was_host_only}: {stored:?}");
+            assert_eq!(stored[0].value, "new");
+            assert_eq!(stored[0].host_only, !was_host_only);
+        }
     }
 
     #[test]
