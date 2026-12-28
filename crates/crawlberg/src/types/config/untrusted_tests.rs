@@ -108,7 +108,7 @@ fn should_adopt_every_serializable_operator_owned_field() {
         browser: BrowserConfig {
             proxy: Some(proxy("http://caller-browser-proxy.invalid:8001")),
             endpoint: Some("ws://caller-browser.invalid/devtools/browser/secret".to_owned()),
-            endpoint_headers: Some([("authorization".to_owned(), "caller".to_owned())].into()),
+            endpoint_headers: vec!["authorization: caller".to_owned()],
             chrome_path: Some(PathBuf::from("/caller/chrome")),
             chrome_args: vec!["--proxy-server=http://caller-proxy.invalid".to_owned()],
             private_pipe: true,
@@ -144,7 +144,7 @@ fn should_adopt_every_serializable_operator_owned_field() {
         browser: BrowserConfig {
             proxy: Some(proxy("http://operator-browser-proxy.invalid:9001")),
             endpoint: Some("wss://operator-browser.invalid/devtools/browser/capability".to_owned()),
-            endpoint_headers: Some([("authorization".to_owned(), "operator".to_owned())].into()),
+            endpoint_headers: vec!["authorization: operator".to_owned()],
             chrome_path: Some(PathBuf::from("/operator/chrome")),
             chrome_args: vec!["--lang=de".to_owned()],
             eval_script: Some("operatorScript()".to_owned()),

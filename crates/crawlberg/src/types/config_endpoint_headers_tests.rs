@@ -2,16 +2,11 @@
 
 use super::*;
 
-fn with_endpoint_headers(endpoint: Option<&str>, headers: &[(&str, &str)]) -> CrawlConfig {
+fn with_endpoint_headers(endpoint: Option<&str>, headers: &[&str]) -> CrawlConfig {
     CrawlConfig {
         browser: BrowserConfig {
             endpoint: endpoint.map(str::to_owned),
-            endpoint_headers: Some(
-                headers
-                    .iter()
-                    .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
-                    .collect(),
-            ),
+            endpoint_headers: headers.iter().map(|line| (*line).to_owned()).collect(),
             ..Default::default()
         },
         ..Default::default()
@@ -20,7 +15,7 @@ fn with_endpoint_headers(endpoint: Option<&str>, headers: &[(&str, &str)]) -> Cr
 
 #[test]
 fn validate_accepts_browser_endpoint_headers() {
-    let headers = [("Authorization", "Bearer token"), ("X-Api-Key", "key")];
+    let headers = ["Authorization: Bearer token", "X-Api-Key:key"];
 
     with_endpoint_headers(Some("ws://localhost:9222"), &headers)
         .validate()
@@ -29,19 +24,21 @@ fn validate_accepts_browser_endpoint_headers() {
 
 #[test]
 fn validate_rejects_bad_browser_endpoint_headers_without_naming_a_value() {
-    let cases: [(&[(&str, &str)], &str); 7] = [
-        (&[("bad name s3cr3t", "v")], "not a valid HTTP header name"),
+    let cases: [(&[&str], &str); 9] = [
+        (&["Bearer s3cr3t"], "not a `Name: value` line"),
+        (&["bad name s3cr3t: v"], "not a valid HTTP header name"),
+        (&["Authorization : s3cr3t"], "not a valid HTTP header name"),
         (
-            &[("Authorization", "s3cr3t\r\nX-Injected: 1")],
-            "a value of authorization",
+            &["Authorization: s3cr3t\r\nX-Injected: 1"],
+            "a value that HTTP does not allow",
         ),
-        (&[("Authorization", "s3cr3t\u{e9}")], "a value of authorization"),
-        (&[("Host", "s3cr3t")], "must not set host"),
-        (&[("Sec-WebSocket-Key", "s3cr3t")], "must not set sec-websocket-key"),
-        (&[("Content-Length", "s3cr3t")], "must not set content-length"),
+        (&["Authorization: s3cr3t\u{e9}"], "a value that HTTP does not allow"),
+        (&["Host: s3cr3t"], "must not set host"),
+        (&["Sec-WebSocket-Key: s3cr3t"], "must not set sec-websocket-key"),
+        (&["Content-Length: s3cr3t"], "must not set content-length"),
         (
-            &[("Authorization", "s3cr3t"), ("authorization", "s3cr3t")],
-            "more than once",
+            &["Authorization: s3cr3t", "authorization: s3cr3t"],
+            "endpoint_headers[1] names a header",
         ),
     ];
     for (headers, reason) in cases {
@@ -56,7 +53,7 @@ fn validate_rejects_bad_browser_endpoint_headers_without_naming_a_value() {
 
 #[test]
 fn validate_rejects_browser_endpoint_headers_without_an_endpoint() {
-    let message = with_endpoint_headers(None, &[("Authorization", "Bearer token")])
+    let message = with_endpoint_headers(None, &["Authorization: Bearer token"])
         .validate()
         .expect_err("headers with no endpoint must be refused")
         .to_string();

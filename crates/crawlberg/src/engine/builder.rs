@@ -732,7 +732,7 @@ mod owned_browser_pool_tests {
             max_concurrent: Some(3),
             browser: BrowserConfig {
                 endpoint: Some("ws://browser.example:9222/devtools/browser/test".to_owned()),
-                endpoint_headers: Some([("authorization".to_owned(), "Bearer test".to_owned())].into()),
+                endpoint_headers: vec!["Authorization: Bearer test".to_owned()],
                 chrome_path: Some("/opt/chrome".into()),
                 chrome_args: vec!["--lang=de".to_owned()],
                 private_pipe: true,

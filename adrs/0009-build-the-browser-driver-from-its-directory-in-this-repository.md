@@ -29,7 +29,7 @@ CI tests them together, and the publish workflow already publishes the driver be
 * Good, because a driver change needs no release of its own before Core can use it.
 * Good, because the driver that CI tests is the one Core builds.
 * Bad, because `PooledPage::page()` now returns the `Page` type of driver 0.10, which is a different type from that of
-  0.9 for a caller that names it through its own dependency.
+  0.9 for a caller that names it through its own dependency. This breaking change ships in 2.3.0.
 * Bad, because the minimum Rust version of the driver, 1.88, now applies to Core's dependency, below Core's own 1.99.
 
 ### Confirmation

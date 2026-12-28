@@ -824,8 +824,8 @@ impl CrawlConfig {
                 "browser.endpoint must start with ws:// or wss://",
             ));
         }
-        let headers = self.browser.endpoint_headers.as_ref();
-        if self.browser.endpoint.is_none() && headers.is_some_and(|headers| !headers.is_empty()) {
+        let headers = &self.browser.endpoint_headers;
+        if self.browser.endpoint.is_none() && !headers.is_empty() {
             return Err(CrawlError::invalid_config(
                 "browser.endpoint_headers needs browser.endpoint",
             ));

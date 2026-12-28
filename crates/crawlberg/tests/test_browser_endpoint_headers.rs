@@ -3,7 +3,6 @@
 
 #![cfg(feature = "browser-chromiumoxide")]
 
-use std::collections::HashMap;
 use std::io;
 use std::sync::{Arc, Mutex, Once};
 use std::time::Duration;
@@ -49,7 +48,10 @@ fn logs() -> String {
 }
 
 fn pool(address: std::net::SocketAddr, token: &str) -> Arc<BrowserPool> {
-    let headers = (!token.is_empty()).then(|| HashMap::from([("Authorization".to_owned(), format!("Bearer {token}"))]));
+    let headers = (!token.is_empty())
+        .then(|| format!("Authorization: Bearer {token}"))
+        .into_iter()
+        .collect();
     BrowserPool::new(BrowserPoolConfig {
         browser_endpoint: Some(format!("ws://{address}/devtools/browser/fake")),
         endpoint_headers: headers,

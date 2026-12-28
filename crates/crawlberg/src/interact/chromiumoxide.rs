@@ -738,7 +738,7 @@ async fn launch_or_connect(config: &CrawlConfig) -> Result<Launched, CrawlError>
             "connecting to an external browser.endpoint, whose Chrome process is launched externally",
         );
         let (browser, handler) =
-            crate::browser_pool::connect_endpoint(endpoint, config.browser.endpoint_headers.as_ref()).await?;
+            crate::browser_pool::connect_endpoint(endpoint, &config.browser.endpoint_headers).await?;
         Ok((browser, handler, None))
     } else {
         // ~keep Removed on drop, so a failed or cancelled launch or run removes it too.

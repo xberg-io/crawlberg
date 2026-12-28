@@ -10,7 +10,6 @@
 //! ~keep test are its only readers. Those are the sanctioned in-file feature gates, not a
 //! ~keep precedent for adding more.
 
-use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
@@ -1413,7 +1412,7 @@ pub struct BrowserPoolConfig {
     /// Headers of the handshake with `browser_endpoint`, by the rules of
     /// `BrowserConfig::endpoint_headers`, which `warm` and `acquire_page` check. Ignored when
     /// `browser_endpoint` is unset.
-    pub endpoint_headers: Option<HashMap<String, String>>,
+    pub endpoint_headers: Vec<String>,
 }
 
 impl std::fmt::Debug for BrowserPoolConfig {
@@ -1442,10 +1441,7 @@ impl std::fmt::Debug for BrowserPoolConfig {
             .field("chrome_args", &crate::chrome_args::RedactedChromeArgs(chrome_args))
             .field("private_pipe", private_pipe)
             .field("launch_timeout", launch_timeout)
-            .field(
-                "endpoint_headers",
-                &endpoint_headers.as_ref().map(crate::net::redact::RedactedValues),
-            )
+            .field("endpoint_headers", &vec!["***"; endpoint_headers.len()])
             .finish()
     }
 }
@@ -1459,7 +1455,7 @@ impl Default for BrowserPoolConfig {
             chrome_args: Vec::new(),
             private_pipe: false,
             launch_timeout: Duration::from_secs(30),
-            endpoint_headers: None,
+            endpoint_headers: Vec::new(),
         }
     }
 }
@@ -1853,7 +1849,7 @@ async fn stop_handler_after_close(handle: JoinHandle<()>, close_outcome: Browser
 /// ~keep crawl future past rustc's layout query depth limit (`crawlberg-dart` fails to build).
 pub(crate) async fn connect_endpoint(
     endpoint: &str,
-    headers: Option<&HashMap<String, String>>,
+    headers: &[String],
 ) -> Result<(Browser, chromiumoxide::Handler), CrawlError> {
     let headers = endpoint_header_map("browser", headers).map_err(CrawlError::invalid_config)?;
     let normalized = crate::net::parse_websocket_url(endpoint);
@@ -2605,7 +2601,7 @@ impl BrowserPool {
     /// Launch (or connect to) a Chrome process according to the pool config.
     async fn launch_browser(&self) -> Result<BrowserState, CrawlError> {
         let (browser, handler, data_dir) = if let Some(ref endpoint) = self.config.browser_endpoint {
-            let connect = connect_endpoint(endpoint, self.config.endpoint_headers.as_ref());
+            let connect = connect_endpoint(endpoint, &self.config.endpoint_headers);
             let (browser, handler) = tokio::time::timeout(self.config.launch_timeout, connect)
                 .await
                 .map_err(|_| CrawlError::browser_error("timeout connecting to browser endpoint"))??;

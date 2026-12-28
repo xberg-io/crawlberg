@@ -198,7 +198,7 @@ pub(super) async fn launch_or_connect(config: &CrawlConfig) -> Result<Launched, 
             );
         }
         let (browser, handler) =
-            crate::browser_pool::connect_endpoint(endpoint, config.browser.endpoint_headers.as_ref()).await?;
+            crate::browser_pool::connect_endpoint(endpoint, &config.browser.endpoint_headers).await?;
         Ok((browser, handler, None, None, None))
     } else {
         let mut proxy = crate::proxy::chrome_proxy_for(config)?;

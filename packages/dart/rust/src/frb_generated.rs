@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1471958669; // alef:dart-schema-salt original=1300708407
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 709221439; // alef:dart-schema-salt original=1300708407
 
 // Section: executor
 
@@ -2024,6 +2024,7 @@ const _: fn() = || {
         let _: bool = BrowserConfig.scroll_containers;
         let _: i64 = BrowserConfig.dom_quiet_window;
         let _: i64 = BrowserConfig.dom_quiet_cap;
+        let _: Vec<String> = BrowserConfig.endpoint_headers;
         let _: Option<bool> = BrowserConfig.__alef_carried_private_pipe;
     }
     {
@@ -2929,6 +2930,7 @@ impl SseDecode for crate::BrowserConfig {
         let mut var_scrollContainers = <bool>::sse_decode(deserializer);
         let mut var_domQuietWindow = <i64>::sse_decode(deserializer);
         let mut var_domQuietCap = <i64>::sse_decode(deserializer);
+        let mut var_endpointHeaders = <Vec<String>>::sse_decode(deserializer);
         let mut var_alefCarriedPrivatePipe = <Option<bool>>::sse_decode(deserializer);
         return crate::BrowserConfig {
             mode: var_mode,
@@ -2951,6 +2953,7 @@ impl SseDecode for crate::BrowserConfig {
             scroll_containers: var_scrollContainers,
             dom_quiet_window: var_domQuietWindow,
             dom_quiet_cap: var_domQuietCap,
+            endpoint_headers: var_endpointHeaders,
             __alef_carried_private_pipe: var_alefCarriedPrivatePipe,
         };
     }
@@ -5198,6 +5201,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::BrowserConfig> {
             self.0.scroll_containers.into_into_dart().into_dart(),
             self.0.dom_quiet_window.into_into_dart().into_dart(),
             self.0.dom_quiet_cap.into_into_dart().into_dart(),
+            self.0.endpoint_headers.into_into_dart().into_dart(),
             self.0.__alef_carried_private_pipe.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -6583,6 +6587,7 @@ impl SseEncode for crate::BrowserConfig {
         <bool>::sse_encode(self.scroll_containers, serializer);
         <i64>::sse_encode(self.dom_quiet_window, serializer);
         <i64>::sse_encode(self.dom_quiet_cap, serializer);
+        <Vec<String>>::sse_encode(self.endpoint_headers, serializer);
         <Option<bool>>::sse_encode(self.__alef_carried_private_pipe, serializer);
     }
 }
