@@ -11,6 +11,8 @@
 //! storing a cookie, so `http::build_client` can hand it to
 //! `ClientBuilder::cookie_provider` in place of the unvalidated `cookie_store(true)`.
 
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+use std::collections::{HashMap, HashSet};
 use std::sync::{PoisonError, RwLock};
 
 use reqwest::cookie::CookieStore;
@@ -128,6 +130,109 @@ fn without_domain_attribute(raw_set_cookie: &str) -> String {
     header
 }
 
+/// Snapshot of an unexpired cookie held by [`PolicyCookieStore`], preserving its RFC 6265 scope
+/// so browser renderers can seed their cookie jars without widening or dropping attributes.
+#[cfg(any(test, feature = "browser-chromiumoxide", feature = "browser-native"))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct StoredCookie {
+    pub(crate) name: String,
+    pub(crate) value: String,
+    pub(crate) domain: String,
+    pub(crate) path: String,
+    pub(crate) secure: bool,
+    pub(crate) http_only: bool,
+    pub(crate) host_only: bool,
+    pub(crate) same_site: Option<String>,
+    pub(crate) expires_unix_secs: Option<i64>,
+}
+
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+/// The place a cookie takes in [`PolicyCookieStore`], which keys a host-only and a domain cookie
+/// by the same domain string.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct StoreSlot {
+    domain: String,
+    path: String,
+    name: String,
+}
+
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+impl StoreSlot {
+    pub(crate) fn new(domain: &str, path: &str, name: &str) -> Self {
+        Self {
+            domain: domain.trim_start_matches('.').to_ascii_lowercase(),
+            path: path.to_owned(),
+            name: name.to_owned(),
+        }
+    }
+}
+
+/// The writes that merge one render's cookie changes back into the store: every deletion first,
+/// then every upsert.
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+pub(crate) struct CookieMerge<'a, C> {
+    pub(crate) deletions: Vec<&'a C>,
+    /// Each new or changed cookie, with the one it had before the render.
+    pub(crate) upserts: Vec<(&'a C, Option<&'a C>)>,
+}
+
+/// Plan the merge of a render whose jar was seeded with `seed` from `store`, held `before` when
+/// the page started to load, and holds `after`. `identity` is what makes two cookies one cookie
+/// in the renderer's jar: its store slot and whatever else tells it apart there.
+///
+/// ~keep A cookie held before the render but not seeded belongs to the owner of an external
+/// ~keep browser: it is neither copied nor deleted. A store slot that was not seeded (another
+/// ~keep path or site) is never overwritten or deleted, and neither is a seeded cookie the page
+/// ~keep still holds, by an unseeded cookie that shares its slot.
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+pub(crate) fn plan_cookie_merge<'a, C, K: std::hash::Hash + Eq>(
+    store: &PolicyCookieStore,
+    seed: &[C],
+    before: &'a [C],
+    after: &'a [C],
+    identity: impl Fn(&C) -> (StoreSlot, K),
+    unchanged: impl Fn(&C, &C) -> bool,
+) -> CookieMerge<'a, C> {
+    let stored: HashSet<StoreSlot> = store
+        .unexpired_cookies()
+        .iter()
+        .map(|cookie| StoreSlot::new(&cookie.domain, &cookie.path, &cookie.name))
+        .collect();
+    let seeded: HashSet<(StoreSlot, K)> = seed.iter().map(&identity).collect();
+    let seeded_slots: HashSet<&StoreSlot> = seeded.iter().map(|(slot, _)| slot).collect();
+    let kept: HashSet<StoreSlot> = after
+        .iter()
+        .map(&identity)
+        .filter(|id| seeded.contains(id))
+        .map(|(slot, _)| slot)
+        .collect();
+    let mut remaining: HashMap<(StoreSlot, K), &'a C> =
+        before.iter().map(|cookie| (identity(cookie), cookie)).collect();
+
+    let mut upserts = Vec::new();
+    for cookie in after {
+        let id = identity(cookie);
+        let previous = remaining.remove(&id);
+        if previous.is_some_and(|previous| unchanged(previous, cookie)) {
+            continue;
+        }
+        if !seeded.contains(&id) {
+            let slot = &id.0;
+            let takes_unseeded_slot = stored.contains(slot) && !seeded_slots.contains(slot);
+            if previous.is_some() || kept.contains(slot) || takes_unseeded_slot {
+                continue;
+            }
+        }
+        upserts.push((cookie, previous));
+    }
+    let deletions = remaining
+        .into_iter()
+        .filter(|(id, _)| seeded.contains(id))
+        .map(|(_, cookie)| cookie)
+        .collect();
+    CookieMerge { deletions, upserts }
+}
+
 /// [`reqwest::cookie::CookieStore`] that enforces [`validate_cookie_domain`] on every
 /// `Set-Cookie` header before storing it with reqwest's underlying cookie parser.
 /// Reads and admission share a lock so an insecure response cannot transiently replace a Secure cookie.
@@ -145,6 +250,39 @@ fn without_domain_attribute(raw_set_cookie: &str) -> String {
 #[derive(Debug, Default)]
 pub struct PolicyCookieStore {
     inner: RwLock<cookie_store::CookieStore>,
+}
+
+#[cfg(any(test, feature = "browser-chromiumoxide", feature = "browser-native"))]
+impl PolicyCookieStore {
+    /// Return every unexpired cookie currently in the store with its domain, path, and
+    /// host-only scope intact.
+    pub(crate) fn unexpired_cookies(&self) -> Vec<StoredCookie> {
+        let store = self.inner.read().unwrap_or_else(PoisonError::into_inner);
+        store
+            .iter_unexpired()
+            .filter_map(|cookie| {
+                let (domain, host_only) = match &cookie.domain {
+                    cookie_store::CookieDomain::HostOnly(host) => (host.clone(), true),
+                    cookie_store::CookieDomain::Suffix(suffix) => (suffix.clone(), false),
+                    cookie_store::CookieDomain::NotPresent | cookie_store::CookieDomain::Empty => return None,
+                };
+                Some(StoredCookie {
+                    name: cookie.name().to_owned(),
+                    value: cookie.value().to_owned(),
+                    domain,
+                    path: String::from(&cookie.path),
+                    secure: cookie.secure() == Some(true),
+                    http_only: cookie.http_only() == Some(true),
+                    host_only,
+                    same_site: cookie.same_site().map(|site| site.to_string()),
+                    expires_unix_secs: match &cookie.expires {
+                        cookie_store::CookieExpiration::AtUtc(expiry) => Some(expiry.unix_timestamp()),
+                        cookie_store::CookieExpiration::SessionEnd => None,
+                    },
+                })
+            })
+            .collect()
+    }
 }
 
 impl CookieStore for PolicyCookieStore {
@@ -719,5 +857,46 @@ mod tests {
         store_cookie(&store, source, "ordinary=allowed; Path=/");
         assert_eq!(sent_cookies(&store, source), ["ordinary=allowed"]);
         assert_eq!(sent_cookies(&store, "https://a.localhost/"), ["ordinary=allowed"]);
+    }
+
+    #[test]
+    fn unexpired_cookies_preserves_scope_and_skips_expired() {
+        let store = PolicyCookieStore::default();
+        store_cookie(
+            &store,
+            "https://sub.example.org/app/login",
+            "host=1; Path=/app; Secure; HttpOnly; SameSite=Strict",
+        );
+        store_cookie(
+            &store,
+            "https://sub.example.org/app/login",
+            "wide=2; Domain=example.org; Path=/; Max-Age=3600",
+        );
+        store_cookie(&store, "https://sub.example.org/app/login", "gone=3; Path=/; Max-Age=0");
+
+        let mut cookies = store.unexpired_cookies();
+        cookies.sort_by(|a, b| a.name.cmp(&b.name));
+        assert_eq!(cookies.len(), 2);
+
+        let host = &cookies[0];
+        assert_eq!(host.name, "host");
+        assert_eq!(host.value, "1");
+        assert_eq!(host.domain, "sub.example.org");
+        assert_eq!(host.path, "/app");
+        assert!(host.secure);
+        assert!(host.http_only);
+        assert!(host.host_only);
+        assert_eq!(host.same_site.as_deref(), Some("Strict"));
+        assert_eq!(host.expires_unix_secs, None);
+
+        let wide = &cookies[1];
+        assert_eq!(wide.name, "wide");
+        assert_eq!(wide.value, "2");
+        assert_eq!(wide.domain, "example.org");
+        assert_eq!(wide.path, "/");
+        assert!(!wide.secure);
+        assert!(!wide.http_only);
+        assert!(!wide.host_only);
+        assert!(wide.expires_unix_secs.is_some());
     }
 }

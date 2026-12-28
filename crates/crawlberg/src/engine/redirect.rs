@@ -955,7 +955,7 @@ impl RedirectSignals for crate::ssrf_intercept::StoppedResponse {
 /// ~keep Chrome follows the redirects of a navigation itself, so the addresses known here are
 /// ~keep the one requested and the one that answered last. A loop through a third address is
 /// ~keep reported with the reason of the redirect limit.
-#[cfg(feature = "browser-chromiumoxide")]
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
 pub(crate) fn stopped_navigation_error<R: RedirectSignals>(
     resp: &R,
     requested: &str,

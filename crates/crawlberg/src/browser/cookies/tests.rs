@@ -597,6 +597,276 @@ fn two_pages_in_every_order_leave_what_one_cookie_store_would() {
     assert_eq!(cases, 108);
 }
 
+#[test]
+fn cookies_from_http_store_preserves_host_only_and_domain_scope() {
+    use reqwest::cookie::CookieStore as _;
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    let origin = url::Url::parse("https://app.example.org/dashboard/index").expect("test URL");
+    let headers = [
+        reqwest::header::HeaderValue::from_static("host=1; Path=/dashboard; Secure; HttpOnly; SameSite=Lax"),
+        reqwest::header::HeaderValue::from_static("wide=2; Domain=example.org; Path=/; Max-Age=3600"),
+    ];
+    store.set_cookies(&mut headers.iter(), &origin);
+
+    let mut cookies = cookies_from_http_store(&store);
+    cookies.sort_by(|a, b| a.params.name.cmp(&b.params.name));
+    assert_eq!(cookies.len(), 2);
+
+    let host = &cookies[0].params;
+    assert_eq!(host.name, "host");
+    assert_eq!(host.value, "1");
+    assert_eq!(host.domain, None);
+    assert_eq!(host.url.as_deref(), Some("https://app.example.org/dashboard"));
+    assert_eq!(host.path.as_deref(), Some("/dashboard"));
+    assert_eq!(host.secure, Some(true));
+    assert_eq!(host.http_only, Some(true));
+    assert_eq!(host.same_site, Some(CookieSameSite::Lax));
+    assert_eq!(host.expires, None);
+
+    let wide = &cookies[1].params;
+    assert_eq!(wide.name, "wide");
+    assert_eq!(wide.value, "2");
+    assert_eq!(wide.url, None);
+    assert_eq!(wide.domain.as_deref(), Some(".example.org"));
+    assert_eq!(wide.path.as_deref(), Some("/"));
+    assert_eq!(wide.secure, Some(false));
+    assert_eq!(wide.http_only, Some(false));
+    assert!(wide.expires.as_ref().is_some_and(|exp| *exp.inner() > 0.0));
+}
+
+#[test]
+fn cookies_from_http_store_for_url_takes_the_whole_site_and_no_other() {
+    use reqwest::cookie::CookieStore as _;
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    let set = |origin: &str, raw: &str| {
+        let url = url::Url::parse(origin).expect("test URL");
+        let header = reqwest::header::HeaderValue::from_str(raw).expect("cookie header");
+        store.set_cookies(&mut std::iter::once(&header), &url);
+    };
+    set("https://app.example.org/app", "host_exact=1; Path=/app; HttpOnly");
+    set(
+        "https://app.example.org/app",
+        "parent_wide=2; Domain=example.org; Path=/",
+    );
+    set("https://api.example.org/", "api_host_only=3; Path=/api");
+    set("https://victim.test/", "unrelated=4; Path=/");
+    set("https://app.example.org/app", "secure_only=5; Path=/app; Secure");
+    set("http://localhost/app", "local_secure=6; Path=/app; Secure");
+    set("http://127.0.0.1/app", "loopback_secure=7; Path=/app; Secure");
+    set("http://10.0.0.1/", "other_ip=8; Path=/");
+    set("https://alice.github.io/", "alice=9; Path=/");
+
+    let names_for = |target: &str| -> Vec<String> {
+        let mut names: Vec<String> = cookies_from_http_store_for_url(&store, target)
+            .into_iter()
+            .map(|c| c.params.name)
+            .collect();
+        names.sort();
+        names
+    };
+
+    assert_eq!(
+        names_for("https://app.example.org/elsewhere"),
+        ["api_host_only", "host_exact", "parent_wide", "secure_only"]
+    );
+    assert_eq!(
+        names_for("http://app.example.org/app"),
+        ["api_host_only", "host_exact", "parent_wide"],
+        "Secure cookie must be excluded on plain http non-loopback"
+    );
+    assert_eq!(names_for("https://notexample.org/app"), Vec::<String>::new());
+    assert_eq!(names_for("https://bob.github.io/"), Vec::<String>::new());
+    assert_eq!(names_for("http://localhost/app"), ["local_secure"]);
+    assert_eq!(names_for("http://127.0.0.1/app"), ["loopback_secure"]);
+    assert_eq!(names_for("http://20.0.0.1/"), Vec::<String>::new());
+    assert_eq!(names_for("not a url"), Vec::<String>::new());
+    assert_eq!(names_for("data:text/html,hi"), Vec::<String>::new());
+}
+
+#[test]
+fn sync_http_store_delta_merges_only_changed_and_deleted_in_scope_cookies() {
+    use reqwest::cookie::CookieStore as _;
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    let origin = url::Url::parse("https://app.example.org/app").expect("origin URL");
+    for raw in [
+        "unchanged=keep; Path=/app; Secure; HttpOnly; SameSite=Strict; Max-Age=7200",
+        "session=old; Path=/app; HttpOnly; Max-Age=3600",
+        "deleted=bye; Path=/app; Secure",
+    ] {
+        let header = reqwest::header::HeaderValue::from_str(raw).expect("cookie header");
+        store.set_cookies(&mut std::iter::once(&header), &origin);
+    }
+    let original_unchanged = store
+        .unexpired_cookies()
+        .into_iter()
+        .find(|c| c.name == "unchanged")
+        .expect("unchanged cookie seeded");
+
+    let mk = |name: &str, value: &str, domain: &str, secure: bool, partition: Option<CookiePartitionKey>| {
+        let mut c = cookie(domain, true, -1.0, partition);
+        c.name = name.to_owned();
+        c.value = value.to_owned();
+        c.path = "/app".to_owned();
+        c.secure = secure;
+        c.source_scheme = if secure {
+            CookieSourceScheme::Secure
+        } else {
+            CookieSourceScheme::NonSecure
+        };
+        browser_cookie(c, 100.0).expect("browser cookie")
+    };
+
+    let unchanged_bc = mk("unchanged", "keep", "app.example.org", true, None);
+    let session_before = mk("session", "old", "app.example.org", false, None);
+    let deleted_before = mk("deleted", "bye", "app.example.org", true, None);
+    let before = vec![unchanged_bc.clone(), session_before, deleted_before];
+
+    let session_after = mk("session", "new", "app.example.org", false, None);
+    let added = mk("added", "fresh", "app.example.org", false, None);
+    let parent_domain = mk("parent", "wide", ".example.org", false, None);
+    let foreign = mk("foreign", "tracker", "tracker.test", false, None);
+    let partitioned = mk(
+        "part",
+        "secret",
+        "app.example.org",
+        true,
+        Some(CookiePartitionKey::new("https://top.example", false)),
+    );
+    let after = vec![unchanged_bc, session_after, added, parent_domain, foreign, partitioned];
+
+    sync_http_store_delta(
+        &store,
+        &before,
+        &before,
+        &after,
+        "https://app.example.org/app",
+        "https://app.example.org/app",
+    );
+
+    let stored: HashMap<String, crate::net::cookie::StoredCookie> = store
+        .unexpired_cookies()
+        .into_iter()
+        .map(|c| (c.name.clone(), c))
+        .collect();
+    assert_eq!(stored.get("unchanged"), Some(&original_unchanged));
+    assert_eq!(stored.get("session").map(|c| c.value.as_str()), Some("new"));
+    assert_eq!(stored.get("added").map(|c| c.value.as_str()), Some("fresh"));
+    assert_eq!(stored.get("parent").map(|c| c.value.as_str()), Some("wide"));
+    assert!(!stored.contains_key("deleted"));
+    assert!(!stored.contains_key("foreign"));
+    assert!(!stored.contains_key("part"));
+}
+
+#[test]
+fn sync_http_store_delta_keeps_a_cookie_that_moves_between_host_only_and_domain_scope() {
+    let scoped = |domain: &str, value: &str| {
+        let mut cookie = cookie(domain, true, -1.0, None);
+        cookie.value = value.to_owned();
+        browser_cookie(cookie, 100.0).expect("browser cookie")
+    };
+    let url = "https://app.example.org/private";
+    for (from, to) in [
+        ("app.example.org", ".app.example.org"),
+        (".app.example.org", "app.example.org"),
+    ] {
+        let store = crate::net::cookie::PolicyCookieStore::default();
+        let old = scoped(from, "old");
+        store_browser_cookie(&store, &old, false);
+
+        let seed = [old];
+        sync_http_store_delta(&store, &seed, &seed, &[scoped(to, "new")], url, url);
+
+        let stored = store.unexpired_cookies();
+        assert_eq!(stored.len(), 1, "{from} to {to}: {stored:?}");
+        assert_eq!(stored[0].value, "new");
+        assert_eq!(stored[0].host_only, !to.starts_with('.'));
+    }
+}
+
+#[test]
+fn sync_http_store_keeps_a_cookie_a_crawl_moves_between_host_only_and_domain_scope() {
+    let scoped = |domain: &str, value: &str| {
+        let mut cookie = cookie(domain, true, -1.0, None);
+        cookie.value = value.to_owned();
+        browser_cookie(cookie, 100.0).expect("browser cookie")
+    };
+    for (from, to) in [
+        ("app.example.org", ".app.example.org"),
+        (".app.example.org", "app.example.org"),
+    ] {
+        let store = crate::net::cookie::PolicyCookieStore::default();
+        let old = scoped(from, "old");
+        store_browser_cookie(&store, &old, false);
+
+        let crawl = CrawlCookies::default();
+        let given = [old];
+        crawl.absorb(&given, &[scoped(to, "new")]);
+        crawl.sync_http_store(&given, &store);
+
+        let stored = store.unexpired_cookies();
+        assert_eq!(stored.len(), 1, "{from} to {to}: {stored:?}");
+        assert_eq!(stored[0].value, "new");
+        assert_eq!(stored[0].host_only, !to.starts_with('.'));
+    }
+}
+
+#[test]
+fn name_prefix_rules_ignore_case() {
+    for name in ["__secure-a", "__HOST-a", "__hTtP-a", "__host-http-a"] {
+        assert!(!keeps_prefix_rules(name, false, false, Some("/"), true), "{name}");
+    }
+    assert!(!keeps_prefix_rules("__host-a", true, true, Some("/"), true));
+    assert!(!keeps_prefix_rules("__HOST-a", true, false, Some("/app"), true));
+    assert!(!keeps_prefix_rules("__http-a", true, false, Some("/"), false));
+    assert!(!keeps_prefix_rules("__HOST-HTTP-a", true, false, Some("/"), false));
+    assert!(keeps_prefix_rules("__host-http-a", true, false, Some("/"), true));
+}
+
+/// The cookie `name=value` of `example.com` on `path`.
+fn on_path(name: &str, value: &str, path: &str) -> BrowserCookie {
+    let mut cookie = cookie("example.com", true, -1.0, None);
+    cookie.name = name.to_owned();
+    cookie.value = value.to_owned();
+    cookie.path = path.to_owned();
+    browser_cookie(cookie, 100.0).expect("browser cookie")
+}
+
+fn stored_pairs(store: &crate::net::cookie::PolicyCookieStore) -> Vec<String> {
+    let mut pairs: Vec<String> = store
+        .unexpired_cookies()
+        .into_iter()
+        .map(|cookie| format!("{}={}", cookie.name, cookie.value))
+        .collect();
+    pairs.sort();
+    pairs
+}
+
+#[test]
+fn sync_http_store_delta_leaves_stored_slots_outside_the_seed() {
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    store_browser_cookie(&store, &on_path("kept", "stored", "/other"), false);
+    store_browser_cookie(&store, &on_path("gone", "stored", "/other"), false);
+    let url = "https://example.com/private";
+    let before = [on_path("gone", "stored", "/other")];
+    let after = [on_path("kept", "page", "/other"), on_path("new", "page", "/private")];
+
+    sync_http_store_delta(&store, &[], &before, &after, url, url);
+
+    assert_eq!(stored_pairs(&store), ["gone=stored", "kept=stored", "new=page"]);
+}
+
+#[test]
+fn sync_http_store_delta_never_copies_cookies_the_browser_already_held() {
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    let url = "https://example.com/private";
+    let before = [on_path("owner", "1", "/private"), on_path("other", "1", "/private")];
+    let after = [on_path("owner", "rotated", "/private")];
+
+    sync_http_store_delta(&store, &[], &before, &after, url, url);
+
+    assert_eq!(stored_pairs(&store), Vec::<String>::new());
+}
+
 fn cookie(domain: &str, session: bool, expires: f64, partition_key: Option<CookiePartitionKey>) -> Cookie {
     Cookie {
         name: "session".to_owned(),
@@ -615,4 +885,26 @@ fn cookie(domain: &str, session: bool, expires: f64, partition_key: Option<Cooki
         partition_key,
         partition_key_opaque: Some(false),
     }
+}
+
+#[test]
+fn cookies_from_http_store_drops_cookies_that_break_their_name_prefix() {
+    use reqwest::cookie::CookieStore as _;
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    let origin = url::Url::parse("https://app.example.org/").expect("test URL");
+    let headers = [
+        reqwest::header::HeaderValue::from_static("__Secure-bare=1; Path=/"),
+        reqwest::header::HeaderValue::from_static("__Host-wide=1; Path=/; Secure; Domain=example.org"),
+        reqwest::header::HeaderValue::from_static("__Host-deep=1; Path=/a; Secure"),
+        reqwest::header::HeaderValue::from_static("__Http-open=1; Path=/; Secure"),
+        reqwest::header::HeaderValue::from_static("__Host-good=1; Path=/; Secure"),
+    ];
+    store.set_cookies(&mut headers.iter(), &origin);
+
+    let names: Vec<String> = cookies_from_http_store(&store)
+        .into_iter()
+        .map(|cookie| cookie.params.name)
+        .collect();
+
+    assert_eq!(names, ["__Host-good"]);
 }

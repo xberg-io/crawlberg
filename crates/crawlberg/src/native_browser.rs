@@ -5,12 +5,14 @@ use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 use std::time::Duration;
 
 use crawlberg_browser::adapter::{
-    NativeBrowserExecutor, NativeCookie as NBCookie, NativeRenderState, ProxyCredentials, UpstreamProxy,
+    NativeBrowserExecutor, NativeCookie as NBCookie, NativeRenderState, NativeStoredCookie, ProxyCredentials,
+    UpstreamProxy,
 };
 use tracing::Instrument as _;
 
 use crate::error::CrawlError;
 use crate::http::HttpResponse;
+use crate::net::cookie::{StoreSlot, plan_cookie_merge};
 use crate::telemetry::attributes::{CRAWL_BROWSER_BACKEND, CRAWL_BROWSER_SESSION_ID, CRAWL_PAGES_RENDERED};
 use crate::telemetry::metrics::registry;
 use crate::types::{BrowserExtras, BrowserWait, CookieInfo, CrawlConfig, ResponseMeta};
@@ -102,6 +104,9 @@ async fn native_browser_fetch_inner(
         .render_url_with_state(url, &native_config, state)
         .await
         .map_err(|e| {
+            if let crawlberg_browser::adapter::PageError::SsrfDenied(reason) = e {
+                return CrawlError::ssrf_violation(url, reason);
+            }
             let message = e.to_string();
             if message.contains("timed out") {
                 CrawlError::browser_timeout(format!("browser timed out after {timeout:?}"))
@@ -279,6 +284,139 @@ fn cookie_info_from_native(cookie: NBCookie) -> CookieInfo {
         value: cookie.value,
         domain: cookie.domain,
         path: cookie.path,
+    }
+}
+
+/// Convert a [`StoredCookie`](crate::net::cookie::StoredCookie) from the HTTP cookie store
+/// into a [`NativeStoredCookie`] for seeding [`NativeRenderState`].
+pub(crate) fn stored_cookie_to_native(cookie: crate::net::cookie::StoredCookie) -> NativeStoredCookie {
+    NativeStoredCookie {
+        name: cookie.name,
+        value: cookie.value,
+        domain: cookie.domain,
+        path: cookie.path,
+        secure: cookie.secure,
+        http_only: cookie.http_only,
+        host_only: cookie.host_only,
+        same_site: cookie.same_site,
+        expires_unix_secs: cookie.expires_unix_secs.and_then(|ts| u64::try_from(ts).ok()),
+    }
+}
+
+/// Merge only the cookies changed by a native Auto render (new, modified, or deleted) back
+/// into the engine's HTTP [`PolicyCookieStore`](crate::net::cookie::PolicyCookieStore),
+/// scoped to the rendered page's hosts (`requested` and `final_url`).
+///
+/// Unchanged seeded cookies are left untouched so their original expiry and `SameSite`
+/// attributes in the HTTP store are preserved, and so is a stored cookie `before` does not have.
+pub(crate) fn sync_native_cookie_delta(
+    store: &crate::net::cookie::PolicyCookieStore,
+    before: &[NativeStoredCookie],
+    after: &[NativeStoredCookie],
+    requested: &str,
+    final_url: &str,
+) {
+    let hosts: Vec<String> = [requested, final_url]
+        .into_iter()
+        .filter_map(|raw| url::Url::parse(raw).ok())
+        .filter_map(|url| url.host_str().map(str::to_ascii_lowercase))
+        .collect();
+    if hosts.is_empty() {
+        return;
+    }
+
+    let identity = |cookie: &NativeStoredCookie| {
+        (
+            StoreSlot::new(&cookie.domain, &cookie.path, &cookie.name),
+            cookie.host_only,
+        )
+    };
+    // ~keep The native jar is in-process and starts empty, so what it held before the render is
+    // ~keep exactly what it was seeded with.
+    let merge = plan_cookie_merge(store, before, before, after, identity, |a, b| a == b);
+
+    // ~keep Deletions go first: the store keys a host-only and a domain cookie by one domain
+    // ~keep string, so a later deletion would expire the cookie that replaced the deleted one.
+    for cookie in merge.deletions {
+        if native_cookie_in_hosts(cookie, &hosts) {
+            write_native_cookie_to_store(store, cookie, true, cookie.secure);
+        }
+    }
+    for (cookie, previous) in merge.upserts {
+        if native_cookie_in_hosts(cookie, &hosts) {
+            let before_was_secure = previous.is_some_and(|previous| previous.secure);
+            write_native_cookie_to_store(store, cookie, false, before_was_secure);
+        }
+    }
+}
+
+fn native_cookie_in_hosts(cookie: &NativeStoredCookie, hosts: &[String]) -> bool {
+    let domain = cookie.domain.trim_start_matches('.').to_ascii_lowercase();
+    if domain.is_empty() {
+        return false;
+    }
+    hosts.iter().any(|host| {
+        host == &domain || (!cookie.host_only && host.strip_suffix(&domain).is_some_and(|prefix| prefix.ends_with('.')))
+    })
+}
+
+fn write_native_cookie_to_store(
+    store: &crate::net::cookie::PolicyCookieStore,
+    cookie: &NativeStoredCookie,
+    deleted: bool,
+    secure_origin: bool,
+) {
+    use reqwest::cookie::CookieStore as _;
+    let domain = cookie.domain.trim_start_matches('.');
+    if cookie.name.is_empty() || domain.is_empty() {
+        return;
+    }
+    let scheme = if cookie.secure || secure_origin {
+        "https"
+    } else {
+        "http"
+    };
+    let host = if domain.contains(':') && !domain.starts_with('[') {
+        format!("[{domain}]")
+    } else {
+        domain.to_owned()
+    };
+    let Ok(mut url) = url::Url::parse(&format!("{scheme}://cookie.invalid/")) else {
+        return;
+    };
+    if url.set_host(Some(&host)).is_err() {
+        return;
+    }
+    let path = if cookie.path.is_empty() {
+        "/"
+    } else {
+        cookie.path.as_str()
+    };
+    let value = if deleted { "" } else { cookie.value.as_str() };
+    let mut raw = format!("{}={value}; Path={path}", cookie.name);
+    if !cookie.host_only {
+        raw.push_str(&format!("; Domain=.{domain}"));
+    }
+    if cookie.secure {
+        raw.push_str("; Secure");
+    }
+    if cookie.http_only {
+        raw.push_str("; HttpOnly");
+    }
+    if !deleted && let Some(site) = &cookie.same_site {
+        raw.push_str(&format!("; SameSite={site}"));
+    }
+    if deleted {
+        raw.push_str("; Max-Age=0");
+    } else if let Some(expiry) = cookie.expires_unix_secs {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        raw.push_str(&format!("; Max-Age={}", expiry.saturating_sub(now)));
+    }
+    if let Ok(header) = reqwest::header::HeaderValue::from_str(&raw) {
+        store.set_cookies(&mut std::iter::once(&header), &url);
     }
 }
 
@@ -1035,6 +1173,206 @@ mod tests {
             sent,
             ["session=abc"],
             "a.localhost must get the prior cookie for localhost"
+        );
+    }
+
+    #[test]
+    fn sync_native_cookie_delta_keeps_a_cookie_that_moves_between_host_only_and_domain_scope() {
+        let cookie = |host_only: bool, value: &str| NativeStoredCookie {
+            name: "sid".to_owned(),
+            value: value.to_owned(),
+            domain: "app.example.org".to_owned(),
+            path: "/".to_owned(),
+            secure: false,
+            http_only: false,
+            host_only,
+            same_site: None,
+            expires_unix_secs: None,
+        };
+        let url = "https://app.example.org/";
+        for was_host_only in [true, false] {
+            let store = crate::net::cookie::PolicyCookieStore::default();
+            let old = cookie(was_host_only, "old");
+            write_native_cookie_to_store(&store, &old, false, false);
+
+            sync_native_cookie_delta(&store, &[old], &[cookie(!was_host_only, "new")], url, url);
+
+            let stored = store.unexpired_cookies();
+            assert_eq!(stored.len(), 1, "was_host_only={was_host_only}: {stored:?}");
+            assert_eq!(stored[0].value, "new");
+            assert_eq!(stored[0].host_only, !was_host_only);
+        }
+    }
+
+    #[test]
+    fn sync_native_cookie_delta_leaves_stored_slots_it_was_not_seeded_with() {
+        let cookie = |name: &str, path: &str, host_only: bool, value: &str| NativeStoredCookie {
+            name: name.to_owned(),
+            value: value.to_owned(),
+            domain: "app.example.org".to_owned(),
+            path: path.to_owned(),
+            secure: false,
+            http_only: host_only,
+            host_only,
+            same_site: None,
+            expires_unix_secs: None,
+        };
+        let store = crate::net::cookie::PolicyCookieStore::default();
+        let seeded = cookie("sid", "/", true, "server");
+        write_native_cookie_to_store(&store, &seeded, false, false);
+        write_native_cookie_to_store(&store, &cookie("late", "/", true, "stored"), false, false);
+        let url = "https://app.example.org/";
+
+        let after = [
+            seeded.clone(),
+            cookie("sid", "/", false, "shadow"),
+            cookie("late", "/", false, "page"),
+        ];
+        sync_native_cookie_delta(&store, &[seeded], &after, url, url);
+
+        let mut stored: Vec<_> = store
+            .unexpired_cookies()
+            .into_iter()
+            .map(|c| (c.name, c.value, c.host_only))
+            .collect();
+        stored.sort();
+        assert_eq!(
+            stored,
+            [
+                ("late".to_owned(), "stored".to_owned(), true),
+                ("sid".to_owned(), "server".to_owned(), true),
+            ]
+        );
+    }
+
+    #[test]
+    fn sync_native_cookie_delta_merges_only_changed_and_deleted_in_scope_cookies() {
+        use reqwest::cookie::CookieStore as _;
+
+        let store = crate::net::cookie::PolicyCookieStore::default();
+        let origin = url::Url::parse("https://app.example.org/app").expect("origin URL");
+        for raw in [
+            "unchanged=keep; Path=/app; Secure; HttpOnly; SameSite=Strict; Max-Age=7200",
+            "session=old; Path=/app; HttpOnly; Max-Age=3600",
+            "deleted=bye; Path=/app; Secure",
+        ] {
+            let header = reqwest::header::HeaderValue::from_str(raw).expect("cookie header");
+            store.set_cookies(&mut std::iter::once(&header), &origin);
+        }
+
+        let original_unchanged = store
+            .unexpired_cookies()
+            .into_iter()
+            .find(|c| c.name == "unchanged")
+            .expect("unchanged cookie must be present");
+
+        let before: Vec<NativeStoredCookie> = store
+            .unexpired_cookies()
+            .into_iter()
+            .map(stored_cookie_to_native)
+            .collect();
+
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock after epoch")
+            .as_secs();
+
+        let unchanged_after = before
+            .iter()
+            .find(|c| c.name == "unchanged")
+            .expect("unchanged cookie in before")
+            .clone();
+        let after = vec![
+            unchanged_after,
+            NativeStoredCookie {
+                name: "session".to_owned(),
+                value: "new".to_owned(),
+                domain: "app.example.org".to_owned(),
+                path: "/app".to_owned(),
+                secure: false,
+                http_only: true,
+                host_only: true,
+                same_site: Some("Lax".to_owned()),
+                expires_unix_secs: Some(now + 1800),
+            },
+            NativeStoredCookie {
+                name: "added".to_owned(),
+                value: "fresh".to_owned(),
+                domain: "app.example.org".to_owned(),
+                path: "/".to_owned(),
+                secure: false,
+                http_only: true,
+                host_only: true,
+                same_site: None,
+                expires_unix_secs: None,
+            },
+            NativeStoredCookie {
+                name: "parent".to_owned(),
+                value: "wide".to_owned(),
+                domain: "example.org".to_owned(),
+                path: "/".to_owned(),
+                secure: false,
+                http_only: false,
+                host_only: false,
+                same_site: None,
+                expires_unix_secs: None,
+            },
+            NativeStoredCookie {
+                name: "parent_host_only".to_owned(),
+                value: "excluded".to_owned(),
+                domain: "example.org".to_owned(),
+                path: "/".to_owned(),
+                secure: false,
+                http_only: false,
+                host_only: true,
+                same_site: None,
+                expires_unix_secs: None,
+            },
+            NativeStoredCookie {
+                name: "foreign".to_owned(),
+                value: "tracker".to_owned(),
+                domain: "tracker.test".to_owned(),
+                path: "/".to_owned(),
+                secure: false,
+                http_only: false,
+                host_only: true,
+                same_site: None,
+                expires_unix_secs: None,
+            },
+        ];
+
+        sync_native_cookie_delta(
+            &store,
+            &before,
+            &after,
+            "https://app.example.org/app",
+            "https://app.example.org/app",
+        );
+
+        let stored: std::collections::HashMap<String, crate::net::cookie::StoredCookie> = store
+            .unexpired_cookies()
+            .into_iter()
+            .map(|c| (c.name.clone(), c))
+            .collect();
+        assert_eq!(
+            stored.get("unchanged"),
+            Some(&original_unchanged),
+            "unchanged cookie must retain its exact original expiry and SameSite"
+        );
+        let session = stored.get("session").expect("rotated session must be stored");
+        assert_eq!(session.value, "new");
+        assert!(session.http_only);
+        assert_eq!(session.same_site.as_deref(), Some("Lax"));
+        assert!(session.expires_unix_secs.is_some_and(|exp| exp > now as i64));
+        assert_eq!(stored.get("added").map(|c| c.value.as_str()), Some("fresh"));
+        let parent = stored.get("parent").expect("parent domain cookie must be stored");
+        assert_eq!(parent.value, "wide");
+        assert!(!parent.host_only);
+        assert!(!stored.contains_key("deleted"), "deleted cookie must be removed");
+        assert!(!stored.contains_key("foreign"), "foreign-host cookie must be ignored");
+        assert!(
+            !stored.contains_key("parent_host_only"),
+            "host-only cookie of another host must be ignored"
         );
     }
 }

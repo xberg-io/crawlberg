@@ -5,6 +5,8 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use tracing::instrument::WithSubscriber as _;
+
 use crate::page::PageError;
 
 use super::{
@@ -73,7 +75,12 @@ struct NativeBrowserExecutorInner {
     next_worker: AtomicUsize,
 }
 
-enum NativeBrowserJob {
+struct NativeBrowserJob {
+    dispatch: tracing::Dispatch,
+    kind: NativeBrowserJobKind,
+}
+
+enum NativeBrowserJobKind {
     Render {
         url: String,
         config: NativeBrowserConfig,
@@ -151,10 +158,13 @@ impl NativeBrowserExecutor {
     /// Navigate to a URL and return the rendered page.
     pub async fn render_url(&self, url: &str, config: &NativeBrowserConfig) -> Result<RenderedPage, PageError> {
         let (reply, result) = tokio::sync::oneshot::channel();
-        let job = NativeBrowserJob::Render {
-            url: url.to_owned(),
-            config: config.clone(),
-            reply,
+        let job = NativeBrowserJob {
+            dispatch: tracing::dispatcher::get_default(Clone::clone),
+            kind: NativeBrowserJobKind::Render {
+                url: url.to_owned(),
+                config: config.clone(),
+                reply,
+            },
         };
         self.send_job(job).await?;
         result.await.map_err(|_| {
@@ -170,11 +180,14 @@ impl NativeBrowserExecutor {
         state: &mut NativeRenderState,
     ) -> Result<RenderedPage, PageError> {
         let (reply, result) = tokio::sync::oneshot::channel();
-        let job = NativeBrowserJob::RenderWithState {
-            url: url.to_owned(),
-            config: config.clone(),
-            state: state.clone(),
-            reply,
+        let job = NativeBrowserJob {
+            dispatch: tracing::dispatcher::get_default(Clone::clone),
+            kind: NativeBrowserJobKind::RenderWithState {
+                url: url.to_owned(),
+                config: config.clone(),
+                state: state.clone(),
+                reply,
+            },
         };
         self.send_job(job).await?;
         let rendered = result.await.map_err(|_| {
@@ -207,13 +220,16 @@ impl NativeBrowserExecutor {
         state: &mut NativeRenderState,
     ) -> Result<NativeInteractionResult, PageError> {
         let (reply, result) = tokio::sync::oneshot::channel();
-        let job = NativeBrowserJob::Interact {
-            url: url.to_owned(),
-            config: config.clone(),
-            actions: actions.to_vec(),
-            post_navigation_wait,
-            state: state.clone(),
-            reply,
+        let job = NativeBrowserJob {
+            dispatch: tracing::dispatcher::get_default(Clone::clone),
+            kind: NativeBrowserJobKind::Interact {
+                url: url.to_owned(),
+                config: config.clone(),
+                actions: actions.to_vec(),
+                post_navigation_wait,
+                state: state.clone(),
+                reply,
+            },
         };
         self.send_job(job).await?;
         let interaction = result.await.map_err(|_| {
@@ -287,29 +303,35 @@ fn run_native_worker(
 
     runtime.block_on(async move {
         while let Some(job) = receiver.recv().await {
-            match job {
-                NativeBrowserJob::Render { url, config, reply } => {
-                    let _ = reply.send(render_url_local(&url, &config).await);
-                }
-                NativeBrowserJob::RenderWithState {
-                    url,
-                    config,
-                    state,
-                    reply,
-                } => {
-                    let _ = reply.send(render_url_local_with_state(&url, &config, state).await);
-                }
-                NativeBrowserJob::Interact {
-                    url,
-                    config,
-                    actions,
-                    post_navigation_wait,
-                    state,
-                    reply,
-                } => {
-                    let _ = reply.send(interact_url_local(&url, &config, &actions, post_navigation_wait, state).await);
+            let NativeBrowserJob { dispatch, kind } = job;
+            async move {
+                match kind {
+                    NativeBrowserJobKind::Render { url, config, reply } => {
+                        let _ = reply.send(render_url_local(&url, &config).await);
+                    }
+                    NativeBrowserJobKind::RenderWithState {
+                        url,
+                        config,
+                        state,
+                        reply,
+                    } => {
+                        let _ = reply.send(render_url_local_with_state(&url, &config, state).await);
+                    }
+                    NativeBrowserJobKind::Interact {
+                        url,
+                        config,
+                        actions,
+                        post_navigation_wait,
+                        state,
+                        reply,
+                    } => {
+                        let _ =
+                            reply.send(interact_url_local(&url, &config, &actions, post_navigation_wait, state).await);
+                    }
                 }
             }
+            .with_subscriber(dispatch)
+            .await;
         }
     });
 }

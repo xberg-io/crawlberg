@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::RwLock;
 use url::Url;
 
-use crate::adapter::NativeCookie;
+use crate::adapter::{NativeCookie, NativeStoredCookie};
 
 pub struct CookieJar {
     cookies: RwLock<HashMap<String, HashMap<CookieKey, CookieEntry>>>,
@@ -115,28 +115,33 @@ impl CookieJar {
         if !attributes.may_be_set_by(&name, url) || !context.allows_storage(attributes.same_site, url) {
             return;
         }
-        self.commit(name, value, attributes, url);
+        self.commit(name, value, attributes, url, CookieWriter::Server);
     }
 
     /// Store a parsed cookie, honouring the delete sentinel and dropping already-expired cookies.
     /// A page over http cannot replace or delete a Secure cookie of the same name whose domain
-    /// and path cover the new cookie (RFC 6265bis section 5.7 step 16).
-    fn commit(&self, name: String, value: String, attributes: CookieAttributes, url: &Url) {
+    /// and path cover the new cookie (RFC 6265bis section 5.7 step 16). A script cannot replace or
+    /// delete an HttpOnly cookie of the same name, domain and path (RFC 6265 section 5.3 step 11.2).
+    fn commit(&self, name: String, value: String, attributes: CookieAttributes, url: &Url, writer: CookieWriter) {
         if url.scheme() != "https" && self.shadows_a_secure_cookie(&name, &attributes) {
             return;
         }
         let host_only = attributes.domain_attribute.is_none();
-        if let Some(expiry) = attributes.expires {
-            if expiry == EXPIRY_DELETE_SENTINEL {
-                let mut cookies = self.cookies.write().unwrap();
-                if let Some(domain_cookies) = cookies.get_mut(&attributes.domain) {
-                    domain_cookies.remove(&(name, attributes.path, host_only));
-                }
-                return;
+        let deletes = attributes.expires == Some(EXPIRY_DELETE_SENTINEL);
+        if !deletes && attributes.expires.is_some_and(|expiry| expiry < unix_now_seconds()) {
+            return;
+        }
+
+        // ~keep One lock for the HttpOnly check and the write: pages of a crawl share the jar.
+        let mut cookies = self.cookies.write().unwrap();
+        if writer == CookieWriter::Script && holds_http_only(&cookies, &name, &attributes) {
+            return;
+        }
+        if deletes {
+            if let Some(domain_cookies) = cookies.get_mut(&attributes.domain) {
+                domain_cookies.remove(&(name, attributes.path, host_only));
             }
-            if expiry < unix_now_seconds() {
-                return;
-            }
+            return;
         }
 
         let entry = CookieEntry {
@@ -151,7 +156,6 @@ impl CookieJar {
             expires: attributes.expires,
         };
 
-        let mut cookies = self.cookies.write().unwrap();
         cookies.entry(attributes.domain).or_default().insert(entry.key(), entry);
     }
 
@@ -297,7 +301,7 @@ impl CookieJar {
         if !attributes.may_be_set_by(&name, url) {
             return;
         }
-        self.commit(name, value, attributes, url);
+        self.commit(name, value, attributes, url, CookieWriter::Script);
     }
 
     /// Insert a cookie from pre-parsed fields (not a raw Set-Cookie header).
@@ -321,6 +325,76 @@ impl CookieJar {
         };
         let mut cookies = self.cookies.write().unwrap();
         cookies.entry(domain).or_default().insert(entry.key(), entry);
+    }
+
+    /// Insert a cookie from full stored metadata, preserving expiry and `SameSite`.
+    pub(crate) fn set_stored_cookie(&self, cookie: &NativeStoredCookie) {
+        let domain = cookie.domain.trim_start_matches('.').to_ascii_lowercase();
+        if cookie.name.is_empty() || domain.is_empty() {
+            return;
+        }
+        if let Some(exp) = cookie.expires_unix_secs
+            && exp < unix_now_seconds()
+        {
+            return;
+        }
+        let same_site = match cookie.same_site.as_deref().map(str::to_ascii_lowercase).as_deref() {
+            Some("strict") => SameSite::Strict,
+            Some("lax") => SameSite::Lax,
+            Some("none") => SameSite::None,
+            _ => SameSite::Default,
+        };
+        let entry = CookieEntry {
+            name: cookie.name.clone(),
+            value: cookie.value.clone(),
+            path: if cookie.path.is_empty() {
+                "/".to_owned()
+            } else {
+                cookie.path.clone()
+            },
+            domain: domain.clone(),
+            secure: cookie.secure,
+            http_only: cookie.http_only,
+            same_site,
+            host_only: cookie.host_only,
+            expires: cookie.expires_unix_secs,
+        };
+        let mut cookies = self.cookies.write().unwrap();
+        cookies.entry(domain).or_default().insert(entry.key(), entry);
+    }
+
+    /// Snapshot all non-expired cookies with full storage metadata (including expiry and `SameSite`).
+    pub(crate) fn snapshot_stored(&self) -> Vec<NativeStoredCookie> {
+        let cookies = self.cookies.read().unwrap();
+        let now = unix_now_seconds();
+        let mut result = Vec::new();
+        for domain_cookies in cookies.values() {
+            for entry in domain_cookies.values() {
+                if let Some(exp) = entry.expires
+                    && exp < now
+                {
+                    continue;
+                }
+                let same_site = match entry.same_site {
+                    SameSite::Default => None,
+                    SameSite::Strict => Some("Strict".to_owned()),
+                    SameSite::Lax => Some("Lax".to_owned()),
+                    SameSite::None => Some("None".to_owned()),
+                };
+                result.push(NativeStoredCookie {
+                    name: entry.name.clone(),
+                    value: entry.value.clone(),
+                    domain: entry.domain.clone(),
+                    path: entry.path.clone(),
+                    secure: entry.secure,
+                    http_only: entry.http_only,
+                    host_only: entry.host_only,
+                    same_site,
+                    expires_unix_secs: entry.expires,
+                });
+            }
+        }
+        result
     }
 
     /// Snapshot all non-expired cookies as flat tuples; the last field is the host-only flag.
@@ -372,6 +446,31 @@ pub struct CookieInfo {
     pub secure: bool,
     #[serde(rename = "httpOnly")]
     pub http_only: bool,
+}
+
+/// Who is writing a cookie: a `Set-Cookie` header, or a page's `document.cookie`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CookieWriter {
+    Server,
+    Script,
+}
+
+/// Whether an unexpired HttpOnly cookie has `name` and the domain and path of `attributes`,
+/// host-only or not.
+fn holds_http_only(
+    cookies: &HashMap<String, HashMap<CookieKey, CookieEntry>>,
+    name: &str,
+    attributes: &CookieAttributes,
+) -> bool {
+    let now = unix_now_seconds();
+    cookies.get(&attributes.domain).is_some_and(|held| {
+        held.values().any(|entry| {
+            entry.http_only
+                && entry.name == name
+                && entry.path == attributes.path
+                && entry.expires.is_none_or(|expiry| expiry >= now)
+        })
+    })
 }
 
 /// Expiry value standing for "delete this cookie now", produced by `Max-Age` values <= 0.
@@ -757,6 +856,30 @@ mod tests {
 
         assert_eq!(jar.get_js_visible_cookies(&url), "session=abc");
         assert!(!jar.snapshot()[0].5, "document.cookie cannot set HttpOnly");
+    }
+
+    #[test]
+    fn set_cookie_from_js_cannot_replace_or_delete_an_httponly_cookie() {
+        let jar = CookieJar::new();
+        let url = Url::parse("https://example.com/").unwrap();
+        jar.set_cookie("sid=server; Path=/; HttpOnly", &url);
+
+        for write in [
+            "sid=script; Path=/",
+            "sid=script; Path=/; Domain=example.com",
+            "sid=; Path=/; Max-Age=0",
+            "sid=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+        ] {
+            jar.set_cookie_from_js(write, &url);
+            assert_eq!(jar.get_cookie_header(&url), "sid=server", "{write}");
+            assert_eq!(jar.get_js_visible_cookies(&url), "", "{write}");
+        }
+
+        jar.set_cookie_from_js("sid=other; Path=/app", &url);
+        assert_eq!(jar.snapshot().len(), 2, "another path is another cookie");
+
+        jar.set_cookie("sid=rotated; Path=/; HttpOnly", &url);
+        assert_eq!(jar.get_cookie_header(&url), "sid=rotated", "the server may replace it");
     }
 
     #[test]

@@ -8,6 +8,7 @@ use chromiumoxide::cdp::browser_protocol::storage::{
 };
 
 use crate::error::CrawlError;
+use crate::net::cookie::{StoreSlot, plan_cookie_merge};
 use crate::ssrf_intercept::Watch;
 use crate::types::BrowserCookie;
 
@@ -124,9 +125,7 @@ impl CrawlCookies {
     /// Export current browser cookies and page deletions to the crawl's HTTP jar.
     pub(crate) fn sync_http_store(&self, given: &[BrowserCookie], store: &crate::net::cookie::PolicyCookieStore) {
         let held = self.lock();
-        for (_, cookie) in held.cookies.values() {
-            store_browser_cookie(store, cookie, false);
-        }
+        // ~keep Deletions first: the store keys a host-only and a domain cookie alike.
         for before in given {
             if !held.cookies.contains_key(&Slot::of(before)) {
                 store_browser_cookie(store, before, true);
@@ -134,6 +133,9 @@ impl CrawlCookies {
         }
         for cookie in held.invalidated.values() {
             store_browser_cookie(store, cookie, true);
+        }
+        for (_, cookie) in held.cookies.values() {
+            store_browser_cookie(store, cookie, false);
         }
     }
 
@@ -188,6 +190,15 @@ impl CrawlCookies {
 }
 
 fn store_browser_cookie(store: &crate::net::cookie::PolicyCookieStore, cookie: &BrowserCookie, deleted: bool) {
+    store_browser_cookie_with_origin(store, cookie, deleted, cookie.params.secure == Some(true));
+}
+
+fn store_browser_cookie_with_origin(
+    store: &crate::net::cookie::PolicyCookieStore,
+    cookie: &BrowserCookie,
+    deleted: bool,
+    secure_origin: bool,
+) {
     use reqwest::cookie::CookieStore as _;
     let params = &cookie.params;
     // ~keep HTTP has no top-level partition context; never widen a partitioned cookie.
@@ -195,14 +206,35 @@ fn store_browser_cookie(store: &crate::net::cookie::PolicyCookieStore, cookie: &
         return;
     }
     let domain = params.domain.as_deref().unwrap_or_default();
-    let source = params.url.clone().unwrap_or_else(|| {
-        format!(
-            "{}://{}/",
-            if params.secure == Some(true) { "https" } else { "http" },
-            domain.trim_start_matches('.')
-        )
-    });
-    let Ok(url) = url::Url::parse(&source) else { return };
+    let mut url = if let Some(source) = params.url.as_deref() {
+        let Ok(url) = url::Url::parse(source) else { return };
+        url
+    } else {
+        let bare = domain.trim_start_matches('.');
+        if bare.is_empty() {
+            return;
+        }
+        let scheme = if params.secure == Some(true) || secure_origin {
+            "https"
+        } else {
+            "http"
+        };
+        let host = if bare.contains(':') && !bare.starts_with('[') {
+            format!("[{bare}]")
+        } else {
+            bare.to_owned()
+        };
+        let Ok(mut parsed) = url::Url::parse(&format!("{scheme}://cookie.invalid/")) else {
+            return;
+        };
+        if parsed.set_host(Some(&host)).is_err() {
+            return;
+        }
+        parsed
+    };
+    if secure_origin && url.scheme() == "http" && !secure_cookie_source(&url) {
+        let _ = url.set_scheme("https");
+    }
     let mut raw = format!(
         "{}={}; Path={}",
         params.name,
@@ -233,6 +265,68 @@ fn store_browser_cookie(store: &crate::net::cookie::PolicyCookieStore, cookie: &
     if let Ok(header) = reqwest::header::HeaderValue::from_str(&raw) {
         store.set_cookies(&mut std::iter::once(&header), &url);
     }
+}
+
+/// Merge only the cookies changed by a Chromiumoxide Auto render (new, modified, or deleted
+/// relative to `before`) back into `store`, scoped to the rendered page's hosts (`requested`
+/// and `final_url`). Unchanged cookies are untouched so their original HTTP-store metadata stays
+/// intact; partitioned cookies are ignored. `seed` is what the render was given from `store`: a
+/// cookie an external browser already held, and a stored slot outside `seed`, are left alone.
+pub(crate) fn sync_http_store_delta(
+    store: &crate::net::cookie::PolicyCookieStore,
+    seed: &[BrowserCookie],
+    before: &[BrowserCookie],
+    after: &[BrowserCookie],
+    requested: &str,
+    final_url: &str,
+) {
+    let hosts = cookie_hosts(requested, final_url);
+    if hosts.is_empty() {
+        return;
+    }
+    let identity = |cookie: &BrowserCookie| {
+        let slot = Slot::of(cookie);
+        let path = slot.path.as_deref().unwrap_or("/");
+        let store_slot = StoreSlot::new(slot.site.as_deref().unwrap_or_default(), path, &slot.name);
+        (store_slot, slot)
+    };
+    let merge = plan_cookie_merge(store, seed, before, after, identity, |a, b| a.params == b.params);
+    let in_hosts = |cookie: &BrowserCookie| {
+        Slot::of(cookie)
+            .site
+            .is_some_and(|domain| domain_in_hosts(&domain, &hosts))
+    };
+
+    // ~keep Deletions go first: the store keys a host-only and a domain cookie by one domain
+    // ~keep string, so a later deletion would expire the cookie that replaced the deleted one.
+    for cookie in merge.deletions.into_iter().filter(|cookie| in_hosts(cookie)) {
+        store_browser_cookie(store, cookie, true);
+    }
+    for (cookie, previous) in merge.upserts {
+        if in_hosts(cookie) {
+            let before_was_secure = previous.is_some_and(|previous| previous.params.secure == Some(true));
+            store_browser_cookie_with_origin(store, cookie, false, before_was_secure);
+        }
+    }
+}
+
+fn cookie_hosts(requested: &str, final_url: &str) -> Vec<String> {
+    [requested, final_url]
+        .into_iter()
+        .filter_map(|raw| url::Url::parse(raw).ok())
+        .filter_map(|url| url.host_str().map(str::to_ascii_lowercase))
+        .collect()
+}
+
+fn domain_in_hosts(domain: &str, hosts: &[String]) -> bool {
+    hosts.iter().any(|host| {
+        if domain.starts_with('.') {
+            let domain = domain.trim_start_matches('.').to_ascii_lowercase();
+            host == &domain || host.strip_suffix(&domain).is_some_and(|prefix| prefix.ends_with('.'))
+        } else {
+            host.eq_ignore_ascii_case(domain)
+        }
+    })
 }
 
 fn browser_cookie_from_http(url: &url::Url, raw: &str) -> Option<BrowserCookie> {
@@ -290,31 +384,39 @@ fn accepted_cookie_change(url: &url::Url, name: &str, raw: &str) -> bool {
     if has("partitioned") || (has("secure") && !secure_cookie_source(url)) {
         return false;
     }
-    if (name.starts_with("__Secure-") || name.starts_with("__Host-") || name.starts_with("__Http-")) && !has("secure") {
+    let path = attrs
+        .iter()
+        .rev()
+        .find(|(key, _)| key.eq_ignore_ascii_case("path"))
+        .map(|(_, path)| *path);
+    keeps_prefix_rules(name, has("secure"), has("domain"), path, has("httponly"))
+}
+
+/// Whether a cookie keeps the rules its name prefix sets, with the prefix matched without regard
+/// to case. Chrome refuses one that does not.
+fn keeps_prefix_rules(name: &str, secure: bool, has_domain: bool, path: Option<&str>, http_only: bool) -> bool {
+    let has_prefix = |prefix: &str| {
+        name.get(..prefix.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+    };
+    if (has_prefix("__Secure-") || has_prefix("__Host-") || has_prefix("__Http-")) && !secure {
         return false;
     }
-    if name.starts_with("__Host-")
-        && (has("domain")
-            || attrs
-                .iter()
-                .rev()
-                .find(|(key, _)| key.eq_ignore_ascii_case("path"))
-                .map(|(_, path)| *path)
-                != Some("/"))
-    {
+    if has_prefix("__Host-") && (has_domain || path != Some("/")) {
         return false;
     }
-    !(name.starts_with("__Http-") || name.starts_with("__Host-Http-")) || has("httponly")
+    !(has_prefix("__Http-") || has_prefix("__Host-Http-")) || http_only
 }
 
 fn secure_cookie_source(url: &url::Url) -> bool {
     url.scheme() == "https"
-        || match url.host() {
-            Some(url::Host::Domain(host)) => host == "localhost" || host.ends_with(".localhost"),
-            Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
-            Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
-            None => false,
-        }
+        || (url.scheme() == "http"
+            && match url.host() {
+                Some(url::Host::Domain(host)) => host == "localhost" || host.ends_with(".localhost"),
+                Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+                Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+                None => false,
+            })
 }
 
 fn is_invalidated(cookie: &BrowserCookie) -> bool {
@@ -329,6 +431,97 @@ fn invalidates(change: &BrowserCookie, current: &BrowserCookie) -> bool {
     let source = change.params.url.as_deref().and_then(|url| url::Url::parse(url).ok());
     let secure_source = source.as_ref().is_some_and(secure_cookie_source);
     Slot::of(change) == Slot::of(current) && (current.params.secure != Some(true) || secure_source)
+}
+
+/// Convert every unexpired cookie in an HTTP [`PolicyCookieStore`](crate::net::cookie::PolicyCookieStore)
+/// into CDP [`BrowserCookie`] parameters, preserving host-only vs domain scope and storage flags.
+#[cfg(test)]
+pub(crate) fn cookies_from_http_store(store: &crate::net::cookie::PolicyCookieStore) -> Vec<BrowserCookie> {
+    store
+        .unexpired_cookies()
+        .into_iter()
+        .filter_map(browser_cookie_from_stored)
+        .collect()
+}
+
+/// Convert the unexpired cookies in `store` that a render of `url` may need into CDP
+/// [`BrowserCookie`] parameters: those of the same registrable domain, whatever their host and
+/// path, since the page's subrequests go to other paths and sibling hosts. Chrome applies each
+/// cookie's own scope when it sends it. `Secure` cookies are given only for secure URLs
+/// (`https`, or `http` on localhost/loopback).
+pub(crate) fn cookies_from_http_store_for_url(
+    store: &crate::net::cookie::PolicyCookieStore,
+    url: &str,
+) -> Vec<BrowserCookie> {
+    let Ok(parsed) = url::Url::parse(url) else {
+        return Vec::new();
+    };
+    store
+        .unexpired_cookies()
+        .into_iter()
+        .filter(|cookie| stored_cookie_is_for_site(cookie, &parsed))
+        .filter_map(browser_cookie_from_stored)
+        .collect()
+}
+
+/// ~keep An IP address or a host with no registrable domain is a site of its own, and the public
+/// ~keep suffix list keeps tenants of a shared suffix (`github.io`) apart.
+fn stored_cookie_is_for_site(cookie: &crate::net::cookie::StoredCookie, url: &url::Url) -> bool {
+    let Some(host) = url.host_str() else {
+        return false;
+    };
+    let host = host.to_ascii_lowercase();
+    let cookie_domain = cookie.domain.trim_start_matches('.').to_ascii_lowercase();
+    if cookie_domain.is_empty() || (cookie.secure && !secure_cookie_source(url)) {
+        return false;
+    }
+    if host == cookie_domain {
+        return true;
+    }
+    if !matches!(url.host(), Some(url::Host::Domain(_))) {
+        return false;
+    }
+    let under_domain_cookie = !cookie.host_only
+        && host
+            .strip_suffix(&cookie_domain)
+            .is_some_and(|prefix| prefix.ends_with('.'));
+    under_domain_cookie || psl::domain_str(&host).is_some_and(|site| psl::domain_str(&cookie_domain) == Some(site))
+}
+
+fn browser_cookie_from_stored(cookie: crate::net::cookie::StoredCookie) -> Option<BrowserCookie> {
+    if cookie.name.is_empty() || cookie.domain.is_empty() {
+        return None;
+    }
+    // ~keep The replay is one call, so a single cookie Chrome refuses would fail the whole render.
+    if !keeps_prefix_rules(
+        &cookie.name,
+        cookie.secure,
+        !cookie.host_only,
+        Some(&cookie.path),
+        cookie.http_only,
+    ) {
+        return None;
+    }
+    let (url, domain) = if cookie.host_only {
+        let scheme = if cookie.secure { "https" } else { "http" };
+        let mut parsed = url::Url::parse(&format!("{scheme}://cookie.invalid/")).ok()?;
+        parsed.set_host(Some(&cookie.domain)).ok()?;
+        parsed.set_path(&cookie.path);
+        (Some(parsed.into()), None)
+    } else {
+        (None, Some(format!(".{}", cookie.domain.trim_start_matches('.'))))
+    };
+    let mut params = CookieParam::new(cookie.name, cookie.value);
+    params.url = url;
+    params.domain = domain;
+    params.path = Some(cookie.path);
+    params.secure = Some(cookie.secure);
+    params.http_only = Some(cookie.http_only);
+    params.same_site = cookie
+        .same_site
+        .and_then(|site| serde_json::from_value(serde_json::Value::String(site)).ok());
+    params.expires = cookie.expires_unix_secs.map(|ts| TimeSinceEpoch::new(ts as f64));
+    Some(BrowserCookie { params })
 }
 
 /// Seed the page with cookies carried over from a previous fetch.
@@ -454,11 +647,7 @@ pub(super) fn result_cookie_delta(
     final_url: &str,
 ) -> Vec<crate::types::CookieInfo> {
     let before: HashMap<_, _> = before.iter().map(|cookie| (Slot::of(cookie), &cookie.params)).collect();
-    let hosts: Vec<_> = [requested, final_url]
-        .into_iter()
-        .filter_map(|raw| url::Url::parse(raw).ok())
-        .filter_map(|url| url.host_str().map(str::to_owned))
-        .collect();
+    let hosts = cookie_hosts(requested, final_url);
     after
         .iter()
         .filter_map(|cookie| {
@@ -467,15 +656,7 @@ pub(super) fn result_cookie_delta(
                 return None;
             }
             let domain = slot.site?;
-            let matches = hosts.iter().any(|host| {
-                if domain.starts_with('.') {
-                    let domain = domain.trim_start_matches('.');
-                    host == domain || host.strip_suffix(domain).is_some_and(|prefix| prefix.ends_with('.'))
-                } else {
-                    host == &domain
-                }
-            });
-            matches.then(|| {
+            domain_in_hosts(&domain, &hosts).then(|| {
                 crate::types::CookieInfo {
                     name: cookie.params.name.clone(),
                     value: cookie.params.value.clone(),

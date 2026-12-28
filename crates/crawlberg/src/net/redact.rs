@@ -54,6 +54,31 @@ pub fn redact_url_credentials(input: &str) -> String {
     url.to_string()
 }
 
+/// Redact credentials, query parameters, and fragments from a URL for structured logs.
+///
+/// Retains the scheme, host, port, and path so log lines identify the route while omitting
+/// userinfo, query values (including bare query tokens), and fragments. Fails closed to
+/// [`REDACTED_PLACEHOLDER`] when `input` does not parse as a single URL with a host.
+#[cfg(any(test, feature = "browser-chromiumoxide", feature = "browser-native"))]
+#[must_use]
+pub(crate) fn redact_url_for_log(input: &str) -> String {
+    let Ok(mut url) = url::Url::parse(input) else {
+        return REDACTED_PLACEHOLDER.to_owned();
+    };
+    if url.host().is_none() || input.contains(char::is_whitespace) {
+        return REDACTED_PLACEHOLDER.to_owned();
+    }
+    if !url.username().is_empty() {
+        let _ = url.set_username(REDACTED_PLACEHOLDER);
+    }
+    if url.password().is_some() {
+        let _ = url.set_password(Some(REDACTED_PLACEHOLDER));
+    }
+    url.set_query(None);
+    url.set_fragment(None);
+    url.to_string()
+}
+
 /// Redact a URL down to its origin: scheme, host and non-default port.
 ///
 /// For an endpoint whose *capability is the URL itself*. The canonical CDP endpoint is
@@ -528,6 +553,30 @@ mod tests {
         ];
         for (input, expected) in table {
             assert_eq!(redact_url_credentials(input), expected, "input '{input}'");
+        }
+    }
+
+    #[test]
+    fn redact_url_for_log_strips_query_fragment_and_redacts_credentials() {
+        assert_eq!(
+            redact_url_for_log("https://user:secret@example.com:8443/app?token=abc123&mode=view#frag"),
+            "https://***:***@example.com:8443/app"
+        );
+        assert_eq!(
+            redact_url_for_log("https://example.com/app?bare_secret_token"),
+            "https://example.com/app"
+        );
+        assert_eq!(
+            redact_url_for_log("http://127.0.0.1:8080/path"),
+            "http://127.0.0.1:8080/path"
+        );
+        for hostile in [
+            "not a url?token=secret",
+            "https://ex ample.com/?token=secret",
+            "data:text/plain,?token=secret",
+            "user:secret@host/path?k=v",
+        ] {
+            assert_eq!(redact_url_for_log(hostile), REDACTED_PLACEHOLDER, "input '{hostile}'");
         }
     }
 }
