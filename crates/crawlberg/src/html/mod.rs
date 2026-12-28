@@ -228,6 +228,11 @@ impl TokenSink for FirstAttrValue {
 #[cfg(feature = "browser-native")]
 pub(crate) use charset::decode_document;
 pub(crate) use charset::decode_page;
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    any(test, feature = "browser-chromiumoxide", feature = "browser-native")
+))]
+pub(crate) use detection::is_browser_renderable_content_type;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use detection::is_pdf_url;
 pub(crate) use detection::{is_binary_content_type, is_binary_url, is_html_content, is_page_content, is_pdf_content};

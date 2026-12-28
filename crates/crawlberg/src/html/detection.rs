@@ -108,6 +108,19 @@ fn is_html_type(essence: &str) -> bool {
     essence.contains("html")
 }
 
+/// Whether `content_type` can be rendered as HTML by a browser: an HTML media type
+/// (`text/html`, `application/xhtml+xml`), or an absent Content-Type header (which
+/// browsers sniff). Explicit non-HTML types such as `application/json` or `text/plain`
+/// return `false` even if their body looks like markup.
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    any(test, feature = "browser-chromiumoxide", feature = "browser-native")
+))]
+pub(crate) fn is_browser_renderable_content_type(content_type: &str) -> bool {
+    let essence = media_type_essence(content_type);
+    essence.is_empty() || is_html_type(&essence)
+}
+
 /// Whether `body` starts as an HTML document or fragment does.
 fn is_html_body(body: &str) -> bool {
     let trimmed = body.trim_start();
@@ -248,6 +261,30 @@ mod tests {
                 is_html_content(content_type, body),
                 expected,
                 "is_html_content({content_type:?}, {body:?}) expected {expected}"
+            );
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn is_browser_renderable_content_type_rejects_explicit_non_html_types() {
+        for (content_type, expected) in [
+            ("text/html", true),
+            ("TEXT/HTML; charset=utf-8", true),
+            ("application/xhtml+xml", true),
+            ("", true),
+            ("   ", true),
+            ("application/json", false),
+            ("text/plain", false),
+            ("text/plain; name=page.html", false),
+            ("application/xml", false),
+            ("application/javascript", false),
+            ("application/pdf", false),
+        ] {
+            assert_eq!(
+                is_browser_renderable_content_type(content_type),
+                expected,
+                "is_browser_renderable_content_type({content_type:?}) expected {expected}"
             );
         }
     }

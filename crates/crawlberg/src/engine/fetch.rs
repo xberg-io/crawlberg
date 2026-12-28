@@ -586,7 +586,7 @@ impl CrawlEngine {
     }
 
     /// Count one tier transition on `backend_escalations_total`.
-    fn record_escalation(from_tier: Tier, to_tier: Tier, reason: &EscalationReason) {
+    pub(super) fn record_escalation(from_tier: Tier, to_tier: Tier, reason: &EscalationReason) {
         crate::telemetry::metrics::registry().backend_escalations_total.add(
             1,
             &[
