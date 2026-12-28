@@ -331,6 +331,42 @@ fn invalidates(change: &BrowserCookie, current: &BrowserCookie) -> bool {
     Slot::of(change) == Slot::of(current) && (current.params.secure != Some(true) || secure_source)
 }
 
+/// Convert every unexpired cookie in an HTTP [`PolicyCookieStore`](crate::net::cookie::PolicyCookieStore)
+/// into CDP [`BrowserCookie`] parameters, preserving host-only vs domain scope and storage flags.
+pub(crate) fn cookies_from_http_store(store: &crate::net::cookie::PolicyCookieStore) -> Vec<BrowserCookie> {
+    store
+        .unexpired_cookies()
+        .into_iter()
+        .filter_map(browser_cookie_from_stored)
+        .collect()
+}
+
+fn browser_cookie_from_stored(cookie: crate::net::cookie::StoredCookie) -> Option<BrowserCookie> {
+    if cookie.name.is_empty() || cookie.domain.is_empty() {
+        return None;
+    }
+    let (url, domain) = if cookie.host_only {
+        let scheme = if cookie.secure { "https" } else { "http" };
+        let mut parsed = url::Url::parse(&format!("{scheme}://cookie.invalid/")).ok()?;
+        parsed.set_host(Some(&cookie.domain)).ok()?;
+        parsed.set_path(&cookie.path);
+        (Some(parsed.into()), None)
+    } else {
+        (None, Some(format!(".{}", cookie.domain.trim_start_matches('.'))))
+    };
+    let mut params = CookieParam::new(cookie.name, cookie.value);
+    params.url = url;
+    params.domain = domain;
+    params.path = Some(cookie.path);
+    params.secure = Some(cookie.secure);
+    params.http_only = Some(cookie.http_only);
+    params.same_site = cookie
+        .same_site
+        .and_then(|site| serde_json::from_value(serde_json::Value::String(site)).ok());
+    params.expires = cookie.expires_unix_secs.map(|ts| TimeSinceEpoch::new(ts as f64));
+    Some(BrowserCookie { params })
+}
+
 /// Seed the page with cookies carried over from a previous fetch.
 ///
 /// ~keep Replay is one browser-scoped operation against the watched page's exact context. A

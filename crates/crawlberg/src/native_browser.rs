@@ -102,6 +102,9 @@ async fn native_browser_fetch_inner(
         .render_url_with_state(url, &native_config, state)
         .await
         .map_err(|e| {
+            if let crawlberg_browser::adapter::PageError::SsrfDenied(reason) = e {
+                return CrawlError::ssrf_violation(url, reason);
+            }
             let message = e.to_string();
             if message.contains("timed out") {
                 CrawlError::browser_timeout(format!("browser timed out after {timeout:?}"))

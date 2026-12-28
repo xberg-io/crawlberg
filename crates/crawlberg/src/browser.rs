@@ -34,7 +34,7 @@ mod navigation;
 mod user_agent;
 mod virtual_scroll;
 
-pub(crate) use self::cookies::CrawlCookies;
+pub(crate) use self::cookies::{CrawlCookies, cookies_from_http_store};
 
 /// ~keep A cancelled caller leaves its supervised launch running to completion. This global cap
 /// ~keep deliberately applies backpressure across profile-lock waits, launches and endpoint

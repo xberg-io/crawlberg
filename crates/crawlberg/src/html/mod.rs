@@ -230,7 +230,7 @@ pub(crate) use charset::decode_document;
 pub(crate) use charset::decode_page;
 #[cfg(all(
     not(target_arch = "wasm32"),
-    any(test, feature = "browser-chromiumoxide", feature = "browser-native")
+    any(feature = "browser-chromiumoxide", feature = "browser-native")
 ))]
 pub(crate) use detection::is_browser_renderable_content_type;
 #[cfg(not(target_arch = "wasm32"))]

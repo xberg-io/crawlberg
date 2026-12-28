@@ -609,12 +609,17 @@ pub enum PageError {
     /// The render configuration cannot be used, so nothing was fetched.
     #[error("Invalid configuration: {0}")]
     InvalidConfig(String),
+
+    /// Refused by the SSRF policy during document navigation.
+    #[error("SSRF policy denied the request: {0}")]
+    SsrfDenied(String),
 }
 
 impl From<NetError> for PageError {
     fn from(e: NetError) -> Self {
         match e {
             NetError::InvalidProxy(reason) => PageError::InvalidConfig(reason.to_string()),
+            NetError::SsrfDenied(reason) => PageError::SsrfDenied(reason),
             // ~keep Both variants print "Network error: "; keep one.
             NetError::Network(message) => PageError::NetworkError(message),
             other => PageError::NetworkError(other.to_string()),

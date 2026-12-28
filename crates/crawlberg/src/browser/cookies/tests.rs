@@ -597,6 +597,43 @@ fn two_pages_in_every_order_leave_what_one_cookie_store_would() {
     assert_eq!(cases, 108);
 }
 
+#[test]
+fn cookies_from_http_store_preserves_host_only_and_domain_scope() {
+    use reqwest::cookie::CookieStore as _;
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    let origin = url::Url::parse("https://app.example.org/dashboard/index").expect("test URL");
+    let headers = [
+        reqwest::header::HeaderValue::from_static("host=1; Path=/dashboard; Secure; HttpOnly; SameSite=Lax"),
+        reqwest::header::HeaderValue::from_static("wide=2; Domain=example.org; Path=/; Max-Age=3600"),
+    ];
+    store.set_cookies(&mut headers.iter(), &origin);
+
+    let mut cookies = cookies_from_http_store(&store);
+    cookies.sort_by(|a, b| a.params.name.cmp(&b.params.name));
+    assert_eq!(cookies.len(), 2);
+
+    let host = &cookies[0].params;
+    assert_eq!(host.name, "host");
+    assert_eq!(host.value, "1");
+    assert_eq!(host.domain, None);
+    assert_eq!(host.url.as_deref(), Some("https://app.example.org/dashboard"));
+    assert_eq!(host.path.as_deref(), Some("/dashboard"));
+    assert_eq!(host.secure, Some(true));
+    assert_eq!(host.http_only, Some(true));
+    assert_eq!(host.same_site, Some(CookieSameSite::Lax));
+    assert_eq!(host.expires, None);
+
+    let wide = &cookies[1].params;
+    assert_eq!(wide.name, "wide");
+    assert_eq!(wide.value, "2");
+    assert_eq!(wide.url, None);
+    assert_eq!(wide.domain.as_deref(), Some(".example.org"));
+    assert_eq!(wide.path.as_deref(), Some("/"));
+    assert_eq!(wide.secure, Some(false));
+    assert_eq!(wide.http_only, Some(false));
+    assert!(wide.expires.as_ref().is_some_and(|exp| *exp.inner() > 0.0));
+}
+
 fn cookie(domain: &str, session: bool, expires: f64, partition_key: Option<CookiePartitionKey>) -> Cookie {
     Cookie {
         name: "session".to_owned(),

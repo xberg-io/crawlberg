@@ -62,7 +62,7 @@ impl CrawlEngine {
         }
 
         #[cfg(not(target_arch = "wasm32"))]
-        let (final_url, response, page_scan, browser_used_for_fetch) = {
+        let (final_url, response, page_scan, browser_used_for_fetch, redirect_count) = {
             use super::redirect::{Hop, RedirectResolution, follow_redirects};
 
             let max_redirects = self.config.max_redirects;
@@ -102,6 +102,7 @@ impl CrawlEngine {
                 outcome.final_response,
                 outcome.page_scan,
                 outcome.browser_used,
+                outcome.redirect_count,
             )
         };
 
@@ -109,8 +110,10 @@ impl CrawlEngine {
         let (final_url, response, browser_used_for_fetch) = self.wasm_fetch_for_scrape(url, forced_user_agent).await?;
         #[cfg(target_arch = "wasm32")]
         let page_scan = None;
+        #[cfg(target_arch = "wasm32")]
+        let redirect_count = 0;
 
-        self.scrape_resolved(final_url, response, page_scan, browser_used_for_fetch)
+        self.scrape_resolved(final_url, response, page_scan, browser_used_for_fetch, redirect_count)
             .await
     }
 
@@ -131,6 +134,7 @@ impl CrawlEngine {
             outcome.final_response,
             outcome.page_scan,
             outcome.browser_used,
+            outcome.redirect_count,
         )
         .await
     }
@@ -141,7 +145,14 @@ impl CrawlEngine {
         response: crate::tower::CrawlResponse,
         page_scan: Option<crate::html::PageScan>,
         browser_used_for_fetch: bool,
+        redirect_count: usize,
     ) -> Result<ScrapeResult, CrawlError> {
+        #[cfg(not(all(
+            not(target_arch = "wasm32"),
+            any(feature = "browser-chromiumoxide", feature = "browser-native")
+        )))]
+        let _ = redirect_count;
+
         let mut result = crate::scrape::scrape_from_crawl_response(
             &final_url,
             &response,
@@ -161,7 +172,7 @@ impl CrawlEngine {
             any(feature = "browser-chromiumoxide", feature = "browser-native")
         ))]
         if self.should_auto_js_render(&result, browser_used_for_fetch) {
-            return self.try_auto_js_render(&final_url, result).await;
+            return self.try_auto_js_render(&final_url, result, redirect_count).await;
         }
 
         // ~keep Without the browser feature, BrowserMode::Always still reports browser_used for binding parity.
@@ -218,12 +229,17 @@ impl CrawlEngine {
         not(target_arch = "wasm32"),
         any(feature = "browser-chromiumoxide", feature = "browser-native")
     ))]
-    async fn try_auto_js_render(&self, final_url: &str, result: ScrapeResult) -> Result<ScrapeResult, CrawlError> {
+    async fn try_auto_js_render(
+        &self,
+        final_url: &str,
+        result: ScrapeResult,
+        redirect_count: usize,
+    ) -> Result<ScrapeResult, CrawlError> {
         if let Some(budget) = self.config.dispatch.as_ref().and_then(|d| d.escalation_budget.as_ref())
             && budget.try_consume(Self::tier_cost_cents(Tier::Browser)).await.is_err()
         {
             tracing::debug!(
-                url = %final_url,
+                url = %crate::net::redact::redact_url_for_log(final_url),
                 "skipping BrowserMode::Auto JS render fallback: escalation budget exhausted"
             );
             return Ok(result);
@@ -231,7 +247,8 @@ impl CrawlEngine {
 
         Self::record_escalation(Tier::Http, Tier::Browser, &EscalationReason::RenderNeeded);
 
-        match self.auto_js_browser_render(final_url).await {
+        let remaining_redirects = self.config.max_redirects.saturating_sub(redirect_count);
+        match self.auto_js_browser_render(final_url, remaining_redirects).await {
             Ok((rendered_url, rendered_resp, extras)) => {
                 let mut rendered = crate::scrape::scrape_from_crawl_response(
                     &rendered_url,
@@ -257,7 +274,7 @@ impl CrawlEngine {
             Err(error @ CrawlError::SsrfPolicyViolation { .. }) => Err(error),
             Err(error) => {
                 tracing::warn!(
-                    url = %final_url,
+                    url = %crate::net::redact::redact_url_for_log(final_url),
                     error = %error,
                     "BrowserMode::Auto JS render fallback failed; returning HTTP result"
                 );
@@ -273,18 +290,65 @@ impl CrawlEngine {
     async fn auto_js_browser_render(
         &self,
         url: &str,
+        max_redirects: usize,
     ) -> Result<(String, crate::tower::CrawlResponse, Option<BrowserExtras>), CrawlError> {
+        let mut render_engine = self.clone();
+        render_engine.config.max_redirects = max_redirects;
+
         #[cfg(feature = "browser-native")]
         if self.config.browser.backend == BrowserBackend::Native {
-            let mut native_state = crawlberg_browser::adapter::NativeRenderState::new(&[]);
-            let (mut crawl_resp, _) = self.native_render(url, &mut native_state).await?;
-            let extras = crawl_resp.landed.as_mut().and_then(|landed| landed.extras.take());
+            let prior_cookies = if self.native_cookies.is_none() {
+                self.config
+                    .cookie_store
+                    .as_deref()
+                    .map(|store| {
+                        store
+                            .unexpired_cookies()
+                            .into_iter()
+                            .map(|cookie| crawlberg_browser::adapter::NativeCookie {
+                                name: cookie.name,
+                                value: cookie.value,
+                                domain: Some(cookie.domain),
+                                path: Some(cookie.path),
+                                secure: cookie.secure,
+                                http_only: cookie.http_only,
+                                host_only: cookie.host_only,
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            let mut native_state = crawlberg_browser::adapter::NativeRenderState::new(&prior_cookies);
+            let (mut crawl_resp, _) = render_engine.native_render(url, &mut native_state).await?;
+            let current_url = crawl_resp
+                .landed
+                .as_ref()
+                .map(|landed| landed.url.as_str())
+                .filter(|landed| !landed.is_empty())
+                .unwrap_or(url);
+            if let Some(error) = super::redirect::stopped_navigation_error(&crawl_resp, url, current_url) {
+                return Err(error);
+            }
             let landed_url = self.validated_rendered_url(url, &crawl_resp).await?;
+            let extras = crawl_resp.landed.as_mut().and_then(|landed| landed.extras.take());
             return Ok((landed_url, crawl_resp, extras));
         }
         #[cfg(feature = "browser-chromiumoxide")]
         {
-            let page = self.browser_fetch(url, None, false).await?;
+            let prior_cookies = if self.crawl_cookies.is_none() {
+                self.config
+                    .cookie_store
+                    .as_deref()
+                    .map(crate::browser::cookies_from_http_store)
+                    .filter(|cookies| !cookies.is_empty())
+            } else {
+                None
+            };
+            let page = render_engine
+                .browser_fetch(url, prior_cookies.as_deref(), false)
+                .await?;
             if let Some(error) =
                 super::redirect::stopped_navigation_error(&page.response, url, &page.response.final_url)
             {

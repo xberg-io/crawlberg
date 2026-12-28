@@ -13,8 +13,11 @@ use crawlberg::{
     BrowserBackend, BrowserConfig, BrowserMode, CrawlConfig, CrawlError, DispatchProfile, EscalationStrategy,
     FixedBudget, create_engine, scrape,
 };
+#[cfg(feature = "browser-native")]
+use crawlberg::{CrawlEngine, HostMatcher};
+use tracing::instrument::WithSubscriber;
 use wiremock::matchers::{method, path};
-use wiremock::{Mock, MockServer, ResponseTemplate};
+use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
 mod common;
 use common::{announce_chrome_skip, expect_chrome_or_skip, is_missing_chrome_message};
@@ -531,4 +534,443 @@ async fn auto_mode_does_not_render_soft_http_error_pages() {
     assert_eq!(result.status_code, 404);
     assert!(!result.browser_used, "404 error page must not launch browser");
     assert_eq!(count_requests_at(&site, "/missing").await, 1);
+}
+
+#[cfg(feature = "browser-native")]
+fn native_auto_config() -> CrawlConfig {
+    CrawlConfig {
+        browser: BrowserConfig {
+            backend: BrowserBackend::Native,
+            mode: BrowserMode::Auto,
+            timeout: Duration::from_secs(20),
+            ..BrowserConfig::default()
+        },
+        respect_robots_txt: false,
+        retry_count: 0,
+        ..CrawlConfig::builder().allow_private_networks(true).build()
+    }
+}
+
+struct AuthenticatedSpaResponder {
+    expected_cookie: &'static str,
+    forbidden_cookie: &'static str,
+    spa_html: &'static str,
+}
+
+impl Respond for AuthenticatedSpaResponder {
+    fn respond(&self, request: &Request) -> ResponseTemplate {
+        let cookie_header = request
+            .headers
+            .get("cookie")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default();
+        if cookie_header.contains(self.expected_cookie) && !cookie_header.contains(self.forbidden_cookie) {
+            ResponseTemplate::new(200).set_body_raw(self.spa_html, "text/html")
+        } else {
+            ResponseTemplate::new(401).set_body_raw("<p>unauthorized</p>", "text/html")
+        }
+    }
+}
+
+async fn mount_cookie_redirect_spa(site: &MockServer) {
+    // ~keep The script writes `document.cookie` into the DOM so the test verifies both JS
+    // ~keep execution and that the `HttpOnly` session cookie was not exposed to script.
+    const AUTH_SPA_HTML: &str = r#"<div id="root"></div><script>document.getElementById("root").innerHTML = "<p>authed:" + document.cookie + "</p>"</script>"#;
+    Mock::given(method("GET"))
+        .and(path("/start"))
+        .respond_with(
+            ResponseTemplate::new(302)
+                .append_header("set-cookie", "session=valid-token; Path=/app; HttpOnly")
+                .append_header("set-cookie", "other=wrong-path; Path=/other; HttpOnly")
+                .append_header("location", "/app"),
+        )
+        .mount(site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/app"))
+        .respond_with(AuthenticatedSpaResponder {
+            expected_cookie: "session=valid-token",
+            forbidden_cookie: "other=wrong-path",
+            spa_html: AUTH_SPA_HTML,
+        })
+        .mount(site)
+        .await;
+}
+
+/// Finding 1 (native): a standalone `BrowserMode::Auto` scrape with `cookies_enabled` must
+/// seed the native render backend with session cookies set during HTTP redirects, preserving
+/// cookie path and `HttpOnly` scope.
+#[cfg(feature = "browser-native")]
+#[tokio::test]
+async fn auto_mode_preserves_http_session_cookies_across_redirect_native() {
+    let site = MockServer::start().await;
+    mount_cookie_redirect_spa(&site).await;
+
+    let mut config = native_auto_config();
+    config.cookies_enabled = true;
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let result = scrape(&engine, &format!("{}/start", site.uri()))
+        .await
+        .expect("standalone scrape succeeds");
+
+    assert!(result.browser_used, "expected native browser to render /app");
+    assert_eq!(result.status_code, 200);
+    assert_eq!(result.final_url, format!("{}/app", site.uri()));
+    assert!(
+        result.html.contains("<p>authed:</p>"),
+        "expected authenticated render with HttpOnly hidden from document.cookie, got: {}",
+        result.html
+    );
+    assert_eq!(count_requests_at(&site, "/start").await, 1);
+    assert_eq!(count_requests_at(&site, "/app").await, 2);
+}
+
+/// Finding 1 (chromiumoxide): a standalone `BrowserMode::Auto` scrape with `cookies_enabled`
+/// must seed Chrome with session cookies set during HTTP redirects, preserving cookie path
+/// and `HttpOnly` scope.
+#[tokio::test]
+async fn auto_mode_preserves_http_session_cookies_across_redirect_chromiumoxide() {
+    let test_name = "auto_mode_preserves_http_session_cookies_across_redirect_chromiumoxide";
+    if !chrome_available(test_name) {
+        return;
+    }
+
+    let site = MockServer::start().await;
+    mount_cookie_redirect_spa(&site).await;
+
+    let mut config = config_with_mode(BrowserMode::Auto);
+    config.cookies_enabled = true;
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let result = match scrape(&engine, &format!("{}/start", site.uri())).await {
+        Ok(result) => result,
+        Err(error) if chrome_missing(test_name, &error) => return,
+        Err(error) => panic!("{test_name}: {error:?}"),
+    };
+
+    assert!(result.browser_used, "{test_name}: expected Chrome to render /app");
+    assert_eq!(result.status_code, 200);
+    assert_eq!(result.final_url, format!("{}/app", site.uri()));
+    assert!(
+        result.html.contains("<p>authed:</p>"),
+        "{test_name}: expected authenticated render with HttpOnly hidden from document.cookie, got: {}",
+        result.html
+    );
+    assert_eq!(count_requests_at(&site, "/start").await, 1);
+    assert_eq!(count_requests_at(&site, "/app").await, 2);
+}
+
+/// Finding 2: on the native backend, an unfinished redirect (e.g. a 302 self-redirect with
+/// `max_redirects = 0`) during the Auto JS re-fetch must be rejected so Auto retains the
+/// original HTTP 200 result instead of returning status 302 with `browser_used = true`.
+#[cfg(feature = "browser-native")]
+#[tokio::test]
+async fn auto_mode_native_rejects_unfinished_redirect_and_keeps_http_result() {
+    let site = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/page"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(ISSUE_SPA_HTML, "text/html"))
+        .up_to_n_times(1)
+        .mount(&site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/page"))
+        .respond_with(ResponseTemplate::new(302).append_header("location", "/page"))
+        .mount(&site)
+        .await;
+
+    let mut config = native_auto_config();
+    config.max_redirects = 0;
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let result = scrape(&engine, &format!("{}/page", site.uri()))
+        .await
+        .expect("Auto fallback must retain the original HTTP 200");
+
+    assert_eq!(result.status_code, 200, "must keep HTTP 200 instead of unfollowed 302");
+    assert!(
+        !result.browser_used,
+        "failed native render must fall back to HTTP result"
+    );
+    assert!(result.html.contains(r#"id="root""#));
+    assert_eq!(count_requests_at(&site, "/page").await, 2);
+}
+
+/// Finding 3: on the native backend, an SSRF refusal on a redirect during the Auto JS re-fetch
+/// must propagate as `CrawlError::SsrfPolicyViolation` instead of falling back to HTTP.
+#[cfg(feature = "browser-native")]
+#[tokio::test]
+async fn auto_mode_native_propagates_ssrf_refusal_on_browser_refetch() {
+    let site = MockServer::start().await;
+    let denied = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw("<p>secret</p>", "text/html"))
+        .mount(&denied)
+        .await;
+
+    let denied_target = format!("http://127.0.0.1:{}/secret", denied.address().port());
+    Mock::given(method("GET"))
+        .and(path("/page"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(ISSUE_SPA_HTML, "text/html"))
+        .up_to_n_times(1)
+        .mount(&site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/page"))
+        .respond_with(ResponseTemplate::new(302).append_header("location", denied_target))
+        .mount(&site)
+        .await;
+
+    let config = CrawlConfig {
+        browser: BrowserConfig {
+            backend: BrowserBackend::Native,
+            mode: BrowserMode::Auto,
+            timeout: Duration::from_secs(20),
+            ..BrowserConfig::default()
+        },
+        respect_robots_txt: false,
+        retry_count: 0,
+        ..CrawlConfig::builder()
+            .ssrf_allowlist_host(HostMatcher::exact("localhost"))
+            .build()
+    };
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let target = format!("http://localhost:{}/page", site.address().port());
+    let error = scrape(&engine, &target)
+        .await
+        .expect_err("SSRF refusal on browser re-fetch must not be swallowed");
+
+    assert!(
+        matches!(error, CrawlError::SsrfPolicyViolation { .. }),
+        "expected CrawlError::SsrfPolicyViolation, got {error:?}"
+    );
+    assert!(
+        denied
+            .received_requests()
+            .await
+            .expect("wiremock records requests")
+            .is_empty(),
+        "denied SSRF target must never receive a request"
+    );
+}
+
+/// Finding 3 (subresource contrast): report-only subresource SSRF refusals during the native
+/// Auto JS re-fetch must still succeed and record the refused URL without failing the page.
+#[cfg(feature = "browser-native")]
+#[tokio::test]
+async fn auto_mode_native_keeps_subresource_ssrf_refusals_report_only() {
+    let site = MockServer::start().await;
+    let denied = MockServer::start().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw("// denied", "application/javascript"))
+        .mount(&denied)
+        .await;
+
+    let denied_script = format!("http://127.0.0.1:{}/denied.js", denied.address().port());
+    let spa_with_denied_subresource = format!(
+        r#"<html><head><script src={denied_script:?}></script></head><body><div id="root"></div><script>document.getElementById("root").innerHTML = "<p>rendered</p>"</script></body></html>"#
+    );
+    Mock::given(method("GET"))
+        .and(path("/page"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(spa_with_denied_subresource, "text/html"))
+        .mount(&site)
+        .await;
+
+    let config = CrawlConfig {
+        browser: BrowserConfig {
+            backend: BrowserBackend::Native,
+            mode: BrowserMode::Auto,
+            timeout: Duration::from_secs(20),
+            ..BrowserConfig::default()
+        },
+        respect_robots_txt: false,
+        retry_count: 0,
+        ..CrawlConfig::builder()
+            .ssrf_allowlist_host(HostMatcher::exact("localhost"))
+            .build()
+    };
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let target = format!("http://localhost:{}/page", site.address().port());
+    let result = scrape(&engine, &target)
+        .await
+        .expect("report-only subresource SSRF refusal must not fail the page");
+
+    assert!(result.browser_used);
+    assert!(result.html.contains(r#"<div id="root"><p>rendered</p></div>"#));
+    assert!(
+        result.ssrf_refused_urls.contains(&denied_script),
+        "expected refused subresource URL in {:?}",
+        result.ssrf_refused_urls
+    );
+    assert!(
+        denied
+            .received_requests()
+            .await
+            .expect("wiremock records requests")
+            .is_empty(),
+        "denied subresource target must never receive a request"
+    );
+}
+
+async fn mount_redirect_budget_site(site: &MockServer) {
+    Mock::given(method("GET"))
+        .and(path("/start"))
+        .respond_with(ResponseTemplate::new(302).append_header("location", "/app"))
+        .mount(site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/app"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(ISSUE_SPA_HTML, "text/html"))
+        .up_to_n_times(1)
+        .mount(site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/app"))
+        .respond_with(ResponseTemplate::new(302).append_header("location", "/step2"))
+        .mount(site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/step2"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw("<p>should-not-follow</p>", "text/html"))
+        .mount(site)
+        .await;
+}
+
+/// Finding 4 (native): redirects consumed during the HTTP fetch must be deducted from the
+/// redirect budget passed to the native Auto JS render (both `scrape` and `batch_scrape`).
+#[cfg(feature = "browser-native")]
+#[tokio::test]
+async fn auto_mode_passes_remaining_redirect_budget_to_browser_render_native() {
+    for via_batch in [false, true] {
+        let site = MockServer::start().await;
+        mount_redirect_budget_site(&site).await;
+
+        let mut config = native_auto_config();
+        config.max_redirects = 1;
+        let start_url = format!("{}/start", site.uri());
+        let result = if via_batch {
+            let engine = CrawlEngine::builder().config(config).build().expect("engine builds");
+            let mut batch = engine.batch_scrape(&[start_url.as_str()]).await;
+            assert_eq!(batch.len(), 1);
+            batch
+                .pop()
+                .expect("one item")
+                .1
+                .expect("batch Auto fallback retains HTTP 200")
+        } else {
+            let engine = create_engine(Some(config)).expect("engine builds");
+            scrape(&engine, &start_url)
+                .await
+                .expect("scrape Auto fallback retains HTTP 200")
+        };
+
+        assert_eq!(result.status_code, 200, "via_batch={via_batch}");
+        assert!(
+            !result.browser_used,
+            "via_batch={via_batch}: exhausted redirect budget must prevent browser redirect"
+        );
+        assert_eq!(result.final_url, format!("{}/app", site.uri()));
+        assert_eq!(
+            count_requests_at(&site, "/step2").await,
+            0,
+            "via_batch={via_batch}: browser must not follow redirect past remaining budget"
+        );
+    }
+}
+
+/// Finding 4 (chromiumoxide): redirects consumed during the HTTP fetch must be deducted from
+/// the redirect budget passed to Chrome for the Auto JS render.
+#[tokio::test]
+async fn auto_mode_passes_remaining_redirect_budget_to_browser_render_chromiumoxide() {
+    let test_name = "auto_mode_passes_remaining_redirect_budget_to_browser_render_chromiumoxide";
+    if !chrome_available(test_name) {
+        return;
+    }
+
+    let site = MockServer::start().await;
+    mount_redirect_budget_site(&site).await;
+
+    let mut config = config_with_mode(BrowserMode::Auto);
+    config.max_redirects = 1;
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let result = match scrape(&engine, &format!("{}/start", site.uri())).await {
+        Ok(result) => result,
+        Err(error) if chrome_missing(test_name, &error) => return,
+        Err(error) => panic!("{test_name}: {error:?}"),
+    };
+
+    assert_eq!(result.status_code, 200);
+    assert!(
+        !result.browser_used,
+        "{test_name}: exhausted redirect budget must prevent browser redirect"
+    );
+    assert_eq!(result.final_url, format!("{}/app", site.uri()));
+    assert_eq!(
+        count_requests_at(&site, "/step2").await,
+        0,
+        "{test_name}: Chrome must not follow redirect past remaining budget"
+    );
+}
+
+#[derive(Clone, Default)]
+struct LogCapture(Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for LogCapture {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Finding 5: the Auto fallback warning must keep the warning while omitting sensitive query
+/// values (and credentials) from the logged URL.
+#[tokio::test]
+async fn auto_mode_fallback_warning_omits_query_values_and_credentials() {
+    let site = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/app"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(ISSUE_SPA_HTML, "text/html"))
+        .mount(&site)
+        .await;
+
+    let mut config = config_with_mode(BrowserMode::Auto);
+    config.browser.endpoint = Some(format!("ws://127.0.0.1:{}/devtools/browser/test", unused_local_port()));
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let logs = LogCapture::default();
+    let writer = logs.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::WARN)
+        .with_ansi(false)
+        .with_writer(move || writer.clone())
+        .finish();
+
+    let url = format!("{}/app?token=super-secret-token&api_key=my-secret-key", site.uri());
+    let result = scrape(&engine, &url)
+        .with_subscriber(subscriber)
+        .await
+        .expect("failed browser fallback returns HTTP result");
+
+    assert!(!result.browser_used);
+    let output = String::from_utf8(logs.0.lock().unwrap().clone()).expect("UTF-8 logs");
+    assert!(
+        output.contains("BrowserMode::Auto JS render fallback failed"),
+        "expected fallback warning in logs, got: {output}"
+    );
+    assert!(
+        output.contains("/app"),
+        "expected route path to remain visible in warning, got: {output}"
+    );
+    assert!(
+        !output.contains("super-secret-token") && !output.contains("my-secret-key"),
+        "warning log must not leak query values, got: {output}"
+    );
 }

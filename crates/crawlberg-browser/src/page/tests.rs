@@ -3018,3 +3018,18 @@ async fn a_counted_stealth_navigation_ends_on_the_redirect_at_the_limit() {
 
     assert_eq!((followed, page.url_string()), (1, format!("{base}/a")));
 }
+
+#[test]
+fn page_error_preserves_ssrf_denied_from_net_error() {
+    let error = PageError::from(crate::net::NetError::SsrfDenied(
+        "denied by SSRF policy: loopback".to_owned(),
+    ));
+    assert!(
+        matches!(&error, PageError::SsrfDenied(reason) if reason == "denied by SSRF policy: loopback"),
+        "expected PageError::SsrfDenied, got {error:?}"
+    );
+    assert_eq!(
+        error.to_string(),
+        "SSRF policy denied the request: denied by SSRF policy: loopback"
+    );
+}
