@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "crates/**"
+      - "vendor/crawlberg-chromiumoxide/**"
       - "packages/dart/**"
       - "packages/swift/**"
       - "packages/kotlin-android/**"
@@ -16,6 +17,7 @@ on:
   #   branches: [main]
   #   paths:
   #     - "crates/**"
+  #     - "vendor/crawlberg-chromiumoxide/**"
   #     - "packages/dart/**"
   #     - "packages/swift/**"
   #     - "packages/kotlin-android/**"

@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "crates/**"
+      - "vendor/crawlberg-chromiumoxide/**"
       - "packages/**"
       - "e2e/**"
       - "fixtures/**"
@@ -26,6 +27,7 @@ on:
   #   branches: [main]
   #   paths:
   #     - "crates/**"
+  #     - "vendor/crawlberg-chromiumoxide/**"
   #     - "packages/**"
   #     - "e2e/**"
   #     - "fixtures/**"
