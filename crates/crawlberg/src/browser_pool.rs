@@ -10,6 +10,7 @@
 //! ~keep test are its only readers. Those are the sanctioned in-file feature gates, not a
 //! ~keep precedent for adding more.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
@@ -25,6 +26,7 @@ use tokio_stream::StreamExt;
 use crate::chrome_args::chrome_arg_key;
 use crate::error::CrawlError;
 use crate::ssrf_intercept::{BrowserFirewall, BrowserOrigin, PageContext};
+use crate::types::endpoint_header_map;
 
 #[cfg(unix)]
 mod profile_confirmation;
@@ -1408,6 +1410,10 @@ pub struct BrowserPoolConfig {
     pub private_pipe: bool,
     /// How long to wait for Chrome to start before giving up.
     pub launch_timeout: Duration,
+    /// Headers of the handshake with `browser_endpoint`, by the rules of
+    /// `BrowserConfig::endpoint_headers`, which `warm` and `acquire_page` check. Ignored when
+    /// `browser_endpoint` is unset.
+    pub endpoint_headers: Option<HashMap<String, String>>,
 }
 
 impl std::fmt::Debug for BrowserPoolConfig {
@@ -1422,6 +1428,7 @@ impl std::fmt::Debug for BrowserPoolConfig {
             chrome_args,
             private_pipe,
             launch_timeout,
+            endpoint_headers,
         } = self;
         f.debug_struct("BrowserPoolConfig")
             .field("max_pages", max_pages)
@@ -1435,6 +1442,10 @@ impl std::fmt::Debug for BrowserPoolConfig {
             .field("chrome_args", &crate::chrome_args::RedactedChromeArgs(chrome_args))
             .field("private_pipe", private_pipe)
             .field("launch_timeout", launch_timeout)
+            .field(
+                "endpoint_headers",
+                &endpoint_headers.as_ref().map(crate::net::redact::RedactedValues),
+            )
             .finish()
     }
 }
@@ -1448,6 +1459,7 @@ impl Default for BrowserPoolConfig {
             chrome_args: Vec::new(),
             private_pipe: false,
             launch_timeout: Duration::from_secs(30),
+            endpoint_headers: None,
         }
     }
 }
@@ -1839,14 +1851,18 @@ async fn stop_handler_after_close(handle: JoinHandle<()>, close_outcome: Browser
 /// ~keep The connect future is boxed. Every crawl future that can reach a connect contains this
 /// ~keep one, and without the box the extra async layer pushes the generated Dart bridge's
 /// ~keep crawl future past rustc's layout query depth limit (`crawlberg-dart` fails to build).
-pub(crate) async fn connect_endpoint(endpoint: &str) -> Result<(Browser, chromiumoxide::Handler), CrawlError> {
+pub(crate) async fn connect_endpoint(
+    endpoint: &str,
+    headers: Option<&HashMap<String, String>>,
+) -> Result<(Browser, chromiumoxide::Handler), CrawlError> {
+    let headers = endpoint_header_map("browser", headers).map_err(CrawlError::invalid_config)?;
     let normalized = crate::net::parse_websocket_url(endpoint);
     let address = normalized.as_ref().map_or(endpoint, url::Url::as_str);
     let handler_config = chromiumoxide::handler::HandlerConfig {
         manage_child_targets: false,
         ..chromiumoxide::handler::HandlerConfig::default()
     };
-    Box::pin(Browser::connect_with_config(address, handler_config))
+    Box::pin(Browser::connect_with_headers(address, handler_config, headers))
         .await
         .map_err(|e| {
             let redacted = crate::net::redact::redact_url_to_origin(endpoint);
@@ -2589,7 +2605,8 @@ impl BrowserPool {
     /// Launch (or connect to) a Chrome process according to the pool config.
     async fn launch_browser(&self) -> Result<BrowserState, CrawlError> {
         let (browser, handler, data_dir) = if let Some(ref endpoint) = self.config.browser_endpoint {
-            let (browser, handler) = tokio::time::timeout(self.config.launch_timeout, connect_endpoint(endpoint))
+            let connect = connect_endpoint(endpoint, self.config.endpoint_headers.as_ref());
+            let (browser, handler) = tokio::time::timeout(self.config.launch_timeout, connect)
                 .await
                 .map_err(|_| CrawlError::browser_error("timeout connecting to browser endpoint"))??;
             (browser, handler, None)

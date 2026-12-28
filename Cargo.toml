@@ -49,7 +49,9 @@ axum = "0.8"
 base64 = "0.23"
 blake3 = "1"
 chardetng = "1.0.0"
-chromiumoxide = { package = "crawlberg-chromiumoxide", version = "0.9.5", default-features = false }
+# ~keep A path, so core and the driver change in one commit. The publish workflow publishes the
+# ~keep driver first, and the published crates require this version from the registry.
+chromiumoxide = { package = "crawlberg-chromiumoxide", path = "vendor/crawlberg-chromiumoxide", version = "0.10.1", default-features = false }
 clap = { version = "4", features = ["derive"] }
 cookie_store = { version = "0.22", default-features = false }
 crawlberg-browser = { path = "crates/crawlberg-browser", version = "2.2.0" }

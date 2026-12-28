@@ -1079,6 +1079,15 @@ uint64_t cberg_browser_config_dom_quiet_window(CbergHandle handle);
 uint64_t cberg_browser_config_dom_quiet_cap(CbergHandle handle);
 
 /**
+ * Get the `endpoint_headers` field from a `BrowserConfig`.
+ * A non-null returned pointer is owned by the caller.
+ * It must be freed with `cberg_free_string`.
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
+ */
+char *cberg_browser_config_endpoint_headers(CbergHandle handle);
+
+/**
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
  * freed with the appropriate free function.
  */

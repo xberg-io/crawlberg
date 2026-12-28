@@ -8,6 +8,17 @@ All notable changes to crawlberg are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `browser.endpoint_headers` sends headers, such as `Authorization: Bearer <token>`, with the WebSocket handshake
+  to `browser.endpoint` (#827). `BrowserPoolConfig` has the same field. Only the operator can set it, the values
+  are redacted in `Debug`, the handshake that carries them is not traced, and a redirect does not receive them.
+
+### Changed
+
+- The browser driver is `crawlberg-chromiumoxide` 0.10.1 (was 0.9.5). A Rust caller that names the types of
+  `PooledPage::page()` through its own dependency on the driver must require the same version.
+
 ### Fixed
 
 - `scrape()` and `batch_scrape()` in `BrowserMode::Auto` now render a page whose `js_render_hint` is true, as

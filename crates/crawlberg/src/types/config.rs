@@ -66,7 +66,7 @@ pub(crate) use sections::executable_temp_file;
 #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
 pub(crate) use sections::warn_ignored_launch_options;
 pub use sections::{BrowserConfig, ContentConfig};
-pub(crate) use sections::{check_chrome_args, check_chrome_executable};
+pub(crate) use sections::{check_chrome_args, check_chrome_executable, endpoint_header_map};
 pub use untrusted::{UNTRUSTED_CALLER_FORBIDDEN_FIELDS, reject_untrusted_fields};
 
 pub(crate) use primitives::duration_ms;
@@ -824,6 +824,13 @@ impl CrawlConfig {
                 "browser.endpoint must start with ws:// or wss://",
             ));
         }
+        let headers = self.browser.endpoint_headers.as_ref();
+        if self.browser.endpoint.is_none() && headers.is_some_and(|headers| !headers.is_empty()) {
+            return Err(CrawlError::invalid_config(
+                "browser.endpoint_headers needs browser.endpoint",
+            ));
+        }
+        endpoint_header_map("browser", headers).map_err(CrawlError::invalid_config)?;
         if self.browser.backend == BrowserBackend::Native && self.browser.endpoint.is_some() {
             return Err(CrawlError::invalid_config(
                 "browser.endpoint is only supported by the chromiumoxide backend",
@@ -857,3 +864,7 @@ impl CrawlConfig {
 #[cfg(test)]
 #[path = "config_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "config_endpoint_headers_tests.rs"]
+mod endpoint_header_tests;

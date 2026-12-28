@@ -123,6 +123,16 @@ let config = CrawlConfig {
 
 This is the recommended pattern when running Chrome in a sidecar container or a remote debugging session. `endpoint` is rejected when `BrowserBackend::Native` is selected.
 
+A server that takes its token as a header gets it from `endpoint_headers`:
+
+```toml
+[browser]
+endpoint = "ws://chrome:9222/devtools/browser/..."
+endpoint_headers = { Authorization = "Bearer <token>" }
+```
+
+The headers are sent to `endpoint` only, and a redirect is an error. The values are redacted in `Debug` output, and the handshake that carries them is not traced. An application that collects `log` records without `tracing` must keep the `tungstenite` target below trace level. A `ws://` connection is not encrypted, so send a token that way only on a network you trust.
+
 ## Choosing the Chrome binary and flags
 
 Set `chrome_path` to launch one specific Chrome or Chromium build, and `chrome_args` to add Chrome flags:

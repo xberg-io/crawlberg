@@ -39,8 +39,13 @@ fn secret_browser_config() -> BrowserConfig {
         endpoint: Some(format!("wss://{SECRET}.chrome.example.com/devtools?token={SECRET}")),
         proxy: Some(secret_proxy()),
         eval_script: Some(secret_script()),
+        endpoint_headers: Some(secret_endpoint_headers()),
         ..BrowserConfig::default()
     }
+}
+
+fn secret_endpoint_headers() -> HashMap<String, String> {
+    HashMap::from([("Authorization".to_owned(), format!("Bearer {SECRET}"))])
 }
 
 fn secret_script() -> String {
@@ -87,6 +92,10 @@ fn browser_config_debug_prints_only_the_endpoint_origin() {
     assert!(
         compact.contains(r#"endpoint: Some("wss://***.***.example.com")"#),
         "only the endpoint origin may print, with each host label left of the last two hidden: {compact}"
+    );
+    assert!(
+        compact.contains(r#"endpoint_headers: Some({"Authorization": "***"})"#),
+        "header name must stay visible: {compact}"
     );
     let script = format!(r#"eval_script: Some("*** ({} bytes)")"#, secret_script().len());
     assert!(
@@ -148,6 +157,7 @@ fn browser_pool_config_debug_prints_only_the_endpoint_origin() {
         browser_endpoint: Some(format!(
             "ws://user:{SECRET}@{SECRET}.chrome.internal:9222/devtools/browser/{SECRET}?token={SECRET}"
         )),
+        endpoint_headers: Some(secret_endpoint_headers()),
         ..Default::default()
     };
     assert_hidden("BrowserPoolConfig", format!("{config:?}"), format!("{config:#?}"));

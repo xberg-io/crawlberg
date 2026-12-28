@@ -1,7 +1,9 @@
 //! The nested config sections of [`super::CrawlConfig`]: content conversion and the
 //! browser fallback.
 
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -182,6 +184,11 @@ impl Default for ContentConfig {
         "wait", "wait_selector", "extra_wait", "proxy", "block_url_patterns", "eval_script",
         "robots_user_agent", "capture_network_events", "session_affinity", "chrome_path",
         "chrome_args", "scroll_containers", "dom_quiet_window"
+    ], [
+        "mode", "backend", "endpoint", "timeout", "overall_timeout", "shutdown_timeout",
+        "wait", "wait_selector", "extra_wait", "proxy", "block_url_patterns", "eval_script",
+        "robots_user_agent", "capture_network_events", "session_affinity", "chrome_path",
+        "chrome_args", "scroll_containers", "dom_quiet_window", "dom_quiet_cap"
     ]])
 )]
 pub struct BrowserConfig {
@@ -327,12 +334,26 @@ pub struct BrowserConfig {
     /// Chromiumoxide backend only.
     #[serde(with = "duration_ms")]
     pub dom_quiet_cap: Duration,
+    /// Headers sent with the WebSocket handshake to `endpoint`, for a server that takes its
+    /// token as a header, for example `Authorization: Bearer <token>`. Default: none.
+    ///
+    /// The values are credentials. They are sent to `endpoint` only: a redirect is an error, and
+    /// the handshake that carries them is not traced. An application that collects `log`
+    /// records without `tracing` must keep the `tungstenite` target below trace level.
+    ///
+    /// Rejected: headers without `endpoint`, a name or value that HTTP does not allow, a name
+    /// given twice in different cases, and the names the handshake sets itself (`Host`,
+    /// `Connection`, `Upgrade`, `Content-Length`, `Transfer-Encoding` and `Sec-WebSocket-*`).
+    /// Chromiumoxide backend only.
+    #[cfg_attr(alef, alef(sensitive))]
+    pub endpoint_headers: Option<HashMap<String, String>>,
 }
 
 impl std::fmt::Debug for BrowserConfig {
     /// Redacted: a CDP `endpoint` is itself the capability (the GUID in
     /// `ws://host:9222/devtools/browser/<GUID>` drives the browser), so only its scheme, host
-    /// and port print, and an endpoint that does not parse prints as `***`. `eval_script`
+    /// and port print, and an endpoint that does not parse prints as `***`. `endpoint_headers`
+    /// prints its names, with each value as `***`. `eval_script`
     /// prints as `***` with its length, because a script can embed a token. `proxy` redacts
     /// its own secrets. `chrome_args` prints as a count, because a flag value such as
     /// `--proxy-server=http://user:password@host` can carry a credential. The exhaustive
@@ -364,6 +385,7 @@ impl std::fmt::Debug for BrowserConfig {
             scroll_containers,
             dom_quiet_window,
             dom_quiet_cap,
+            endpoint_headers,
         } = self;
         f.debug_struct("BrowserConfig")
             .field("mode", mode)
@@ -393,6 +415,10 @@ impl std::fmt::Debug for BrowserConfig {
             .field("scroll_containers", scroll_containers)
             .field("dom_quiet_window", dom_quiet_window)
             .field("dom_quiet_cap", dom_quiet_cap)
+            .field(
+                "endpoint_headers",
+                &endpoint_headers.as_ref().map(crate::net::redact::RedactedValues),
+            )
             .finish()
     }
 }
@@ -421,8 +447,41 @@ impl Default for BrowserConfig {
             scroll_containers: false,
             dom_quiet_window: Duration::from_millis(150),
             dom_quiet_cap: Duration::from_secs(4),
+            endpoint_headers: None,
         }
     }
+}
+
+/// Headers that the WebSocket handshake writes itself, or that would change how the server
+/// reads the request.
+const HANDSHAKE_HEADERS: [&str; 5] = ["host", "connection", "upgrade", "content-length", "transfer-encoding"];
+
+/// Check `BrowserConfig::endpoint_headers` and build the headers of the handshake. `section`
+/// names the config that holds the map, as for [`check_chrome_args`].
+/// ~keep An error names no value, and no name that is not valid: either can be the secret.
+// ~keep Shared by `CrawlConfig::validate` and `browser_pool::connect_endpoint`, because the
+// ~keep Rust-only `BrowserPoolConfig` never passes through `validate`.
+pub(crate) fn endpoint_header_map(
+    section: &str,
+    headers: Option<&HashMap<String, String>>,
+) -> Result<HeaderMap, String> {
+    let mut map = HeaderMap::new();
+    for (name, value) in headers.into_iter().flatten() {
+        let name = HeaderName::from_bytes(name.as_bytes())
+            .map_err(|_| format!("{section}.endpoint_headers holds a name that is not a valid HTTP header name"))?;
+        if HANDSHAKE_HEADERS.contains(&name.as_str()) || name.as_str().starts_with("sec-websocket-") {
+            return Err(format!(
+                "{section}.endpoint_headers must not set {name}; the WebSocket handshake owns it"
+            ));
+        }
+        let mut value = HeaderValue::from_str(value)
+            .map_err(|_| format!("{section}.endpoint_headers holds a value of {name} that HTTP does not allow"))?;
+        value.set_sensitive(true);
+        if map.insert(name.clone(), value).is_some() {
+            return Err(format!("{section}.endpoint_headers names {name} more than once"));
+        }
+    }
+    Ok(map)
 }
 
 /// Chrome flags that the launch itself sets and a caller must not repeat: two values for

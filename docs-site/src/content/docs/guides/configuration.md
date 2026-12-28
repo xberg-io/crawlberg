@@ -82,6 +82,8 @@ println!("batch crawl completed: {}", crawl_results.completed_count);
 | `browser.wait_selector` required when `browser.wait` is `Selector`                              | `"browser.wait_selector required when browser.wait is Selector"`                      |
 | `browser.endpoint` must be `ws://` or `wss://`                                                  | `"browser.endpoint must start with ws:// or wss://"`                                  |
 | `browser.endpoint` cannot be used with `BrowserBackend::Native`                                 | `"browser.endpoint is only supported by the chromiumoxide backend"`                   |
+| `browser.endpoint_headers` needs `browser.endpoint`                                             | `"browser.endpoint_headers needs browser.endpoint"`                                   |
+| Each `browser.endpoint_headers` entry must be a valid HTTP header the handshake does not set    | `"browser.endpoint_headers ..."`                                                      |
 | Each `browser.chrome_args` entry must be `--flag` or `--flag=value`                             | `"browser.chrome_args entry \"...\" must start with -- followed by a flag name; ..."` |
 | Each `browser.chrome_args` flag name must be lowercase                                          | `"browser.chrome_args entry \"...\" must name the flag in lowercase, as Chrome does"` |
 | `browser.chrome_args` must not set `--headless`, `--remote-debugging-port` or `--user-data-dir` | `"browser.chrome_args must not set --...; crawlberg sets it to run Chrome"`           |
