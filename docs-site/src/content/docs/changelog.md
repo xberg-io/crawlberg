@@ -8,6 +8,14 @@ All notable changes to crawlberg are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- `scrape()` and `batch_scrape()` in `BrowserMode::Auto` now render a page whose `js_render_hint` is true, as
+  documented (#826). The browser is used for a 2xx HTML response when the dispatch strategy reaches it; a failed
+  render returns the HTTP result, and an SSRF refusal is an error. `crawl()` does not render on the hint.
+- The native browser reports a navigation that the SSRF policy refuses as `SsrfPolicyViolation`, not as a
+  browser error. `crawlberg-browser` has the new `PageError::SsrfDenied` variant for it.
+
 ## [1.13.1] - 2026-11-17
 
 ### Changed

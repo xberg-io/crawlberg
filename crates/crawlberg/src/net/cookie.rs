@@ -128,20 +128,6 @@ fn without_domain_attribute(raw_set_cookie: &str) -> String {
     header
 }
 
-/// [`reqwest::cookie::CookieStore`] that enforces [`validate_cookie_domain`] on every
-/// `Set-Cookie` header before storing it with reqwest's underlying cookie parser.
-/// Reads and admission share a lock so an insecure response cannot transiently replace a Secure cookie.
-///
-/// Wire in place of `ClientBuilder::cookie_store(true)`:
-///
-/// ```
-/// use std::sync::Arc;
-/// use crawlberg::net::cookie::PolicyCookieStore;
-///
-/// let builder = reqwest::Client::builder()
-///     .cookie_provider(Arc::new(PolicyCookieStore::default()));
-/// let _ = builder;
-/// ```
 /// Snapshot of an unexpired cookie held by [`PolicyCookieStore`], preserving its RFC 6265 scope
 /// so browser renderers can seed their cookie jars without widening or dropping attributes.
 #[cfg(any(test, feature = "browser-chromiumoxide", feature = "browser-native"))]
@@ -160,6 +146,20 @@ pub(crate) struct StoredCookie {
     pub(crate) expires_unix_secs: Option<i64>,
 }
 
+/// [`reqwest::cookie::CookieStore`] that enforces [`validate_cookie_domain`] on every
+/// `Set-Cookie` header before storing it with reqwest's underlying cookie parser.
+/// Reads and admission share a lock so an insecure response cannot transiently replace a Secure cookie.
+///
+/// Wire in place of `ClientBuilder::cookie_store(true)`:
+///
+/// ```
+/// use std::sync::Arc;
+/// use crawlberg::net::cookie::PolicyCookieStore;
+///
+/// let builder = reqwest::Client::builder()
+///     .cookie_provider(Arc::new(PolicyCookieStore::default()));
+/// let _ = builder;
+/// ```
 #[derive(Debug, Default)]
 pub struct PolicyCookieStore {
     inner: RwLock<cookie_store::CookieStore>,

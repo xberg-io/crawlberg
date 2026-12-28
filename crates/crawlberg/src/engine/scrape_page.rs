@@ -249,6 +249,16 @@ impl CrawlEngine {
 
         let remaining_redirects = self.config.max_redirects.saturating_sub(redirect_count);
         match self.auto_js_browser_render(final_url, remaining_redirects).await {
+            // ~keep With `soft_http_errors` an error status is a result, not an error. The HTTP fetch
+            // ~keep of this page succeeded, so a browser that is refused must not replace it.
+            Ok((_, rendered_resp, _)) if !(200..300).contains(&rendered_resp.status) => {
+                tracing::warn!(
+                    url = %crate::net::redact::redact_url_for_log(final_url),
+                    status = rendered_resp.status,
+                    "BrowserMode::Auto JS render got an error status; returning HTTP result"
+                );
+                Ok(result)
+            }
             Ok((rendered_url, rendered_resp, extras)) => {
                 let mut rendered = crate::scrape::scrape_from_crawl_response(
                     &rendered_url,

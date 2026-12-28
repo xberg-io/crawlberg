@@ -536,6 +536,47 @@ async fn auto_mode_does_not_render_soft_http_error_pages() {
     assert_eq!(count_requests_at(&site, "/missing").await, 1);
 }
 
+/// An error status that only the browser gets must not replace the successful HTTP result.
+#[tokio::test]
+async fn auto_mode_keeps_http_result_when_browser_render_gets_an_error_status() {
+    let test_name = "auto_mode_keeps_http_result_when_browser_render_gets_an_error_status";
+    if !chrome_available(test_name) {
+        return;
+    }
+
+    let site = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(ISSUE_SPA_HTML, "text/html"))
+        .up_to_n_times(1)
+        .with_priority(1)
+        .mount(&site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/"))
+        .respond_with(ResponseTemplate::new(500).set_body_raw("<p>refused</p>", "text/html"))
+        .with_priority(2)
+        .mount(&site)
+        .await;
+
+    let mut config = config_with_mode(BrowserMode::Auto);
+    config.soft_http_errors = true;
+    let engine = create_engine(Some(config)).expect("engine builds");
+
+    let result = scrape(&engine, &format!("{}/", site.uri()))
+        .await
+        .expect("the HTTP result is returned");
+
+    assert_eq!(result.status_code, 200, "{test_name}");
+    assert!(!result.browser_used, "{test_name}: the HTTP result must be kept");
+    assert!(!result.html.contains("refused"), "{test_name}: got {}", result.html);
+    assert_eq!(
+        count_requests_at(&site, "/").await,
+        2,
+        "{test_name}: Chrome must have asked"
+    );
+}
+
 #[cfg(feature = "browser-native")]
 fn native_auto_config() -> CrawlConfig {
     CrawlConfig {
