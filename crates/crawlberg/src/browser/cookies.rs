@@ -400,15 +400,20 @@ fn accepted_cookie_change(url: &url::Url, name: &str, raw: &str) -> bool {
     keeps_prefix_rules(name, has("secure"), has("domain"), path, has("httponly"))
 }
 
-/// Whether a cookie keeps the rules its name prefix sets. Chrome refuses one that does not.
+/// Whether a cookie keeps the rules its name prefix sets, with the prefix matched without regard
+/// to case. Chrome refuses one that does not.
 fn keeps_prefix_rules(name: &str, secure: bool, has_domain: bool, path: Option<&str>, http_only: bool) -> bool {
-    if (name.starts_with("__Secure-") || name.starts_with("__Host-") || name.starts_with("__Http-")) && !secure {
+    let has_prefix = |prefix: &str| {
+        name.get(..prefix.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(prefix))
+    };
+    if (has_prefix("__Secure-") || has_prefix("__Host-") || has_prefix("__Http-")) && !secure {
         return false;
     }
-    if name.starts_with("__Host-") && (has_domain || path != Some("/")) {
+    if has_prefix("__Host-") && (has_domain || path != Some("/")) {
         return false;
     }
-    !(name.starts_with("__Http-") || name.starts_with("__Host-Http-")) || http_only
+    !(has_prefix("__Http-") || has_prefix("__Host-Http-")) || http_only
 }
 
 fn secure_cookie_source(url: &url::Url) -> bool {

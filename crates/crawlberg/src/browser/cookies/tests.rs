@@ -796,6 +796,18 @@ fn sync_http_store_delta_keeps_a_cookie_that_moves_between_host_only_and_domain_
     }
 }
 
+#[test]
+fn name_prefix_rules_ignore_case() {
+    for name in ["__secure-a", "__HOST-a", "__hTtP-a", "__host-http-a"] {
+        assert!(!keeps_prefix_rules(name, false, false, Some("/"), true), "{name}");
+    }
+    assert!(!keeps_prefix_rules("__host-a", true, true, Some("/"), true));
+    assert!(!keeps_prefix_rules("__HOST-a", true, false, Some("/app"), true));
+    assert!(!keeps_prefix_rules("__http-a", true, false, Some("/"), false));
+    assert!(!keeps_prefix_rules("__HOST-HTTP-a", true, false, Some("/"), false));
+    assert!(keeps_prefix_rules("__host-http-a", true, false, Some("/"), true));
+}
+
 fn cookie(domain: &str, session: bool, expires: f64, partition_key: Option<CookiePartitionKey>) -> Cookie {
     Cookie {
         name: "session".to_owned(),
