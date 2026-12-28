@@ -125,9 +125,7 @@ impl CrawlCookies {
     /// Export current browser cookies and page deletions to the crawl's HTTP jar.
     pub(crate) fn sync_http_store(&self, given: &[BrowserCookie], store: &crate::net::cookie::PolicyCookieStore) {
         let held = self.lock();
-        for (_, cookie) in held.cookies.values() {
-            store_browser_cookie(store, cookie, false);
-        }
+        // ~keep Deletions first: the store keys a host-only and a domain cookie alike.
         for before in given {
             if !held.cookies.contains_key(&Slot::of(before)) {
                 store_browser_cookie(store, before, true);
@@ -135,6 +133,9 @@ impl CrawlCookies {
         }
         for cookie in held.invalidated.values() {
             store_browser_cookie(store, cookie, true);
+        }
+        for (_, cookie) in held.cookies.values() {
+            store_browser_cookie(store, cookie, false);
         }
     }
 

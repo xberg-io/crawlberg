@@ -784,6 +784,33 @@ fn sync_http_store_delta_keeps_a_cookie_that_moves_between_host_only_and_domain_
 }
 
 #[test]
+fn sync_http_store_keeps_a_cookie_a_crawl_moves_between_host_only_and_domain_scope() {
+    let scoped = |domain: &str, value: &str| {
+        let mut cookie = cookie(domain, true, -1.0, None);
+        cookie.value = value.to_owned();
+        browser_cookie(cookie, 100.0).expect("browser cookie")
+    };
+    for (from, to) in [
+        ("app.example.org", ".app.example.org"),
+        (".app.example.org", "app.example.org"),
+    ] {
+        let store = crate::net::cookie::PolicyCookieStore::default();
+        let old = scoped(from, "old");
+        store_browser_cookie(&store, &old, false);
+
+        let crawl = CrawlCookies::default();
+        let given = [old];
+        crawl.absorb(&given, &[scoped(to, "new")]);
+        crawl.sync_http_store(&given, &store);
+
+        let stored = store.unexpired_cookies();
+        assert_eq!(stored.len(), 1, "{from} to {to}: {stored:?}");
+        assert_eq!(stored[0].value, "new");
+        assert_eq!(stored[0].host_only, !to.starts_with('.'));
+    }
+}
+
+#[test]
 fn name_prefix_rules_ignore_case() {
     for name in ["__secure-a", "__HOST-a", "__hTtP-a", "__host-http-a"] {
         assert!(!keeps_prefix_rules(name, false, false, Some("/"), true), "{name}");
