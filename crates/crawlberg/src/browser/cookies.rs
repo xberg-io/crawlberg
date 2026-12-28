@@ -384,21 +384,23 @@ fn accepted_cookie_change(url: &url::Url, name: &str, raw: &str) -> bool {
     if has("partitioned") || (has("secure") && !secure_cookie_source(url)) {
         return false;
     }
-    if (name.starts_with("__Secure-") || name.starts_with("__Host-") || name.starts_with("__Http-")) && !has("secure") {
+    let path = attrs
+        .iter()
+        .rev()
+        .find(|(key, _)| key.eq_ignore_ascii_case("path"))
+        .map(|(_, path)| *path);
+    keeps_prefix_rules(name, has("secure"), has("domain"), path, has("httponly"))
+}
+
+/// Whether a cookie keeps the rules its name prefix sets. Chrome refuses one that does not.
+fn keeps_prefix_rules(name: &str, secure: bool, has_domain: bool, path: Option<&str>, http_only: bool) -> bool {
+    if (name.starts_with("__Secure-") || name.starts_with("__Host-") || name.starts_with("__Http-")) && !secure {
         return false;
     }
-    if name.starts_with("__Host-")
-        && (has("domain")
-            || attrs
-                .iter()
-                .rev()
-                .find(|(key, _)| key.eq_ignore_ascii_case("path"))
-                .map(|(_, path)| *path)
-                != Some("/"))
-    {
+    if name.starts_with("__Host-") && (has_domain || path != Some("/")) {
         return false;
     }
-    !(name.starts_with("__Http-") || name.starts_with("__Host-Http-")) || has("httponly")
+    !(name.starts_with("__Http-") || name.starts_with("__Host-Http-")) || http_only
 }
 
 fn secure_cookie_source(url: &url::Url) -> bool {
@@ -495,6 +497,16 @@ fn rfc6265_path_match(request_path: &str, cookie_path: &str) -> bool {
 
 fn browser_cookie_from_stored(cookie: crate::net::cookie::StoredCookie) -> Option<BrowserCookie> {
     if cookie.name.is_empty() || cookie.domain.is_empty() {
+        return None;
+    }
+    // ~keep The replay is one call, so a single cookie Chrome refuses would fail the whole render.
+    if !keeps_prefix_rules(
+        &cookie.name,
+        cookie.secure,
+        !cookie.host_only,
+        Some(&cookie.path),
+        cookie.http_only,
+    ) {
         return None;
     }
     let (url, domain) = if cookie.host_only {

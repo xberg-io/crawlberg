@@ -790,3 +790,25 @@ fn cookie(domain: &str, session: bool, expires: f64, partition_key: Option<Cooki
         partition_key_opaque: Some(false),
     }
 }
+
+#[test]
+fn cookies_from_http_store_drops_cookies_that_break_their_name_prefix() {
+    use reqwest::cookie::CookieStore as _;
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    let origin = url::Url::parse("https://app.example.org/").expect("test URL");
+    let headers = [
+        reqwest::header::HeaderValue::from_static("__Secure-bare=1; Path=/"),
+        reqwest::header::HeaderValue::from_static("__Host-wide=1; Path=/; Secure; Domain=example.org"),
+        reqwest::header::HeaderValue::from_static("__Host-deep=1; Path=/a; Secure"),
+        reqwest::header::HeaderValue::from_static("__Http-open=1; Path=/; Secure"),
+        reqwest::header::HeaderValue::from_static("__Host-good=1; Path=/; Secure"),
+    ];
+    store.set_cookies(&mut headers.iter(), &origin);
+
+    let names: Vec<String> = cookies_from_http_store(&store)
+        .into_iter()
+        .map(|cookie| cookie.params.name)
+        .collect();
+
+    assert_eq!(names, ["__Host-good"]);
+}

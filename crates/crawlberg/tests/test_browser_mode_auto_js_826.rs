@@ -915,6 +915,11 @@ async fn auto_mode_passes_remaining_redirect_budget_to_browser_render_native() {
         );
         assert_eq!(result.final_url, format!("{}/app", site.uri()));
         assert_eq!(
+            count_requests_at(&site, "/app").await,
+            2,
+            "via_batch={via_batch}: the browser must have asked for the page"
+        );
+        assert_eq!(
             count_requests_at(&site, "/step2").await,
             0,
             "via_batch={via_batch}: browser must not follow redirect past remaining budget"
@@ -951,6 +956,11 @@ async fn auto_mode_passes_remaining_redirect_budget_to_browser_render_chromiumox
     );
     assert_eq!(result.final_url, format!("{}/app", site.uri()));
     assert_eq!(
+        count_requests_at(&site, "/app").await,
+        2,
+        "{test_name}: Chrome must have asked for the page"
+    );
+    assert_eq!(
         count_requests_at(&site, "/step2").await,
         0,
         "{test_name}: Chrome must not follow redirect past remaining budget"
@@ -969,6 +979,61 @@ impl std::io::Write for LogCapture {
     fn flush(&mut self) -> std::io::Result<()> {
         Ok(())
     }
+}
+
+/// The error for a refused browser render names the page URL, so the warning must not print it.
+#[tokio::test]
+async fn auto_mode_fallback_warning_omits_query_values_from_the_browser_error() {
+    let test_name = "auto_mode_fallback_warning_omits_query_values_from_the_browser_error";
+    if !chrome_available(test_name) {
+        return;
+    }
+
+    let site = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/app"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(ISSUE_SPA_HTML, "text/html"))
+        .up_to_n_times(1)
+        .with_priority(1)
+        .mount(&site)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/app"))
+        .respond_with(ResponseTemplate::new(500).set_body_raw("<p>refused</p>", "text/html"))
+        .with_priority(2)
+        .mount(&site)
+        .await;
+
+    let engine = create_engine(Some(config_with_mode(BrowserMode::Auto))).expect("engine builds");
+    let logs = LogCapture::default();
+    let writer = logs.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::WARN)
+        .with_ansi(false)
+        .with_writer(move || writer.clone())
+        .finish();
+
+    let url = format!("{}/app?token=super-secret-token", site.uri());
+    let result = scrape(&engine, &url)
+        .with_subscriber(subscriber)
+        .await
+        .expect("the HTTP result is returned");
+
+    assert!(!result.browser_used, "{test_name}");
+    assert_eq!(
+        count_requests_at(&site, "/app").await,
+        2,
+        "{test_name}: Chrome must have asked"
+    );
+    let output = String::from_utf8(logs.0.lock().unwrap().clone()).expect("UTF-8 logs");
+    assert!(
+        output.contains("BrowserMode::Auto JS render fallback failed"),
+        "{test_name}: expected the fallback warning, got: {output}"
+    );
+    assert!(
+        !output.contains("super-secret-token"),
+        "{test_name}: warning log must not leak query values, got: {output}"
+    );
 }
 
 /// Finding 5: the Auto fallback warning must keep the warning while omitting sensitive query

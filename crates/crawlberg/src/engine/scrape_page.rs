@@ -322,9 +322,13 @@ impl CrawlEngine {
             // ~keep or a client-side redirect to a private address).
             Err(error @ CrawlError::SsrfPolicyViolation { .. }) => Err(error),
             Err(error) => {
+                // ~keep The message can name the URL with its query values, so only its stable
+                // ~keep class prefix and the response status are logged.
+                let message = error.to_string();
                 tracing::warn!(
                     url = %crate::net::redact::redact_url_for_log(final_url),
-                    error = %error,
+                    error_class = message.split_once(':').map_or("unknown", |(class, _)| class),
+                    status = ?crate::http::error_status(&error),
                     "BrowserMode::Auto JS render fallback failed; returning HTTP result"
                 );
                 Ok(result)
@@ -402,8 +406,11 @@ impl CrawlEngine {
         }
         #[cfg(feature = "browser-chromiumoxide")]
         {
-            let seeded_from_store =
-                self.crawl_cookies.is_none() && self.config.cookies_enabled && self.config.cookie_store.is_some();
+            // ~keep A browser profile holds its own logins; seeding would overwrite them.
+            let seeded_from_store = self.crawl_cookies.is_none()
+                && self.config.browser_profile.is_none()
+                && self.config.cookies_enabled
+                && self.config.cookie_store.is_some();
             let prior_cookies = if seeded_from_store {
                 self.config
                     .cookie_store
