@@ -127,7 +127,7 @@ impl CrawlEngine {
                             "crawl.page.discover",
                             { URL_FULL } = %crate::net::redact::redact_url_for_span(&link_url),
                             { URL_DOMAIN } = %link_host,
-                            { CRAWL_PARENT_URL } = %crate::net::redact::redact_url_for_span(&parent.url),
+                            { CRAWL_PARENT_URL } = %crate::net::redact::redact_url_for_span(parent.url),
                             { CRAWL_DEPTH } = child_depth as i64,
                             { CRAWL_LINK_TYPE } = if is_doc_link { "document" } else { "internal" },
                         )
