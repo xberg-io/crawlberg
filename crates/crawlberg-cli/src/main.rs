@@ -503,7 +503,7 @@ mod tests {
     use std::collections::HashMap;
     use std::time::Duration;
 
-    use super::{CliBrowserMode, build_browser_config, merge_json_config, proxy_config};
+    use super::{CliBrowserMode, build_browser_config, merge_json_config, proxy_config, redacted};
     use crawlberg::{BrowserMode, CrawlConfig, HostMatcher};
 
     const DEFAULT_TIMEOUT: Duration = Duration::from_millis(30_000);
