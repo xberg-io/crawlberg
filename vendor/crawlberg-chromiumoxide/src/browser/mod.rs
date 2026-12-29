@@ -6,8 +6,6 @@ use futures::channel::mpsc::{Sender, channel, unbounded};
 use futures::channel::oneshot::channel as oneshot_channel;
 use futures::select;
 
-use async_tungstenite::WebSocketStream;
-use async_tungstenite::tokio::ConnectStream;
 use async_tungstenite::tungstenite::http::HeaderMap;
 use chromiumoxide_cdp::cdp::browser_protocol::browser::{
     BrowserContextId, CloseReturns, GetVersionParams, GetVersionReturns,
@@ -23,7 +21,7 @@ use chromiumoxide_types::*;
 pub use self::config::{BrowserConfig, BrowserConfigBuilder, LAUNCH_TIMEOUT};
 use crate::async_process::{Child, ExitStatus, ManagedChild, SpawnedChild};
 use crate::cmd::{CommandMessage, to_command_response};
-use crate::conn::{ConnectHeaders, Connection};
+use crate::conn::{CdpSocket, ConnectHeaders, Connection};
 use crate::error::{BrowserStderr, CdpError, Result};
 use crate::handler::browser::BrowserContext;
 use crate::handler::{Handler, HandlerConfig, HandlerConnection, HandlerMessage};
@@ -126,9 +124,10 @@ impl Browser {
     /// example an `Authorization` header that the browser's server requires. The returned browser
     /// keeps them for [`Self::open_websocket`].
     ///
-    /// With headers, `url` must be a `ws://` or `wss://` address. A lookup through
-    /// `json/version` names another address, possibly on another host, so it is refused. The
-    /// handshake does not follow a redirect.
+    /// With headers, `url` must be a `ws://` or `wss://` address. An `http://` address is refused,
+    /// because its `json/version` lookup names another address, possibly on another host. The
+    /// handshake does not follow a redirect. A `wss` certificate is checked by the platform's
+    /// verifier.
     pub async fn connect_with_headers(
         url: impl Into<String>,
         config: HandlerConfig,
@@ -522,7 +521,7 @@ impl Browser {
 
     /// Open one more WebSocket to [`Self::websocket_address`], for a second CDP client of the
     /// same browser. It sends the headers of [`Self::connect_with_headers`].
-    pub async fn open_websocket(&self) -> Result<WebSocketStream<ConnectStream>> {
+    pub async fn open_websocket(&self) -> Result<CdpSocket> {
         crate::conn::open_websocket(&self.debug_ws_url, &self.connect_headers, None).await
     }
 

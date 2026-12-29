@@ -95,6 +95,10 @@ fn binding_sensitive_metadata_matches_reviewed_marker_inventory() {
         ),
         (
             "crates/crawlberg/src/types/config/sections.rs".to_owned(),
+            "pub endpoint_headers: Vec<String>,".to_owned(),
+        ),
+        (
+            "crates/crawlberg/src/types/config/sections.rs".to_owned(),
             "pub eval_script: Option<String>,".to_owned(),
         ),
         (

@@ -126,6 +126,9 @@ version = "8"
 [dev-dependencies.chrono]
 version = "0.4.45"
 
+[dev-dependencies.log]
+version = "0.4"
+
 [dev-dependencies.proc-macro2]
 version = "1"
 

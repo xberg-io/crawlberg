@@ -13,8 +13,8 @@ ZIP 9 requires Rust 1.88; this fork declares that minimum explicitly.
 The independently versioned package is `crawlberg-chromiumoxide-fetcher` 0.9.2.
 The driver's 0.10 release consumes it through the existing `chromiumoxide_fetcher`
 dependency alias. That changes optional fetcher type identity and raises the
-standalone driver minimum to Rust 1.88. Core retains registry driver 0.9.5 with
-default features disabled; it exposes no optional browser download behavior.
+standalone driver minimum to Rust 1.88. Core builds driver 0.10.1 with default
+features disabled; it exposes no optional browser download behavior.
 
 Publication must make this package available before the 0.10 driver. This source
 candidate is not a claim that either package has been published.

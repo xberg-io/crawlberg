@@ -245,7 +245,7 @@ impl AttemptState {
     fn force_return(self, url: &str, max_total: u32) -> Result<(crate::tower::CrawlResponse, bool), CrawlError> {
         tracing::warn!(
             target: "crawlberg::dispatch",
-            url,
+            url = crate::net::redact::redact_url_for_span(url).as_str(),
             total_attempts = self.total_attempts,
             max_total,
             "max_total_attempts exceeded, force-returning current result"
@@ -374,7 +374,7 @@ impl CrawlEngine {
 
         tracing::warn!(
             target: "crawlberg::antibot",
-            url,
+            url = crate::net::redact::redact_url_for_span(url).as_str(),
             error = %e,
             "antibot pre_request hook failed; treating as transient error"
         );

@@ -267,6 +267,7 @@ dependencies = [
  "futures",
  "futures-timer",
  "libc",
+ "log",
  "pin-project-lite",
  "proc-macro2",
  "quote",

@@ -13,12 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Browser::connect_with_headers` adds headers to the WebSocket handshake with a running browser, and
   `Browser::open_websocket` opens a second client of the same browser with them. The handshake follows no
-  redirect, is not logged, and needs a `ws://` or `wss://` address.
+  redirect, puts no header value in a log record, and needs a `ws://` or `wss://` address.
 
 ### Fixed
 
-- A `wss://` address connects over TLS, and the platform's verifier checks the certificate. The client was
-  built without TLS.
+- A `wss://` address connects over TLS, with or without headers, and the platform's verifier checks the
+  certificate and the host name. The client was built without TLS.
 
 ## [0.9.5] - 2026-10-27
 

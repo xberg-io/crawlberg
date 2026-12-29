@@ -34,7 +34,7 @@ fn validate_rejects_bad_browser_endpoint_headers_without_naming_a_value() {
         ),
         (&["Authorization: s3cr3t\u{e9}"], "a value that HTTP does not allow"),
         (&["Host: s3cr3t"], "must not set host"),
-        (&["Sec-WebSocket-Key: s3cr3t"], "must not set sec-websocket-key"),
+        (&["Sec-WebSocket-s3cr3t: v"], "must not set a Sec-WebSocket-* header"),
         (&["Content-Length: s3cr3t"], "must not set content-length"),
         (
             &["Authorization: s3cr3t", "authorization: s3cr3t"],
@@ -59,4 +59,22 @@ fn validate_rejects_browser_endpoint_headers_without_an_endpoint() {
         .to_string();
 
     assert!(message.contains("needs browser.endpoint"), "got: {message}");
+}
+
+#[test]
+fn a_malformed_endpoint_headers_value_is_not_quoted_back() {
+    for input in [
+        r#"{"endpoint_headers":"Authorization: Bearer s3cr3t"}"#,
+        r#"{"endpoint_headers":{"Authorization":"Bearer s3cr3t"}}"#,
+        r#"{"endpoint_headers":["X-Ok: v",{"s3cr3t":1}]}"#,
+    ] {
+        let message = serde_json::from_str::<BrowserConfig>(input)
+            .expect_err("only a list of strings is accepted")
+            .to_string();
+        assert!(message.contains("must be a list of"), "got: {message}");
+        assert!(!message.contains("s3cr3t"), "the error printed a secret: {message}");
+    }
+
+    let parsed: BrowserConfig = serde_json::from_str(r#"{"endpoint_headers":["X-Ok: v"]}"#).expect("a list");
+    assert_eq!(parsed.endpoint_headers, ["X-Ok: v"]);
 }
