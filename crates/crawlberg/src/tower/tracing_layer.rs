@@ -63,10 +63,10 @@ where
         let url = req.url.clone();
         let tier = req.tier;
 
-        // ~keep A userinfo-embedded credential (http://user:pass@host/) must never reach a
-        // span field: spans are shipped to logs/OTLP by default, unlike an error message
-        // that might be swallowed.
-        let redacted_url = crate::net::redact_url_credentials(&url);
+        // ~keep Neither userinfo (http://user:pass@host/) nor a query token may reach a span
+        // field: spans are shipped to logs/OTLP by default, unlike an error message that
+        // might be swallowed.
+        let redacted_url = crate::net::redact::redact_url_for_span(&url);
         let span = tracing::info_span!(
             "crawl.page.fetch",
             otel.kind = "client",
@@ -198,7 +198,7 @@ mod tests {
         // ~keep A struct literal, not `CrawlRequest::new`, which asserts that admission already
         // ~keep took the userinfo off. This span redacts anyway, as the last guard.
         let req = CrawlRequest {
-            url: "http://user:hunter2@example.com/page".to_owned(),
+            url: "http://user:hunter2@example.com/page?token=qsecret".to_owned(),
             headers: std::collections::HashMap::new(),
             tier: None,
         };

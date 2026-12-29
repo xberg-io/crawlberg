@@ -193,7 +193,7 @@ impl SeedSchedule {
                 let span = if tx.is_none() {
                     tracing::info_span!(
                         "crawl.engine.crawl",
-                        url.full = %crate::net::redact::redact_url_for_log(seed.as_str())
+                        url.full = %crate::net::redact::redact_url_for_span(seed.as_str())
                     )
                 } else {
                     tracing::Span::none()

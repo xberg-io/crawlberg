@@ -66,7 +66,7 @@ impl CrawlEngine {
     /// `scrape_seed()` above passes `None`; the sequential crawl loop passes its per-page
     /// rotation pick, so the agent that judged this page's robots.txt is the agent the fetch
     /// sends (crawlberg#483).
-    #[tracing::instrument(name = "crawl.engine.scrape", skip_all, fields(url.full = %crate::net::redact::redact_url_for_log(url)))]
+    #[tracing::instrument(name = "crawl.engine.scrape", skip_all, fields(url.full = %crate::net::redact::redact_url_for_span(url)))]
     pub(super) async fn scrape_in_scope(
         &self,
         url: &str,

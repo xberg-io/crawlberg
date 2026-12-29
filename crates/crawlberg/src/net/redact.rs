@@ -78,6 +78,24 @@ pub(crate) fn redact_url_for_log(input: &str) -> String {
     url.to_string()
 }
 
+/// [`redact_url_for_log`] for a URL field of a span or event: an address with nothing to hide
+/// is recorded as given, not in the spelling of the parser, which adds a slash to a bare host.
+#[must_use]
+pub(crate) fn redact_url_for_span(input: &str) -> String {
+    let nothing_to_hide = url::Url::parse(input).is_ok_and(|url| {
+        url.host().is_some()
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url.query().is_none()
+            && url.fragment().is_none()
+    });
+    if nothing_to_hide && !input.contains(char::is_whitespace) {
+        input.to_owned()
+    } else {
+        redact_url_for_log(input)
+    }
+}
+
 /// Redact a URL down to its origin: scheme, host and non-default port.
 ///
 /// For an endpoint whose *capability is the URL itself*. The canonical CDP endpoint is
@@ -553,6 +571,18 @@ mod tests {
         for (input, expected) in table {
             assert_eq!(redact_url_credentials(input), expected, "input '{input}'");
         }
+    }
+
+    #[test]
+    fn redact_url_for_span_keeps_the_spelling_of_an_address_with_nothing_to_hide() {
+        for kept in ["http://localhost:8080", "HTTP://Example.com/a"] {
+            assert_eq!(redact_url_for_span(kept), kept);
+        }
+        assert_eq!(
+            redact_url_for_span("http://user:secret@example.com/a?token=abc#frag"),
+            "http://***:***@example.com/a"
+        );
+        assert_eq!(redact_url_for_span("not a url?token=secret"), REDACTED_PLACEHOLDER);
     }
 
     #[test]

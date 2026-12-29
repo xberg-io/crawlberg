@@ -110,7 +110,7 @@ impl CrawlEngine {
     }
 
     /// Crawl an admitted seed URL. See [`CrawlEngine::crawl`].
-    #[tracing::instrument(name = "crawl.engine.crawl", skip_all, fields(url.full = %crate::net::redact::redact_url_for_log(seed.as_str())))]
+    #[tracing::instrument(name = "crawl.engine.crawl", skip_all, fields(url.full = %crate::net::redact::redact_url_for_span(seed.as_str())))]
     async fn crawl_seed(&self, seed: &SeedUrl) -> Result<CrawlResult, CrawlError> {
         self.for_one_crawl().crawl_with_sender(seed, None).await
     }
@@ -122,7 +122,9 @@ impl CrawlEngine {
     pub fn crawl_stream(&self, url: &str) -> CrawlEventStream {
         let admitted = self.admit(url).map(|(engine, seed)| (engine.for_one_crawl(), seed));
         let span = match &admitted {
-            Ok((_, seed)) => tracing::info_span!("crawl.engine.crawl_stream", { URL_FULL } = %seed),
+            Ok((_, seed)) => {
+                tracing::info_span!("crawl.engine.crawl_stream", { URL_FULL } = %crate::net::redact::redact_url_for_span(seed.as_str()))
+            }
             Err(_) => tracing::info_span!("crawl.engine.crawl_stream"),
         };
         let error_url = admission_key(url, admitted.as_ref().ok().map(|(_, seed)| seed));
@@ -264,7 +266,7 @@ impl CrawlEngine {
         // an index, not `&&str`: see `run_batch`.
         let jobs = (0..urls.len()).filter_map(|index| match self.admit(urls[index]) {
             Ok((engine, seed)) => {
-                let span = tracing::info_span!("crawl.engine.scrape", { URL_FULL } = %seed);
+                let span = tracing::info_span!("crawl.engine.scrape", { URL_FULL } = %crate::net::redact::redact_url_for_span(seed.as_str()));
                 if let Err(error) = span.in_scope(|| engine.scrape_preflight()) {
                     refused.push((seed.as_str().to_owned(), Err(error)));
                     return None;

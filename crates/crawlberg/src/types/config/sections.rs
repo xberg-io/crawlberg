@@ -345,8 +345,8 @@ pub struct BrowserConfig {
     /// does not allow, a name given twice (in any case), and the names the handshake sets itself (`Host`,
     /// `Connection`, `Upgrade`, `Content-Length`, `Transfer-Encoding` and `Sec-WebSocket-*`).
     /// Chromiumoxide backend only.
-    #[cfg_attr(alef, alef(sensitive))]
     #[serde(deserialize_with = "header_lines")]
+    #[cfg_attr(alef, alef(sensitive))]
     pub endpoint_headers: Vec<String>,
 }
 

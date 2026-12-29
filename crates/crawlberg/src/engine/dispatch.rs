@@ -412,10 +412,10 @@ impl CrawlEngine {
     ) {
         let tier_chain = tiers_attempted.join(",");
         // ~keep The field key stays `url`: it is public, semver-relevant surface. The value
-        // ~keep never holds userinfo, which the engine takes off every URL at admission.
+        // ~keep is redacted: it holds no userinfo, query or fragment.
         tracing::info!(
             target: "crawlberg::dispatch",
-            url,
+            url = crate::net::redact::redact_url_for_span(url).as_str(),
             "dispatch.tier_chain" = %tier_chain,
             "dispatch.escalation_reason" = escalation_reason.unwrap_or("none"),
             "dispatch.attempt_count" = attempt_count,
