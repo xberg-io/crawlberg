@@ -150,3 +150,18 @@ fn a_crawl_page_overwrites_what_an_http_response_of_the_same_crawl_stored() {
     crawl.sync_http_store(&store);
     assert_eq!(stored_pairs(&store), ["sid=5"]);
 }
+
+#[test]
+fn a_page_deletion_of_a_bypass_cookie_not_yet_copied_is_applied_as_a_page_deletion() {
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    set_in(&store, "sid=1; Secure; Path=/private");
+    let crawl = CrawlCookies::default();
+    crawl.absorb_bypass_response("http://example.com/private/a", &set_cookie(&["sid=1; Path=/private"]));
+    let given = crawl.given();
+
+    crawl.absorb(&given, &[]);
+    crawl.sync_http_store(&store);
+
+    // ~keep A response's deletion from the insecure origin could not remove the `Secure` cookie.
+    assert_eq!(stored_pairs(&store), Vec::<String>::new());
+}

@@ -442,6 +442,11 @@ pub(crate) async fn send_with_cookies(
         }
         let response = client.execute(request).await?;
         store.set_cookies(&mut response.headers().get_all(SET_COOKIE).iter(), &url);
+        // ~keep The one place every response of a crawl passes: the page, robots.txt, sitemap and
+        // ~keep asset fetches. A cookie in the store that the crawl does not know of is taken for
+        // ~keep another job's, and no page's change is copied over it.
+        #[cfg(feature = "browser-chromiumoxide")]
+        store.report_response(&url, response.headers());
         return Ok(response);
     }
     let _ = config;

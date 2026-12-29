@@ -25,6 +25,13 @@ pub(crate) struct CrawlCookies {
     held: Mutex<Held>,
 }
 
+/// ~keep Prints no cookie: the values are credentials.
+impl std::fmt::Debug for CrawlCookies {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CrawlCookies").finish_non_exhaustive()
+    }
+}
+
 /// The cookies of a crawl, each with its place in the order Chrome made them.
 ///
 /// ~keep Chrome sends the cookies of one path length oldest first, and a script reads them in
@@ -49,6 +56,8 @@ struct Pending {
     /// The value the page that made the change was given in the store slot. `None` for a change
     /// from a response the store has not seen, which is written without a check.
     given: Option<Option<String>>,
+    /// Whether a page made the latest change.
+    by_page: bool,
 }
 
 impl Held {
@@ -71,12 +80,21 @@ impl Held {
     /// keeps the value the first page was given, which is what the store can still hold. A change
     /// on top of a response the store has not seen is written without a check, like the response.
     fn pend(&mut self, slot: Slot, cookie: BrowserCookie, deleted: bool, given: Option<Option<String>>) {
+        let by_page = given.is_some();
         let given = match (self.unsynced.remove(&slot), given) {
             (Some(Pending { given: Some(first), .. }), Some(_)) => Some(first),
             (Some(Pending { given: None, .. }), Some(_)) => None,
             (_, given) => given,
         };
-        self.unsynced.insert(slot, Pending { cookie, deleted, given });
+        self.unsynced.insert(
+            slot,
+            Pending {
+                cookie,
+                deleted,
+                given,
+                by_page,
+            },
+        );
     }
 }
 
@@ -177,11 +195,17 @@ impl CrawlCookies {
         pending.sort_by_key(|pending| !pending.deleted);
         let mut writes = Vec::new();
         let mut values = Vec::new();
-        for Pending { cookie, deleted, given } in pending {
-            let change = match (deleted, &given) {
+        for Pending {
+            cookie,
+            deleted,
+            given,
+            by_page,
+        } in pending
+        {
+            let change = match (deleted, by_page) {
                 (false, _) => Change::Set,
-                (true, Some(_)) => Change::PageDeletion,
-                (true, None) => Change::ResponseDeletion,
+                (true, true) => Change::PageDeletion,
+                (true, false) => Change::ResponseDeletion,
             };
             let Some(mut write) = browser_cookie_write(&cookie, change) else {
                 continue;

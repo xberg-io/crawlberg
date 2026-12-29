@@ -251,6 +251,28 @@ pub(crate) fn plan_cookie_merge<'a, C, K: std::hash::Hash + Eq>(
 #[derive(Debug, Default)]
 pub struct PolicyCookieStore {
     inner: RwLock<cookie_store::CookieStore>,
+    /// The cookies of the one crawl this store is for, which each response sent with the store
+    /// reports to.
+    #[cfg(feature = "browser-chromiumoxide")]
+    crawl: Option<std::sync::Arc<crate::browser::CrawlCookies>>,
+}
+
+#[cfg(feature = "browser-chromiumoxide")]
+impl PolicyCookieStore {
+    /// An empty store for the one crawl that has `crawl_cookies`.
+    pub(crate) fn for_crawl(crawl_cookies: std::sync::Arc<crate::browser::CrawlCookies>) -> Self {
+        Self {
+            crawl: Some(crawl_cookies),
+            ..Self::default()
+        }
+    }
+
+    /// Tell the crawl of this store what a response from `url` did to its cookies.
+    pub(crate) fn report_response(&self, url: &url::Url, headers: &reqwest::header::HeaderMap) {
+        if let Some(crawl_cookies) = &self.crawl {
+            crawl_cookies.absorb_http_response(url.as_str(), &crate::http::build_headers_map(headers));
+        }
+    }
 }
 
 #[cfg(any(test, feature = "browser-chromiumoxide", feature = "browser-native"))]
