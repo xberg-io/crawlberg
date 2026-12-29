@@ -2814,7 +2814,7 @@ use child_transport::ChildSocket;
     reason = "one value for each browser, moved one time into the controller's task; a box would put the WebSocket behind a pointer that it does not have without the pipe"
 )]
 enum ControllerSocket {
-    WebSocket(async_tungstenite::WebSocketStream<async_tungstenite::tokio::ConnectStream>),
+    WebSocket(chromiumoxide::conn::CdpSocket),
     #[cfg(unix)]
     Pipe(chromiumoxide::pipe::PipeClient),
 }

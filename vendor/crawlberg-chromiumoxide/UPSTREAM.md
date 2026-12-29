@@ -69,3 +69,6 @@ and select the same protected backend. Default driver features remain unchanged.
 Version 0.10.1 adds `Browser::connect_with_headers` and `Browser::open_websocket`. Core
 Crawlberg builds this directory by path, with default features disabled, so it does not
 enable the fetcher. The driver is published before the crates that require it.
+
+`tungstenite` logs the handshake request it builds, so a handshake with headers is written
+and checked in `src/conn.rs` instead.

@@ -3,19 +3,25 @@ use std::marker::PhantomData;
 use std::pin::Pin;
 use std::task::ready;
 
+use async_tungstenite::tungstenite::Error as WsError;
 use async_tungstenite::tungstenite::Message as WsMessage;
-use async_tungstenite::tungstenite::client::IntoClientRequest;
-use async_tungstenite::tungstenite::http::HeaderMap;
+use async_tungstenite::tungstenite::error::{ProtocolError, UrlError};
+use async_tungstenite::tungstenite::handshake::client::{Response, generate_key};
+use async_tungstenite::tungstenite::handshake::derive_accept_key;
+use async_tungstenite::tungstenite::handshake::machine::TryParse;
+use async_tungstenite::tungstenite::http::{HeaderMap, StatusCode, Uri};
+use async_tungstenite::tungstenite::protocol::Role;
 use async_tungstenite::{WebSocketStream, tungstenite::protocol::WebSocketConfig};
+use futures::future::Either;
 use futures::stream::Stream;
 use futures::task::{Context, Poll};
 use futures::{SinkExt, StreamExt};
 
-use async_tungstenite::tokio::ConnectStream;
+use async_tungstenite::tokio::{ConnectStream, TokioAdapter};
 use chromiumoxide_cdp::cdp::browser_protocol::target::SessionId;
 use chromiumoxide_types::{CallId, EventMessage, Message, MethodCall, MethodId};
-use tracing::instrument::WithSubscriber;
-use tracing::subscriber::NoSubscriber;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
 
 use crate::error::CdpError;
 use crate::error::Result;
@@ -27,7 +33,7 @@ pub struct Connection<T: EventMessage> {
     /// Queue of commands to send.
     pending_commands: VecDeque<MethodCall>,
     /// The websocket of the chromium instance
-    ws: WebSocketStream<ConnectStream>,
+    ws: CdpSocket,
     /// The identifier for a specific command
     next_id: usize,
     needs_flush: bool,
@@ -79,29 +85,111 @@ impl std::fmt::Debug for ConnectHeaders {
     }
 }
 
+/// The WebSocket of one CDP client: an ordinary connect, or the handshake that carries the
+/// caller's headers.
+pub type CdpSocket = Either<WebSocketStream<ConnectStream>, WebSocketStream<TokioAdapter<TcpStream>>>;
+
+/// The largest response head that the handshake with headers reads.
+const MAX_RESPONSE_HEAD: usize = 16 * 1024;
+
 /// Open a WebSocket to `url`, with `headers` added to the handshake request.
 ///
-/// The handshake does not follow a redirect, so the headers reach the host of `url` only.
-///
-/// `tungstenite` logs the whole handshake request at trace level, header values included. A
-/// handshake that carries headers therefore runs with `tracing` disabled, which also drops the
-/// `log` records that a `tracing` subscriber collects.
+/// With headers, this crate writes the request and reads the response itself: `tungstenite`
+/// logs the request it builds, header values included, at trace level to the `log` crate, and
+/// no setting turns that record off. Such a handshake connects to a `ws://` address only, and
+/// does not follow a redirect, so the headers reach the host of `url` only.
 pub(crate) async fn open_websocket(
     url: &str,
     headers: &ConnectHeaders,
     config: Option<WebSocketConfig>,
-) -> Result<WebSocketStream<ConnectStream>> {
+) -> Result<CdpSocket> {
     if headers.is_empty() {
         let (ws, _) = async_tungstenite::tokio::connect_async_with_config(url, config).await?;
-        return Ok(ws);
+        return Ok(Either::Left(ws));
     }
-    let mut request = url.into_client_request()?;
-    for (name, value) in &headers.0 {
-        request.headers_mut().append(name, value.clone());
+    Ok(Either::Right(upgrade_with_headers(url, &headers.0, config).await?))
+}
+
+async fn upgrade_with_headers(
+    url: &str,
+    headers: &HeaderMap,
+    config: Option<WebSocketConfig>,
+) -> std::result::Result<WebSocketStream<TokioAdapter<TcpStream>>, WsError> {
+    let unsupported = || WsError::Url(UrlError::UnsupportedUrlScheme);
+    let uri: Uri = url.parse().map_err(|_| unsupported())?;
+    match uri.scheme_str() {
+        Some("ws") => {}
+        Some("wss") => return Err(WsError::Url(UrlError::TlsFeatureNotEnabled)),
+        _ => return Err(unsupported()),
     }
-    let handshake = async_tungstenite::tokio::connect_async_with_config(request, config);
-    let (ws, _) = handshake.with_subscriber(NoSubscriber::default()).await?;
-    Ok(ws)
+    let no_host = || WsError::Url(UrlError::NoHostName);
+    let authority = uri.authority().ok_or_else(no_host)?.as_str();
+    let host_header = authority.rsplit('@').next().unwrap_or(authority);
+    let host = uri
+        .host()
+        .ok_or_else(no_host)?
+        .trim_start_matches('[')
+        .trim_end_matches(']');
+    let mut socket = TcpStream::connect((host, uri.port_u16().unwrap_or(80))).await?;
+
+    let key = generate_key();
+    let path = uri.path_and_query().map_or("/", |path| path.as_str());
+    let mut request = format!(
+        "GET {path} HTTP/1.1\r\nHost: {host_header}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\
+         Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n"
+    )
+    .into_bytes();
+    for (name, value) in headers {
+        request.extend_from_slice(name.as_str().as_bytes());
+        request.extend_from_slice(b": ");
+        request.extend_from_slice(value.as_bytes());
+        request.extend_from_slice(b"\r\n");
+    }
+    request.extend_from_slice(b"\r\n");
+    socket.write_all(&request).await?;
+
+    let (response, rest) = read_response_head(&mut socket).await?;
+    verify_upgrade(response, &key)?;
+    Ok(WebSocketStream::from_partially_read(TokioAdapter::new(socket), rest, Role::Client, config).await)
+}
+
+/// Read the response head, and return it with the bytes that arrived after it.
+async fn read_response_head(socket: &mut TcpStream) -> std::result::Result<(Response, Vec<u8>), WsError> {
+    let mut received = Vec::new();
+    let mut chunk = [0_u8; 4096];
+    loop {
+        let read = socket.read(&mut chunk).await?;
+        if read == 0 {
+            return Err(WsError::Protocol(ProtocolError::HandshakeIncomplete));
+        }
+        received.extend_from_slice(&chunk[..read]);
+        if let Some((size, response)) = Response::try_parse(&received)? {
+            let rest = received.split_off(size);
+            return Ok((response, rest));
+        }
+        if received.len() > MAX_RESPONSE_HEAD {
+            return Err(WsError::AttackAttempt);
+        }
+    }
+}
+
+/// The checks of RFC 6455 section 4.1 on the answer to a handshake that asked for no
+/// subprotocol and no extension.
+fn verify_upgrade(response: Response, key: &str) -> std::result::Result<(), WsError> {
+    if response.status() != StatusCode::SWITCHING_PROTOCOLS {
+        return Err(WsError::Http(Box::new(response)));
+    }
+    let header = |name: &str| response.headers().get(name).and_then(|value| value.to_str().ok());
+    if !header("upgrade").is_some_and(|value| value.eq_ignore_ascii_case("websocket")) {
+        return Err(WsError::Protocol(ProtocolError::MissingUpgradeWebSocketHeader));
+    }
+    if !header("connection").is_some_and(|value| value.eq_ignore_ascii_case("upgrade")) {
+        return Err(WsError::Protocol(ProtocolError::MissingConnectionUpgradeHeader));
+    }
+    if header("sec-websocket-accept") != Some(derive_accept_key(key.as_bytes()).as_str()) {
+        return Err(WsError::Protocol(ProtocolError::SecWebSocketAcceptKeyMismatch));
+    }
+    Ok(())
 }
 
 impl<T: EventMessage> Connection<T> {
@@ -821,6 +909,7 @@ mod tests {
 
 #[cfg(test)]
 mod header_tests {
+    use std::sync::Mutex;
     use std::time::Duration;
 
     use async_tungstenite::tungstenite::http::{HeaderMap, HeaderValue, header::AUTHORIZATION};
@@ -896,6 +985,51 @@ mod header_tests {
                 .is_err(),
             "no request may leave"
         );
+    }
+
+    /// A `log` sink installed without `tracing`, which keeps every record.
+    struct Recorder(Mutex<String>);
+
+    impl log::Log for Recorder {
+        fn enabled(&self, _metadata: &log::Metadata<'_>) -> bool {
+            true
+        }
+
+        fn log(&self, record: &log::Record<'_>) {
+            let mut records = self.0.lock().expect("records");
+            records.push_str(&format!("{}\n", record.args()));
+        }
+
+        fn flush(&self) {}
+    }
+
+    static RECORDER: Recorder = Recorder(Mutex::new(String::new()));
+
+    #[tokio::test]
+    async fn a_direct_log_sink_gets_no_header_value() {
+        log::set_logger(&RECORDER).expect("no other logger in this test binary");
+        log::set_max_level(log::LevelFilter::Trace);
+        let refusal = "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n";
+
+        // The control: the handshake of tungstenite reaches this sink, request and all.
+        let (plain, plain_address) = listener().await;
+        let plain = tokio::spawn(answer_one(plain, refusal.to_owned()));
+        let url = format!("ws://{plain_address}/");
+        assert!(open_websocket(&url, &ConnectHeaders::default(), None).await.is_err());
+        plain.await.expect("server");
+        assert!(RECORDER.0.lock().expect("records").contains("Request: "));
+
+        let (server, address) = listener().await;
+        let server = tokio::spawn(answer_one(server, refusal.to_owned()));
+        let headers = ConnectHeaders::new(secret_headers());
+        let url = format!("ws://{address}/");
+        let refused = tokio::time::timeout(WAIT, open_websocket(&url, &headers, None))
+            .await
+            .expect("the handshake must end");
+
+        assert!(refused.is_err(), "a refused handshake must fail");
+        assert!(server.await.expect("server").contains(SECRET));
+        assert!(!RECORDER.0.lock().expect("records").contains("s3cr3t"));
     }
 
     #[test]

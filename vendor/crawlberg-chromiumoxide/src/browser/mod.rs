@@ -6,8 +6,6 @@ use futures::channel::mpsc::{Sender, channel, unbounded};
 use futures::channel::oneshot::channel as oneshot_channel;
 use futures::select;
 
-use async_tungstenite::WebSocketStream;
-use async_tungstenite::tokio::ConnectStream;
 use async_tungstenite::tungstenite::http::HeaderMap;
 use chromiumoxide_cdp::cdp::browser_protocol::browser::{
     BrowserContextId, CloseReturns, GetVersionParams, GetVersionReturns,
@@ -23,7 +21,7 @@ use chromiumoxide_types::*;
 pub use self::config::{BrowserConfig, BrowserConfigBuilder, LAUNCH_TIMEOUT};
 use crate::async_process::{Child, ExitStatus, ManagedChild, SpawnedChild};
 use crate::cmd::{CommandMessage, to_command_response};
-use crate::conn::{ConnectHeaders, Connection};
+use crate::conn::{CdpSocket, ConnectHeaders, Connection};
 use crate::error::{BrowserStderr, CdpError, Result};
 use crate::handler::browser::BrowserContext;
 use crate::handler::{Handler, HandlerConfig, HandlerConnection, HandlerMessage};
@@ -522,7 +520,7 @@ impl Browser {
 
     /// Open one more WebSocket to [`Self::websocket_address`], for a second CDP client of the
     /// same browser. It sends the headers of [`Self::connect_with_headers`].
-    pub async fn open_websocket(&self) -> Result<WebSocketStream<ConnectStream>> {
+    pub async fn open_websocket(&self) -> Result<CdpSocket> {
         crate::conn::open_websocket(&self.debug_ws_url, &self.connect_headers, None).await
     }
 
