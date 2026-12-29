@@ -22,6 +22,8 @@ All notable changes to crawlberg are documented here.
 
 ### Fixed
 
+- A `wss://` `browser.endpoint` connects; the WebSocket client was built without TLS (#832). The platform's verifier
+  checks the certificate, also when `danger_accept_invalid_certs` is set.
 - `scrape()` and `batch_scrape()` in `BrowserMode::Auto` now render a page whose `js_render_hint` is true, as
   documented (#826). The browser is used for a 2xx HTML response when the dispatch strategy reaches it; a failed
   render returns the HTTP result, and an SSRF refusal is an error. `crawl()` does not render on the hint.

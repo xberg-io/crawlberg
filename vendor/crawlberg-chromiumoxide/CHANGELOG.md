@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Browser::open_websocket` opens a second client of the same browser with them. The handshake follows no
   redirect, is not logged, and needs a `ws://` or `wss://` address.
 
+### Fixed
+
+- A `wss://` address connects over TLS, and the platform's verifier checks the certificate. The client was
+  built without TLS.
+
 ## [0.9.5] - 2026-10-27
 
 ### Fixed

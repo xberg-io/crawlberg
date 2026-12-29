@@ -1,15 +1,19 @@
 use std::collections::VecDeque;
 use std::marker::PhantomData;
 use std::pin::Pin;
+use std::sync::Arc;
 use std::task::ready;
 
 use async_tungstenite::tungstenite::Message as WsMessage;
 use async_tungstenite::tungstenite::client::IntoClientRequest;
+use async_tungstenite::tungstenite::handshake::client::Request;
 use async_tungstenite::tungstenite::http::HeaderMap;
 use async_tungstenite::{WebSocketStream, tungstenite::protocol::WebSocketConfig};
 use futures::stream::Stream;
 use futures::task::{Context, Poll};
 use futures::{SinkExt, StreamExt};
+use rustls_platform_verifier::BuilderVerifierExt;
+use tokio_rustls::{TlsConnector, rustls};
 
 use async_tungstenite::tokio::ConnectStream;
 use chromiumoxide_cdp::cdp::browser_protocol::target::SessionId;
@@ -81,6 +85,8 @@ impl std::fmt::Debug for ConnectHeaders {
 
 /// Open a WebSocket to `url`, with `headers` added to the handshake request.
 ///
+/// A `wss` address is reached over TLS, and the platform's verifier checks the certificate.
+///
 /// The handshake does not follow a redirect, so the headers reach the host of `url` only.
 ///
 /// `tungstenite` logs the whole handshake request at trace level, header values included. A
@@ -91,16 +97,49 @@ pub(crate) async fn open_websocket(
     headers: &ConnectHeaders,
     config: Option<WebSocketConfig>,
 ) -> Result<WebSocketStream<ConnectStream>> {
-    if headers.is_empty() {
-        let (ws, _) = async_tungstenite::tokio::connect_async_with_config(url, config).await?;
-        return Ok(ws);
-    }
-    let mut request = url.into_client_request()?;
+    let request = url.into_client_request()?;
+    let connector = match request.uri().scheme_str() {
+        Some("wss") => Some(platform_tls_connector()?),
+        _ => None,
+    };
+    handshake(request, headers, config, connector).await
+}
+
+/// The TLS client of a `wss` handshake: the platform's certificate check and the process's
+/// crypto provider, else aws-lc-rs.
+///
+/// The provider is named here because `ClientConfig::builder` panics in a process that compiles
+/// two providers in and installs neither.
+fn platform_tls_connector() -> Result<TlsConnector> {
+    let provider = rustls::crypto::CryptoProvider::get_default()
+        .cloned()
+        .unwrap_or_else(|| Arc::new(rustls::crypto::aws_lc_rs::default_provider()));
+    let config = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .and_then(BuilderVerifierExt::with_platform_verifier)
+        .map_err(|error| async_tungstenite::tungstenite::Error::Io(std::io::Error::other(error)))?
+        .with_no_client_auth();
+    Ok(TlsConnector::from(Arc::new(config)))
+}
+
+async fn handshake(
+    mut request: Request,
+    headers: &ConnectHeaders,
+    config: Option<WebSocketConfig>,
+    connector: Option<TlsConnector>,
+) -> Result<WebSocketStream<ConnectStream>> {
     for (name, value) in &headers.0 {
         request.headers_mut().append(name, value.clone());
     }
-    let handshake = async_tungstenite::tokio::connect_async_with_config(request, config);
-    let (ws, _) = handshake.with_subscriber(NoSubscriber::default()).await?;
+    // Boxed: the TLS layers would otherwise deepen the layout of every future that can connect.
+    let connect = Box::pin(async_tungstenite::tokio::connect_async_with_tls_connector_and_config(
+        request, connector, config,
+    ));
+    let (ws, _) = if headers.is_empty() {
+        connect.await?
+    } else {
+        connect.with_subscriber(NoSubscriber::default()).await?
+    };
     Ok(ws)
 }
 
@@ -903,5 +942,113 @@ mod header_tests {
         let printed = format!("{:?}", ConnectHeaders::new(secret_headers()));
 
         assert_eq!(printed, r#"{"authorization"}"#);
+    }
+}
+
+#[cfg(test)]
+mod tls_tests {
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use async_tungstenite::tungstenite::client::IntoClientRequest;
+    use async_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
+    use async_tungstenite::tungstenite::http::{HeaderMap, HeaderValue, header::AUTHORIZATION};
+    use tokio::net::TcpListener;
+    use tokio::task::JoinHandle;
+    use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
+    use tokio_rustls::rustls::{ClientConfig, RootCertStore, ServerConfig, crypto::aws_lc_rs};
+    use tokio_rustls::{TlsAcceptor, TlsConnector};
+
+    use super::{ConnectHeaders, handshake, open_websocket};
+
+    const SECRET: &str = "Bearer s3cr3t-token";
+    const WAIT: Duration = Duration::from_secs(30);
+
+    // A throwaway CA and a certificate for `127.0.0.1` that it signed. The key of the CA was
+    // discarded, and no trust store holds the CA.
+    const CA: &[u8] = include_bytes!("test_tls/ca.der");
+    const CERT: &[u8] = include_bytes!("test_tls/server.der");
+    const KEY: &[u8] = include_bytes!("test_tls/server-key.der");
+
+    /// A `wss` server for one client. It returns the `authorization` header of the handshake, or
+    /// the error of a TLS handshake that failed.
+    async fn wss_server() -> (String, JoinHandle<std::io::Result<Option<String>>>) {
+        let config = ServerConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
+            .with_safe_default_protocol_versions()
+            .expect("protocol versions")
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![CertificateDer::from(CERT)],
+                PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(KEY)),
+            )
+            .expect("server config");
+        let acceptor = TlsAcceptor::from(Arc::new(config));
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("listener");
+        let url = format!("wss://{}/", listener.local_addr().expect("listener address"));
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await?;
+            let stream = acceptor.accept(stream).await?;
+            let mut authorization = None;
+            #[allow(clippy::result_large_err, reason = "the callback signature of tungstenite")]
+            let record = |request: &Request, response: Response| -> Result<Response, ErrorResponse> {
+                authorization = request
+                    .headers()
+                    .get(AUTHORIZATION)
+                    .and_then(|value| value.to_str().ok())
+                    .map(str::to_owned);
+                Ok(response)
+            };
+            async_tungstenite::tokio::accept_hdr_async(stream, record)
+                .await
+                .map_err(std::io::Error::other)?;
+            Ok(authorization)
+        });
+        (url, server)
+    }
+
+    fn trusting_the_test_ca() -> TlsConnector {
+        let mut roots = RootCertStore::empty();
+        roots.add(CertificateDer::from(CA)).expect("the test CA");
+        let config = ClientConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
+            .with_safe_default_protocol_versions()
+            .expect("protocol versions")
+            .with_root_certificates(roots)
+            .with_no_client_auth();
+        TlsConnector::from(Arc::new(config))
+    }
+
+    #[tokio::test]
+    async fn should_send_the_headers_over_tls_when_the_certificate_is_trusted() {
+        let (url, server) = wss_server().await;
+        let headers = ConnectHeaders::new(HeaderMap::from_iter([(
+            AUTHORIZATION,
+            HeaderValue::from_static(SECRET),
+        )]));
+        let request = url.into_client_request().expect("request");
+
+        let connect = handshake(request, &headers, None, Some(trusting_the_test_ca()));
+        tokio::time::timeout(WAIT, connect)
+            .await
+            .expect("the handshake must end")
+            .expect("a wss handshake");
+
+        let authorization = server.await.expect("server task").expect("server");
+        assert_eq!(authorization.as_deref(), Some(SECRET));
+    }
+
+    #[tokio::test]
+    async fn should_refuse_a_certificate_that_the_platform_does_not_trust() {
+        let (url, server) = wss_server().await;
+
+        let refused = tokio::time::timeout(WAIT, open_websocket(&url, &ConnectHeaders::default(), None))
+            .await
+            .expect("the handshake must end");
+
+        let error = refused.map(drop).expect_err("an untrusted certificate must be refused");
+        assert!(error.to_string().contains("invalid peer certificate"), "{error}");
+        assert!(
+            server.await.expect("server task").is_err(),
+            "the TLS handshake must fail"
+        );
     }
 }
