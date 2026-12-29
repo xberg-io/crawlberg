@@ -44,7 +44,7 @@ aho-corasick = "1"
 arc-swap = "1"
 astral-html = "0.0.4"
 async-trait = "0.1"
-async-tungstenite = { version = "0.35", features = ["tokio-runtime"] }
+async-tungstenite = { version = "0.35", features = ["tokio-runtime", "tokio-rustls-platform-verifier"] }
 axum = "0.8"
 base64 = "0.23"
 blake3 = "1"

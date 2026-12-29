@@ -6410,11 +6410,18 @@ mod tests {
         let (client, _) = async_tungstenite::tokio::connect_async(format!("ws://{address}"))
             .await
             .expect("connect child controller WebSocket");
-        client
-            .get_ref()
-            .get_ref()
-            .set_nodelay(true)
-            .expect("disable test client Nagle delay");
+        match client.get_ref() {
+            async_tungstenite::stream::Stream::Plain(stream) => stream
+                .get_ref()
+                .set_nodelay(true)
+                .expect("disable test client Nagle delay"),
+            async_tungstenite::stream::Stream::Tls(stream) => stream
+                .get_ref()
+                .get_ref()
+                .0
+                .set_nodelay(true)
+                .expect("disable test client Nagle delay"),
+        }
         let mut server = accepted.await.expect("WebSocket accept task");
         let (commands, mut receiver) = mpsc::channel(super::CHILD_CONTROLLER_PENDING_LIMIT);
         use tracing::instrument::WithSubscriber as _;

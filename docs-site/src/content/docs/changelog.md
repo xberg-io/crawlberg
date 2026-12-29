@@ -10,6 +10,9 @@ All notable changes to crawlberg are documented here.
 
 ### Fixed
 
+- `browser.endpoint` with a `wss://` URL now connects over TLS instead of failing with "TLS support not compiled
+  in" (#832). `async-tungstenite` now enables `tokio-rustls-platform-verifier` in both the workspace and vendored
+  `crawlberg-chromiumoxide`, matching the rustls platform certificate verification used elsewhere in crawlberg.
 - `scrape()` and `batch_scrape()` in `BrowserMode::Auto` now render a page whose `js_render_hint` is true, as
   documented (#826). The browser is used for a 2xx HTML response when the dispatch strategy reaches it; a failed
   render returns the HTTP result, and an SSRF refusal is an error. `crawl()` does not render on the hint.

@@ -48,7 +48,7 @@ version = "0.2.191"
 
 [dependencies.async-tungstenite]
 version = "0.35"
-features = ["tokio-runtime"]
+features = ["tokio-runtime", "tokio-rustls-platform-verifier"]
 
 [dependencies.base64]
 version = "0.23"
