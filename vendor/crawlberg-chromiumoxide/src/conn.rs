@@ -5,11 +5,11 @@ use std::task::ready;
 
 use async_tungstenite::tungstenite::Error as WsError;
 use async_tungstenite::tungstenite::Message as WsMessage;
-use async_tungstenite::tungstenite::error::{ProtocolError, UrlError};
+use async_tungstenite::tungstenite::error::{ProtocolError, SubProtocolError, UrlError};
 use async_tungstenite::tungstenite::handshake::client::{Response, generate_key};
 use async_tungstenite::tungstenite::handshake::derive_accept_key;
 use async_tungstenite::tungstenite::handshake::machine::TryParse;
-use async_tungstenite::tungstenite::http::{HeaderMap, StatusCode, Uri};
+use async_tungstenite::tungstenite::http::{HeaderMap, HeaderName, StatusCode, Uri};
 use async_tungstenite::tungstenite::protocol::Role;
 use async_tungstenite::{WebSocketStream, tungstenite::protocol::WebSocketConfig};
 use futures::future::Either;
@@ -188,6 +188,16 @@ fn verify_upgrade(response: Response, key: &str) -> std::result::Result<(), WsEr
     }
     if header("sec-websocket-accept") != Some(derive_accept_key(key.as_bytes()).as_str()) {
         return Err(WsError::Protocol(ProtocolError::SecWebSocketAcceptKeyMismatch));
+    }
+    if response.headers().contains_key("sec-websocket-extensions") {
+        let header = HeaderName::from_static("sec-websocket-extensions");
+        return Err(WsError::Protocol(ProtocolError::InvalidHeader(header.into())));
+    }
+    if response.headers().contains_key("sec-websocket-protocol") {
+        let unrequested = SubProtocolError::ServerSentSubProtocolNoneRequested;
+        return Err(WsError::Protocol(ProtocolError::SecWebSocketSubProtocolError(
+            unrequested,
+        )));
     }
     Ok(())
 }
@@ -916,8 +926,11 @@ mod header_tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
+    use async_tungstenite::tungstenite::handshake::derive_accept_key;
+
     use super::{ConnectHeaders, open_websocket};
     use crate::browser::Browser;
+    use crate::error::CdpError;
     use crate::handler::HandlerConfig;
 
     const SECRET: &str = "Bearer s3cr3t-token";
@@ -985,6 +998,93 @@ mod header_tests {
                 .is_err(),
             "no request may leave"
         );
+    }
+
+    #[tokio::test]
+    async fn headers_are_refused_for_a_wss_address() {
+        let (server, address) = listener().await;
+        let headers = ConnectHeaders::new(secret_headers());
+
+        let refused = open_websocket(&format!("wss://{address}/"), &headers, None).await;
+
+        let error = refused
+            .map(drop)
+            .expect_err("a wss address with headers must be refused");
+        let shown = format!("{error:?}");
+        assert!(shown.contains("TlsFeatureNotEnabled"), "{shown}");
+        assert!(!shown.contains("s3cr3t"), "{shown}");
+        assert!(
+            tokio::time::timeout(Duration::from_millis(200), server.accept())
+                .await
+                .is_err(),
+            "no connection may be opened"
+        );
+    }
+
+    /// Answer one handshake with the text that `answer` makes of the right accept key.
+    async fn handshake_answered_with(answer: fn(&str) -> String) -> Result<(), CdpError> {
+        let (server, address) = listener().await;
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = server.accept().await.expect("client");
+            let mut head = Vec::new();
+            while !head.ends_with(b"\r\n\r\n") {
+                head.push(stream.read_u8().await.expect("request byte"));
+            }
+            let head = String::from_utf8(head).expect("an ASCII request");
+            let key = head
+                .lines()
+                .find_map(|line| line.strip_prefix("Sec-WebSocket-Key: "))
+                .expect("a key");
+            let response = answer(&derive_accept_key(key.as_bytes()));
+            // The client may hang up before a long response is written out.
+            let _ = stream.write_all(response.as_bytes()).await;
+        });
+        let headers = ConnectHeaders::new(secret_headers());
+        let url = format!("ws://{address}/");
+        let outcome = tokio::time::timeout(WAIT, open_websocket(&url, &headers, None))
+            .await
+            .expect("the handshake must end");
+        server.await.expect("server");
+        outcome.map(drop)
+    }
+
+    fn switching(upgrade: &str, connection: &str, accept: &str, extra: &str) -> String {
+        format!(
+            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: {upgrade}\r\nConnection: {connection}\r\n\
+             Sec-WebSocket-Accept: {accept}\r\n{extra}\r\n"
+        )
+    }
+
+    #[tokio::test]
+    async fn the_handshake_with_headers_accepts_only_a_valid_upgrade() {
+        // The control: the refusals below differ from this answer in one thing each.
+        handshake_answered_with(|accept| switching("websocket", "Upgrade", accept, ""))
+            .await
+            .expect("a valid upgrade");
+
+        let refused: [(fn(&str) -> String, &str); 7] = [
+            (|_| switching("websocket", "Upgrade", "wrong", ""), "Accept"),
+            (|accept| switching("h2c", "Upgrade", accept, ""), "Upgrade"),
+            (|accept| switching("websocket", "close", accept, ""), "Connection"),
+            (
+                |accept| switching("websocket", "Upgrade", accept, "Sec-WebSocket-Protocol: x\r\n"),
+                "SubProtocol",
+            ),
+            (
+                |accept| switching("websocket", "Upgrade", accept, "Sec-WebSocket-Extensions: x\r\n"),
+                "sec-websocket-extensions",
+            ),
+            (|_| "HTTP/1.1 101 Switching".to_owned(), "HandshakeIncomplete"),
+            (
+                |_| format!("HTTP/1.1 101 Switching Protocols\r\nX-Long: {}", "a".repeat(32 * 1024)),
+                "AttackAttempt",
+            ),
+        ];
+        for (answer, expected) in refused {
+            let error = handshake_answered_with(answer).await.expect_err(expected);
+            let shown = format!("{error:?}");
+            assert!(shown.contains(expected), "expected {expected}, got {shown}");
+        }
     }
 
     /// A `log` sink installed without `tracing`, which keeps every record.
