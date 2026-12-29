@@ -12,7 +12,7 @@ use tracing::Instrument as _;
 
 use crate::error::CrawlError;
 use crate::http::HttpResponse;
-use crate::net::cookie::{StoreSlot, plan_cookie_merge};
+use crate::net::cookie::{CookieWrite, StoreSlot, plan_cookie_merge};
 use crate::telemetry::attributes::{CRAWL_BROWSER_BACKEND, CRAWL_BROWSER_SESSION_ID, CRAWL_PAGES_RENDERED};
 use crate::telemetry::metrics::registry;
 use crate::types::{BrowserExtras, BrowserWait, CookieInfo, CrawlConfig, ResponseMeta};
@@ -300,6 +300,8 @@ pub(crate) fn stored_cookie_to_native(cookie: crate::net::cookie::StoredCookie) 
         host_only: cookie.host_only,
         same_site: cookie.same_site,
         expires_unix_secs: cookie.expires_unix_secs.and_then(|ts| u64::try_from(ts).ok()),
+        // ~keep The store does not record the origin; an unchanged cookie is never written back.
+        secure_source: cookie.secure,
     }
 }
 
@@ -308,7 +310,8 @@ pub(crate) fn stored_cookie_to_native(cookie: crate::net::cookie::StoredCookie) 
 /// scoped to the rendered page's hosts (`requested` and `final_url`).
 ///
 /// Unchanged seeded cookies are left untouched so their original expiry and `SameSite`
-/// attributes in the HTTP store are preserved, and so is a stored cookie `before` does not have.
+/// attributes in the HTTP store are preserved, and so are a stored cookie `before` does not have
+/// and one another request has written or deleted since the seed.
 pub(crate) fn sync_native_cookie_delta(
     store: &crate::net::cookie::PolicyCookieStore,
     before: &[NativeStoredCookie],
@@ -333,21 +336,26 @@ pub(crate) fn sync_native_cookie_delta(
     };
     // ~keep The native jar is in-process and starts empty, so what it held before the render is
     // ~keep exactly what it was seeded with.
-    let merge = plan_cookie_merge(store, before, before, after, identity, |a, b| a == b);
+    let merge = plan_cookie_merge(before, before, after, identity, |a, b| a == b);
+    let seeded: std::collections::HashMap<StoreSlot, &str> = before
+        .iter()
+        .map(|cookie| (identity(cookie).0, cookie.value.as_str()))
+        .collect();
 
     // ~keep Deletions go first: the store keys a host-only and a domain cookie by one domain
     // ~keep string, so a later deletion would expire the cookie that replaced the deleted one.
-    for cookie in merge.deletions {
-        if native_cookie_in_hosts(cookie, &hosts) {
-            write_native_cookie_to_store(store, cookie, true, cookie.secure);
-        }
-    }
-    for (cookie, previous) in merge.upserts {
-        if native_cookie_in_hosts(cookie, &hosts) {
-            let before_was_secure = previous.is_some_and(|previous| previous.secure);
-            write_native_cookie_to_store(store, cookie, false, before_was_secure);
-        }
-    }
+    let deletions = merge.deletions.into_iter().map(|cookie| (cookie, true));
+    let upserts = merge.upserts.into_iter().map(|cookie| (cookie, false));
+    let writes: Vec<CookieWrite> = deletions
+        .chain(upserts)
+        .filter(|(cookie, _)| native_cookie_in_hosts(cookie, &hosts))
+        .filter_map(|(cookie, deleted)| {
+            let mut write = native_cookie_write(cookie, deleted)?;
+            write.expected = Some(vec![seeded.get(&write.slot).map(|value| (*value).to_owned())]);
+            Some(write)
+        })
+        .collect();
+    store.write_cookies(&writes);
 }
 
 fn native_cookie_in_hosts(cookie: &NativeStoredCookie, hosts: &[String]) -> bool {
@@ -360,33 +368,23 @@ fn native_cookie_in_hosts(cookie: &NativeStoredCookie, hosts: &[String]) -> bool
     })
 }
 
-fn write_native_cookie_to_store(
-    store: &crate::net::cookie::PolicyCookieStore,
-    cookie: &NativeStoredCookie,
-    deleted: bool,
-    secure_origin: bool,
-) {
-    use reqwest::cookie::CookieStore as _;
+/// The HTTP store write of `cookie`. It is admitted as a secure origin when the cookie is
+/// `Secure`, when a secure origin set it, or when it is a deletion, which the renderer's jar has
+/// already refused to an insecure origin that may not make it.
+fn native_cookie_write(cookie: &NativeStoredCookie, deleted: bool) -> Option<CookieWrite> {
+    let secure_origin = deleted || cookie.secure || cookie.secure_source;
     let domain = cookie.domain.trim_start_matches('.');
     if cookie.name.is_empty() || domain.is_empty() {
-        return;
+        return None;
     }
-    let scheme = if cookie.secure || secure_origin {
-        "https"
-    } else {
-        "http"
-    };
+    let scheme = if secure_origin { "https" } else { "http" };
     let host = if domain.contains(':') && !domain.starts_with('[') {
         format!("[{domain}]")
     } else {
         domain.to_owned()
     };
-    let Ok(mut url) = url::Url::parse(&format!("{scheme}://cookie.invalid/")) else {
-        return;
-    };
-    if url.set_host(Some(&host)).is_err() {
-        return;
-    }
+    let mut url = url::Url::parse(&format!("{scheme}://cookie.invalid/")).ok()?;
+    url.set_host(Some(&host)).ok()?;
     let path = if cookie.path.is_empty() {
         "/"
     } else {
@@ -415,9 +413,12 @@ fn write_native_cookie_to_store(
             .unwrap_or(0);
         raw.push_str(&format!("; Max-Age={}", expiry.saturating_sub(now)));
     }
-    if let Ok(header) = reqwest::header::HeaderValue::from_str(&raw) {
-        store.set_cookies(&mut std::iter::once(&header), &url);
-    }
+    Some(CookieWrite {
+        slot: StoreSlot::new(domain, path, &cookie.name),
+        url,
+        header: reqwest::header::HeaderValue::from_str(&raw).ok()?,
+        expected: None,
+    })
 }
 
 /// ~keep Crawl navigation states start with an empty jar and retain it only across their own
@@ -1188,12 +1189,13 @@ mod tests {
             host_only,
             same_site: None,
             expires_unix_secs: None,
+            secure_source: false,
         };
         let url = "https://app.example.org/";
         for was_host_only in [true, false] {
             let store = crate::net::cookie::PolicyCookieStore::default();
             let old = cookie(was_host_only, "old");
-            write_native_cookie_to_store(&store, &old, false, false);
+            write_native_cookie_to_store(&store, &old);
 
             sync_native_cookie_delta(&store, &[old], &[cookie(!was_host_only, "new")], url, url);
 
@@ -1216,11 +1218,12 @@ mod tests {
             host_only,
             same_site: None,
             expires_unix_secs: None,
+            secure_source: false,
         };
         let store = crate::net::cookie::PolicyCookieStore::default();
         let seeded = cookie("sid", "/", true, "server");
-        write_native_cookie_to_store(&store, &seeded, false, false);
-        write_native_cookie_to_store(&store, &cookie("late", "/", true, "stored"), false, false);
+        write_native_cookie_to_store(&store, &seeded);
+        write_native_cookie_to_store(&store, &cookie("late", "/", true, "stored"));
         let url = "https://app.example.org/";
 
         let after = [
@@ -1294,6 +1297,7 @@ mod tests {
                 host_only: true,
                 same_site: Some("Lax".to_owned()),
                 expires_unix_secs: Some(now + 1800),
+                secure_source: false,
             },
             NativeStoredCookie {
                 name: "added".to_owned(),
@@ -1305,6 +1309,7 @@ mod tests {
                 host_only: true,
                 same_site: None,
                 expires_unix_secs: None,
+                secure_source: false,
             },
             NativeStoredCookie {
                 name: "parent".to_owned(),
@@ -1316,6 +1321,7 @@ mod tests {
                 host_only: false,
                 same_site: None,
                 expires_unix_secs: None,
+                secure_source: false,
             },
             NativeStoredCookie {
                 name: "parent_host_only".to_owned(),
@@ -1327,6 +1333,7 @@ mod tests {
                 host_only: true,
                 same_site: None,
                 expires_unix_secs: None,
+                secure_source: false,
             },
             NativeStoredCookie {
                 name: "foreign".to_owned(),
@@ -1338,6 +1345,7 @@ mod tests {
                 host_only: true,
                 same_site: None,
                 expires_unix_secs: None,
+                secure_source: false,
             },
         ];
 
@@ -1374,5 +1382,68 @@ mod tests {
             !stored.contains_key("parent_host_only"),
             "host-only cookie of another host must be ignored"
         );
+    }
+
+    fn write_native_cookie_to_store(store: &crate::net::cookie::PolicyCookieStore, cookie: &NativeStoredCookie) {
+        store.write_cookies(&Vec::from_iter(native_cookie_write(cookie, false)));
+    }
+
+    fn sid(path: &str, value: &str, secure: bool, secure_source: bool) -> NativeStoredCookie {
+        NativeStoredCookie {
+            name: "sid".to_owned(),
+            value: value.to_owned(),
+            domain: "app.example.org".to_owned(),
+            path: path.to_owned(),
+            secure,
+            http_only: false,
+            host_only: true,
+            same_site: None,
+            expires_unix_secs: None,
+            secure_source,
+        }
+    }
+
+    fn stored_values(store: &crate::net::cookie::PolicyCookieStore) -> Vec<String> {
+        let mut values: Vec<_> = store.unexpired_cookies().into_iter().map(|c| c.value).collect();
+        values.sort();
+        values
+    }
+
+    #[test]
+    fn sync_native_cookie_delta_copies_a_shadowing_cookie_only_from_a_secure_origin() {
+        let url = "https://app.example.org/app";
+        for (secure_source, expected) in [(true, vec!["child", "parent"]), (false, vec!["parent"])] {
+            let store = crate::net::cookie::PolicyCookieStore::default();
+            let parent = sid("/", "parent", true, true);
+            write_native_cookie_to_store(&store, &parent);
+
+            let after = [parent.clone(), sid("/app", "child", false, secure_source)];
+            sync_native_cookie_delta(&store, &[parent], &after, url, url);
+
+            assert_eq!(stored_values(&store), expected, "secure_source={secure_source}");
+        }
+    }
+
+    #[test]
+    fn sync_native_cookie_delta_leaves_a_slot_that_changed_since_the_seed() {
+        use reqwest::cookie::CookieStore as _;
+        let url = "https://app.example.org/";
+        let origin = url::Url::parse(url).expect("origin URL");
+        let seed = [sid("/", "1", false, false)];
+        let changed = [sid("/", "2", false, true)];
+        for (concurrent, after, expected) in [
+            ("sid=; Path=/; Max-Age=0", &changed[..], Vec::<&str>::new()),
+            ("sid=newer; Path=/", &changed[..], vec!["newer"]),
+            ("sid=newer; Path=/", &[][..], vec!["newer"]),
+        ] {
+            let store = crate::net::cookie::PolicyCookieStore::default();
+            write_native_cookie_to_store(&store, &seed[0]);
+            let header = reqwest::header::HeaderValue::from_static(concurrent);
+            store.set_cookies(&mut std::iter::once(&header), &origin);
+
+            sync_native_cookie_delta(&store, &seed, after, url, url);
+
+            assert_eq!(stored_values(&store), expected, "{concurrent}");
+        }
     }
 }

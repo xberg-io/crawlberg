@@ -59,8 +59,10 @@ pub fn redact_url_credentials(input: &str) -> String {
 /// Retains the scheme, host, port, and path so log lines identify the route while omitting
 /// userinfo, query values (including bare query tokens), and fragments. Fails closed to
 /// [`REDACTED_PLACEHOLDER`] when `input` does not parse as a single URL with a host.
+#[doc(hidden)]
+#[cfg_attr(alef, alef(skip))]
 #[must_use]
-pub(crate) fn redact_url_for_log(input: &str) -> String {
+pub fn redact_url_for_log(input: &str) -> String {
     let Ok(mut url) = url::Url::parse(input) else {
         return REDACTED_PLACEHOLDER.to_owned();
     };
@@ -76,6 +78,31 @@ pub(crate) fn redact_url_for_log(input: &str) -> String {
     url.set_query(None);
     url.set_fragment(None);
     url.to_string()
+}
+
+/// `text`, such as an error message, with every `scheme://` address in it passed through
+/// [`redact_url_for_log`].
+#[doc(hidden)]
+#[cfg_attr(alef, alef(skip))]
+#[must_use]
+pub fn redact_urls_in_text(text: &str) -> String {
+    let is_end = |c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>');
+    let is_scheme = |c: char| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.');
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(separator) = rest.find("://") {
+        let start = rest[..separator]
+            .rfind(|c| !is_scheme(c))
+            .map_or(0, |at| at + rest[at..].chars().next().map_or(1, char::len_utf8));
+        let end = rest[separator..].find(is_end).map_or(rest.len(), |at| separator + at);
+        // ~keep Punctuation that closes the sentence or the parentheses around an address is not part of it.
+        let address = rest[start..end].trim_end_matches([')', ']', ',', '.', ':', ';']);
+        out.push_str(&rest[..start]);
+        out.push_str(&redact_url_for_log(address));
+        rest = &rest[start + address.len().max(separator + 3 - start)..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// [`redact_url_for_log`] for a URL field of a span or event: an address with nothing to hide
@@ -570,6 +597,24 @@ mod tests {
         ];
         for (input, expected) in table {
             assert_eq!(redact_url_credentials(input), expected, "input '{input}'");
+        }
+    }
+
+    #[test]
+    fn redact_urls_in_text_redacts_each_address_and_keeps_the_rest() {
+        for (input, expected) in [
+            (
+                "error sending request for url (https://h.test/x?sig=abc): timed out",
+                "error sending request for url (https://h.test/x): timed out",
+            ),
+            (
+                "a \"http://u:p@h.test/?a=1\", then wss://h.test/s#frag.",
+                "a \"http://***:***@h.test/\", then wss://h.test/s.",
+            ),
+            ("é://?sig=abc", "é***"),
+            ("no address here?sig=abc", "no address here?sig=abc"),
+        ] {
+            assert_eq!(redact_urls_in_text(input), expected, "{input}");
         }
     }
 

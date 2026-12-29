@@ -2,6 +2,8 @@ use chromiumoxide::cdp::browser_protocol::network::{CookiePartitionKey, CookiePr
 
 use super::*;
 
+mod store_writes;
+
 #[test]
 fn should_exclude_unchanged_and_foreign_cookie_slots_from_result_delta() {
     let unchanged = left("old", "1");
@@ -204,7 +206,7 @@ fn should_preserve_secure_cookie_when_an_insecure_response_updates_the_live_http
     let secure = left("session", "original");
     crawl.absorb(&[], &[secure]);
     let store = crate::net::cookie::PolicyCookieStore::default();
-    crawl.sync_http_store(&[], &store);
+    crawl.sync_http_store(&store);
     let https = url::Url::parse("https://example.com/private/page").expect("secure URL");
     let http = url::Url::parse("http://example.com/private/page").expect("insecure URL");
     assert_eq!(
@@ -244,7 +246,7 @@ fn should_export_browser_cookies_without_widening_partitioned_cookies() {
     partitioned.params.partition_key = Some(CookiePartitionKey::new("https://top.example", false));
     crawl.absorb(&[], &[plain.clone(), partitioned]);
     let store = crate::net::cookie::PolicyCookieStore::default();
-    crawl.sync_http_store(&[], &store);
+    crawl.sync_http_store(&store);
     let url = url::Url::parse("https://example.com/private").expect("test URL");
     assert_eq!(
         store.cookies(&url).as_ref().and_then(|value| value.to_str().ok()),
@@ -252,7 +254,7 @@ fn should_export_browser_cookies_without_widening_partitioned_cookies() {
     );
     let given = crawl.given();
     crawl.absorb(&given, &[]);
-    crawl.sync_http_store(&given, &store);
+    crawl.sync_http_store(&store);
     assert_eq!(store.cookies(&url), None);
 }
 
@@ -801,7 +803,7 @@ fn sync_http_store_keeps_a_cookie_a_crawl_moves_between_host_only_and_domain_sco
         let crawl = CrawlCookies::default();
         let given = [old];
         crawl.absorb(&given, &[scoped(to, "new")]);
-        crawl.sync_http_store(&given, &store);
+        crawl.sync_http_store(&store);
 
         let stored = store.unexpired_cookies();
         assert_eq!(stored.len(), 1, "{from} to {to}: {stored:?}");

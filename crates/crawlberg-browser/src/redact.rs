@@ -97,6 +97,28 @@ pub(crate) fn redact_url_for_log(input: &str) -> String {
     url.to_string()
 }
 
+/// `text`, such as an error message, with every `scheme://` address in it passed through
+/// [`redact_url_for_log`].
+pub(crate) fn redact_urls_in_text(text: &str) -> String {
+    let is_end = |c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '<' | '>');
+    let is_scheme = |c: char| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.');
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(separator) = rest.find("://") {
+        let start = rest[..separator]
+            .rfind(|c| !is_scheme(c))
+            .map_or(0, |at| at + rest[at..].chars().next().map_or(1, char::len_utf8));
+        let end = rest[separator..].find(is_end).map_or(rest.len(), |at| separator + at);
+        // ~keep Punctuation that closes the sentence or the parentheses around an address is not part of it.
+        let address = rest[start..end].trim_end_matches([')', ']', ',', '.', ':', ';']);
+        out.push_str(&rest[..start]);
+        out.push_str(&redact_url_for_log(address));
+        rest = &rest[start + address.len().max(separator + 3 - start)..];
+    }
+    out.push_str(rest);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -142,6 +164,15 @@ mod tests {
         ] {
             assert_eq!(redact_url_for_log(input), REDACTED, "input '{input}'");
         }
+    }
+
+    #[test]
+    fn redact_urls_in_text_redacts_each_address_and_keeps_the_rest() {
+        assert_eq!(
+            redact_urls_in_text("error sending request for url (https://h.test/x?sig=abc): timed out"),
+            "error sending request for url (https://h.test/x): timed out"
+        );
+        assert_eq!(redact_urls_in_text("<inline>"), "<inline>");
     }
 
     #[test]

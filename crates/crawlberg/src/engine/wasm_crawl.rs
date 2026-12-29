@@ -408,7 +408,7 @@ impl CrawlEngine {
             if enqueued_from_page >= link_cap {
                 tracing::warn!(
                     target: "crawlberg.frontier",
-                    url = %entry.url,
+                    url = %crate::net::redact::redact_url_for_span(&entry.url),
                     link_count = scrape.links.len(),
                     cap = link_cap,
                     "page link fan-out exceeds cap, truncating discovered links"

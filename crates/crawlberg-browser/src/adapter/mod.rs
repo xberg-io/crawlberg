@@ -60,6 +60,8 @@ pub struct NativeStoredCookie {
     pub host_only: bool,
     pub same_site: Option<String>,
     pub expires_unix_secs: Option<u64>,
+    /// An `https` origin set the cookie, whether or not it is `Secure`.
+    pub secure_source: bool,
 }
 
 impl std::fmt::Debug for NativeStoredCookie {
@@ -74,6 +76,7 @@ impl std::fmt::Debug for NativeStoredCookie {
             host_only,
             same_site,
             expires_unix_secs,
+            secure_source,
         } = self;
         f.debug_struct("NativeStoredCookie")
             .field("name", name)
@@ -85,6 +88,7 @@ impl std::fmt::Debug for NativeStoredCookie {
             .field("host_only", host_only)
             .field("same_site", same_site)
             .field("expires_unix_secs", expires_unix_secs)
+            .field("secure_source", secure_source)
             .finish()
     }
 }

@@ -19,7 +19,8 @@ pub trait EventSink: Send + Sync + 'static {
     async fn emit(&self, event: CrawlEvent);
 }
 
-/// Default sink that logs events via `tracing::info!`.
+/// Default sink that logs events via `tracing::info!`: the kind of each event, and its URL
+/// without credentials, query or fragment. Page content is not logged.
 ///
 /// Use as a fallback when no external consumer is configured.
 #[derive(Default, Clone)]
@@ -28,7 +29,18 @@ pub struct TracingEventSink;
 #[async_trait]
 impl EventSink for TracingEventSink {
     async fn emit(&self, event: CrawlEvent) {
-        tracing::info!(target: "crawlberg.event", event = ?event, "crawl_event");
+        let (kind, url, error) = match &event {
+            CrawlEvent::Page { result } => ("page", Some(result.url.as_str()), None),
+            CrawlEvent::Error { url, error } => ("error", Some(url.as_str()), Some(error.as_str())),
+            CrawlEvent::Complete { .. } => ("complete", None, None),
+        };
+        tracing::info!(
+            target: "crawlberg.event",
+            kind,
+            url = url.map(crate::net::redact::redact_url_for_span),
+            error = error.map(crate::net::redact::redact_urls_in_text),
+            "crawl_event"
+        );
     }
 }
 

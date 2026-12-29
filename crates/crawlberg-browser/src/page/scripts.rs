@@ -131,7 +131,7 @@ impl Page {
             let Some(full_url) = self.resolve_subresource_url(src) else {
                 tracing::debug!(
                     "skipping unparseable <script src>: page={} src_len={}",
-                    self.url_string(),
+                    crate::redact::redact_url_for_log(&self.url_string()),
                     src.len(),
                 );
                 continue;
@@ -141,13 +141,16 @@ impl Page {
                 // ~keep Block off-origin script schemes so an HTTP page cannot read local files as JS source.
                 tracing::warn!(
                     "blocking cross-scheme <script src>: page={} src={}",
-                    self.url_string(),
-                    full_url,
+                    crate::redact::redact_url_for_log(&self.url_string()),
+                    crate::redact::redact_url_for_log(&full_url),
                 );
                 continue;
             }
             if self.should_block_url(&full_url) {
-                tracing::info!("Blocked script by interception: {}", full_url);
+                tracing::info!(
+                    "Blocked script by interception: {}",
+                    crate::redact::redact_url_for_log(&full_url)
+                );
                 continue;
             }
             allowed.push((index, full_url));
@@ -171,7 +174,11 @@ impl Page {
                     match page.do_fetch_subresource(&parsed).await {
                         Ok(response) => Some((index, url, response)),
                         Err(error) => {
-                            tracing::warn!("Failed to fetch script {}: {}", url, error);
+                            tracing::warn!(
+                                "Failed to fetch script {}: {}",
+                                crate::redact::redact_url_for_log(&url),
+                                crate::redact::redact_urls_in_text(&error.to_string())
+                            );
                             None
                         }
                     }
@@ -196,7 +203,11 @@ impl Page {
             if script.src.is_some()
                 && let Some((url, code, response)) = fetched.remove(&index)
             {
-                tracing::info!("Executing script ({} bytes): {}", code.len(), url);
+                tracing::info!(
+                    "Executing script ({} bytes): {}",
+                    code.len(),
+                    crate::redact::redact_url_for_log(&url)
+                );
                 self.record_network_event(
                     &url,
                     "GET",
@@ -208,13 +219,20 @@ impl Page {
                 if let Some(js) = &mut self.js
                     && let Err(error) = js.execute_script_guarded(&url, &code)
                 {
-                    tracing::warn!("Script error ({}): {}", url, error);
+                    tracing::warn!(
+                        "Script error ({}): {}",
+                        crate::redact::redact_url_for_log(&url),
+                        crate::redact::redact_urls_in_text(&error.to_string())
+                    );
                 }
             } else if !script.inline.is_empty()
                 && let Some(js) = &mut self.js
                 && let Err(error) = js.execute_script_guarded("<inline>", &script.inline)
             {
-                tracing::warn!("Inline script error: {}", error);
+                tracing::warn!(
+                    "Inline script error: {}",
+                    crate::redact::redact_urls_in_text(&error.to_string())
+                );
             }
         }
     }
@@ -225,7 +243,7 @@ impl Page {
                 let Some(full_url) = self.resolve_subresource_url(src) else {
                     tracing::debug!(
                         "skipping unparseable <script type=module src>: page={} src_len={}",
-                        self.url_string(),
+                        crate::redact::redact_url_for_log(&self.url_string()),
                         src.len(),
                     );
                     continue;
@@ -239,18 +257,21 @@ impl Page {
                 if let Some(js) = &mut self.js
                     && let Err(error) = js.load_inline_module(&module_script.inline, &base).await
                 {
-                    tracing::warn!("Inline ES module error: {}", error);
+                    tracing::warn!(
+                        "Inline ES module error: {}",
+                        crate::redact::redact_urls_in_text(&error.to_string())
+                    );
                 }
             }
         }
     }
 
     async fn load_remote_module(&mut self, full_url: &str) {
-        tracing::info!("Loading ES module: {}", full_url);
+        tracing::info!("Loading ES module: {}", crate::redact::redact_url_for_log(full_url));
         if let Some(js) = &mut self.js {
             match js.load_module(full_url).await {
                 Ok(()) => {
-                    tracing::info!("ES module loaded: {}", full_url);
+                    tracing::info!("ES module loaded: {}", crate::redact::redact_url_for_log(full_url));
                     self.record_network_event(
                         full_url,
                         "GET",
@@ -261,7 +282,11 @@ impl Page {
                     );
                 }
                 Err(error) => {
-                    tracing::warn!("ES module error ({}): {}", full_url, error);
+                    tracing::warn!(
+                        "ES module error ({}): {}",
+                        crate::redact::redact_url_for_log(full_url),
+                        crate::redact::redact_urls_in_text(&error.to_string())
+                    );
                 }
             }
         }

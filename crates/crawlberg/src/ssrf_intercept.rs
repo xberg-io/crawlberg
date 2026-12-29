@@ -5596,7 +5596,7 @@ async fn judge(shared: &Shared, page: &WatchedPage, event: &EventRequestPaused, 
     // ~keep The page decides how many requests it sends, so it must not decide the log volume:
     // ~keep the first refusals are logged one by one, and the watch's end reports the count.
     if page.refused_count.fetch_add(1, Ordering::AcqRel) < LOGGED_REFUSALS {
-        tracing::warn!(url = %redacted, %reason, "the SSRF policy refused a request the page sent");
+        tracing::warn!(url = %crate::net::redact::redact_url_for_span(&url), %reason, "the SSRF policy refused a request the page sent");
     }
     {
         let mut refused = lock(&page.refused_urls);

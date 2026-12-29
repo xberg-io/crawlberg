@@ -468,7 +468,11 @@ async fn op_fetch_url(
             without_userinfo(&parsed)
         )));
     }
-    tracing::debug!("op_fetch_url called: {} {} (intercept check pending)", method, url);
+    tracing::debug!(
+        "op_fetch_url called: {} {} (intercept check pending)",
+        method,
+        crate::redact::redact_url_for_log(&url)
+    );
 
     // ~keep Clone the validator out of the RefCell before awaiting; re-entrant page JS
     // would otherwise hit a BorrowMutError while this op is suspended.
@@ -556,7 +560,12 @@ async fn finish_response(
     let resp_body = String::from_utf8_lossy(&resp_bytes).to_string();
     let resp_body_base64 = BASE64.encode(&resp_bytes);
 
-    tracing::debug!("op_fetch_url completed: {} {} ({} bytes)", method, url, resp_body.len());
+    tracing::debug!(
+        "op_fetch_url completed: {} {} ({} bytes)",
+        method,
+        crate::redact::redact_url_for_log(&url),
+        resp_body.len()
+    );
 
     Ok(serde_json::json!({
         "status": status,
@@ -673,14 +682,17 @@ async fn resolve_interception(
         ),
         Ok(InterceptResolution::Fail { reason }) => Some(blocked_response(url, Some(reason))),
         Ok(InterceptResolution::Continue { .. }) => {
-            tracing::debug!("Interception: continue request {}", url);
+            tracing::debug!(
+                "Interception: continue request {}",
+                crate::redact::redact_url_for_log(url)
+            );
             None
         }
         Err(error) => {
             tracing::warn!(
                 "Interception: resolver for {} dropped without a decision ({}); \
                  falling back to a direct fetch",
-                url,
+                crate::redact::redact_url_for_log(url),
                 error
             );
             None

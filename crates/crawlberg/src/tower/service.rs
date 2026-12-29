@@ -281,17 +281,21 @@ async fn do_fetch(service: &HttpFetchService, req: &CrawlRequest) -> Result<Craw
     if config.soft_http_errors
         && (crate::http::is_challenge_status(status) || crate::http::status_error(status, &req.url).is_some())
     {
-        let (body, truncated) = match crate::http::read_body_bounded(resp, crate::http::effective_max_body_size(config))
-            .await
-        {
-            Ok(read) => read,
-            Err(error) => {
-                tracing::warn!(url = %req.url, status, %error, "failed to read the body of an error page; using an empty one");
-                Default::default()
-            }
-        };
+        let (body, truncated) =
+            match crate::http::read_body_bounded(resp, crate::http::effective_max_body_size(config)).await {
+                Ok(read) => read,
+                Err(error) => {
+                    tracing::warn!(
+                        url = %crate::net::redact::redact_url_for_span(&req.url),
+                        status,
+                        error = %crate::net::redact::redact_urls_in_text(&error.to_string()),
+                        "failed to read the body of an error page; using an empty one"
+                    );
+                    Default::default()
+                }
+            };
         if truncated {
-            tracing::warn!(url = %req.url, status, "error page body truncated at the body size limit");
+            tracing::warn!(url = %crate::net::redact::redact_url_for_span(&req.url), status, "error page body truncated at the body size limit");
         }
         return Err(crate::http::status_error_keeping_response(
             status,

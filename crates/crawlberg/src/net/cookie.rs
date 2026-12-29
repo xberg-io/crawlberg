@@ -167,13 +167,25 @@ impl StoreSlot {
     }
 }
 
+/// One write of a browser's cookie change into [`PolicyCookieStore`].
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+pub(crate) struct CookieWrite {
+    pub(crate) slot: StoreSlot,
+    /// The origin the write is admitted as.
+    pub(crate) url: url::Url,
+    pub(crate) header: HeaderValue,
+    /// The values the slot may hold for the write to apply, `None` in the list standing for no
+    /// cookie. Without a list the write applies whatever the slot holds.
+    pub(crate) expected: Option<Vec<Option<String>>>,
+}
+
 /// The writes that merge one render's cookie changes back into the store: every deletion first,
 /// then every upsert.
 #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
 pub(crate) struct CookieMerge<'a, C> {
     pub(crate) deletions: Vec<&'a C>,
-    /// Each new or changed cookie, with the one it had before the render.
-    pub(crate) upserts: Vec<(&'a C, Option<&'a C>)>,
+    /// Each new or changed cookie.
+    pub(crate) upserts: Vec<&'a C>,
 }
 
 /// Plan the merge of a render whose jar was seeded with `seed` from `store`, held `before` when
@@ -181,25 +193,18 @@ pub(crate) struct CookieMerge<'a, C> {
 /// in the renderer's jar: its store slot and whatever else tells it apart there.
 ///
 /// ~keep A cookie held before the render but not seeded belongs to the owner of an external
-/// ~keep browser: it is neither copied nor deleted. A store slot that was not seeded (another
-/// ~keep path or site) is never overwritten or deleted, and neither is a seeded cookie the page
-/// ~keep still holds, by an unseeded cookie that shares its slot.
+/// ~keep browser: it is neither copied nor deleted. A seeded cookie the page still holds is not
+/// ~keep overwritten by an unseeded cookie that shares its slot. What the store holds by the time
+/// ~keep of the write is checked by [`PolicyCookieStore::write_cookies`].
 #[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
 pub(crate) fn plan_cookie_merge<'a, C, K: std::hash::Hash + Eq>(
-    store: &PolicyCookieStore,
     seed: &[C],
     before: &'a [C],
     after: &'a [C],
     identity: impl Fn(&C) -> (StoreSlot, K),
     unchanged: impl Fn(&C, &C) -> bool,
 ) -> CookieMerge<'a, C> {
-    let stored: HashSet<StoreSlot> = store
-        .unexpired_cookies()
-        .iter()
-        .map(|cookie| StoreSlot::new(&cookie.domain, &cookie.path, &cookie.name))
-        .collect();
     let seeded: HashSet<(StoreSlot, K)> = seed.iter().map(&identity).collect();
-    let seeded_slots: HashSet<&StoreSlot> = seeded.iter().map(|(slot, _)| slot).collect();
     let kept: HashSet<StoreSlot> = after
         .iter()
         .map(&identity)
@@ -216,14 +221,10 @@ pub(crate) fn plan_cookie_merge<'a, C, K: std::hash::Hash + Eq>(
         if previous.is_some_and(|previous| unchanged(previous, cookie)) {
             continue;
         }
-        if !seeded.contains(&id) {
-            let slot = &id.0;
-            let takes_unseeded_slot = stored.contains(slot) && !seeded_slots.contains(slot);
-            if previous.is_some() || kept.contains(slot) || takes_unseeded_slot {
-                continue;
-            }
+        if !seeded.contains(&id) && (previous.is_some() || kept.contains(&id.0)) {
+            continue;
         }
-        upserts.push((cookie, previous));
+        upserts.push(cookie);
     }
     let deletions = remaining
         .into_iter()
@@ -285,44 +286,93 @@ impl PolicyCookieStore {
     }
 }
 
+#[cfg(any(feature = "browser-chromiumoxide", feature = "browser-native"))]
+impl PolicyCookieStore {
+    /// Apply `writes` in order, under one lock, and report which of them the store took.
+    ///
+    /// ~keep Every write is checked against what the store held before the first one: a render
+    /// ~keep that moves a cookie between host-only and domain scope deletes and writes one slot.
+    pub(crate) fn write_cookies(&self, writes: &[CookieWrite]) -> Vec<bool> {
+        let admitted: Vec<Option<HeaderValue>> = writes
+            .iter()
+            .map(|write| admitted_header(write.url.host_str().unwrap_or_default(), &write.header))
+            .collect();
+        let mut store = self.inner.write().unwrap_or_else(PoisonError::into_inner);
+        let held: HashMap<StoreSlot, String> = store
+            .iter_unexpired()
+            .filter_map(|cookie| {
+                let domain = cookie.domain.as_cow()?;
+                let slot = StoreSlot::new(&domain, &cookie.path, cookie.name());
+                Some((slot, cookie.value().to_owned()))
+            })
+            .collect();
+        writes
+            .iter()
+            .zip(admitted)
+            .map(|(write, header)| {
+                let current = held.get(&write.slot).map(String::as_str);
+                let unchanged = write
+                    .expected
+                    .as_ref()
+                    .is_none_or(|expected| expected.iter().any(|value| value.as_deref() == current));
+                unchanged && header.is_some_and(|header| insert_cookie(&mut store, &header, &write.url))
+            })
+            .collect()
+    }
+}
+
+/// The header to store for a `Set-Cookie` header of `host`, or `None` when its `Domain` is refused.
+fn admitted_header(host: &str, header: &HeaderValue) -> Option<HeaderValue> {
+    let raw = header.to_str().ok()?;
+    let Some(domain) = domain_attribute(raw) else {
+        return Some(header.clone());
+    };
+    match validate_cookie_domain(host, &domain) {
+        Ok(Some(_)) => Some(header.clone()),
+        // ~keep The jar has no public suffix list: handed `Domain=onrender.com` from
+        // onrender.com it would store a domain cookie and send it to every site
+        // under the suffix. The host-only cookie of RFC 6265 §5.3 step 5 is the
+        // header without the attribute.
+        Ok(None) => HeaderValue::from_str(&without_domain_attribute(raw)).ok(),
+        Err(e) => {
+            // ~keep Dropping, not just logging: a public-suffix or spoofed
+            // Domain must never reach the jar, or it would be replayed to
+            // every host sharing that suffix.
+            tracing::warn!(host = %host, error = %e, "dropping cookie with invalid domain");
+            None
+        }
+    }
+}
+
+/// Put an admitted `header` from `url` into `store`, unless an insecure `url` may not write it.
+fn insert_cookie(store: &mut cookie_store::CookieStore, header: &HeaderValue, url: &url::Url) -> bool {
+    let Some(raw) = header.to_str().ok() else {
+        return false;
+    };
+    let Ok(cookie) = cookie_store::Cookie::parse(raw, url) else {
+        return false;
+    };
+    if !secure_cookie_source(url) && (cookie.secure() == Some(true) || shadows_secure_cookie(store, &cookie)) {
+        return false;
+    }
+    match store.insert(cookie.into_owned(), url) {
+        Ok(_) => true,
+        Err(error) => {
+            tracing::debug!(error = %error, "dropping a response cookie the jar would not store");
+            false
+        }
+    }
+}
+
 impl CookieStore for PolicyCookieStore {
     fn set_cookies(&self, cookie_headers: &mut dyn Iterator<Item = &HeaderValue>, url: &url::Url) {
         let host = url.host_str().unwrap_or_default();
         let permitted: Vec<HeaderValue> = cookie_headers
-            .filter_map(|header| {
-                let raw = header.to_str().ok()?;
-                let Some(domain) = domain_attribute(raw) else {
-                    return Some(header.clone());
-                };
-                match validate_cookie_domain(host, &domain) {
-                    Ok(Some(_)) => Some(header.clone()),
-                    // ~keep The jar has no public suffix list: handed `Domain=onrender.com` from
-                    // onrender.com it would store a domain cookie and send it to every site
-                    // under the suffix. The host-only cookie of RFC 6265 §5.3 step 5 is the
-                    // header without the attribute.
-                    Ok(None) => HeaderValue::from_str(&without_domain_attribute(raw)).ok(),
-                    Err(e) => {
-                        // ~keep Dropping, not just logging: a public-suffix or spoofed
-                        // Domain must never reach the jar, or it would be replayed to
-                        // every host sharing that suffix.
-                        tracing::warn!(host = %host, error = %e, "dropping cookie with invalid domain");
-                        None
-                    }
-                }
-            })
+            .filter_map(|header| admitted_header(host, header))
             .collect();
         let mut store = self.inner.write().unwrap_or_else(PoisonError::into_inner);
         for header in permitted {
-            let Some(raw) = header.to_str().ok() else { continue };
-            let Ok(cookie) = cookie_store::Cookie::parse(raw, url) else {
-                continue;
-            };
-            if !secure_cookie_source(url) && (cookie.secure() == Some(true) || shadows_secure_cookie(&store, &cookie)) {
-                continue;
-            }
-            if let Err(error) = store.insert(cookie.into_owned(), url) {
-                tracing::debug!(error = %error, "dropping a response cookie the jar would not store");
-            }
+            insert_cookie(&mut store, &header, url);
         }
     }
 

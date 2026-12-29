@@ -150,8 +150,8 @@ impl CrawlEngine {
                 }
                 Err((link_url, reason)) => {
                     tracing::warn!(
-                        url = %link_url,
-                        reason = %reason,
+                        url = %crate::net::redact::redact_url_for_span(&link_url),
+                        reason = %crate::net::redact::redact_urls_in_text(&reason),
                         "link rejected by SSRF policy at enqueue time"
                     );
                 }

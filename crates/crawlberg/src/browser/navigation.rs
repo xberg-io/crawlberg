@@ -402,7 +402,7 @@ async fn partial_page(
         }
     };
     tracing::warn!(
-        url = %crate::net::redact_url_credentials(&read.response.final_url),
+        url = %crate::net::redact::redact_url_for_span(&read.response.final_url),
         timeout = ?config.browser.timeout,
         "browser timed out before the page finished loading; returning the content rendered so far"
     );

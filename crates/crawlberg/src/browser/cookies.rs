@@ -8,7 +8,7 @@ use chromiumoxide::cdp::browser_protocol::storage::{
 };
 
 use crate::error::CrawlError;
-use crate::net::cookie::{StoreSlot, plan_cookie_merge};
+use crate::net::cookie::{CookieWrite, StoreSlot, plan_cookie_merge};
 use crate::ssrf_intercept::Watch;
 use crate::types::BrowserCookie;
 
@@ -35,6 +35,19 @@ struct Held {
     cookies: HashMap<Slot, (u64, BrowserCookie)>,
     made: u64,
     invalidated: HashMap<Slot, BrowserCookie>,
+    /// The changes the HTTP store does not have yet.
+    unsynced: HashMap<Slot, Pending>,
+    /// What this crawl last wrote into each slot of the HTTP store, `None` for a deletion.
+    written: HashMap<StoreSlot, Option<String>>,
+}
+
+/// A change of one cookie that is to be copied into the HTTP store.
+struct Pending {
+    cookie: BrowserCookie,
+    deleted: bool,
+    /// The value the page that made the change was given in the store slot. `None` for a change
+    /// from a response the store has not seen, which is written without a check.
+    given: Option<Option<String>>,
 }
 
 impl Held {
@@ -52,11 +65,21 @@ impl Held {
         });
         self.cookies.insert(slot, (age, cookie));
     }
+
+    /// Note a change to copy into the HTTP store. A page's change on top of one not yet copied
+    /// keeps the value the first page was given, which is what the store can still hold.
+    fn pend(&mut self, slot: Slot, cookie: BrowserCookie, deleted: bool, given: Option<Option<String>>) {
+        let given = match (self.unsynced.remove(&slot), given) {
+            (Some(Pending { given: Some(first), .. }), Some(_)) => Some(first),
+            (_, given) => given,
+        };
+        self.unsynced.insert(slot, Pending { cookie, deleted, given });
+    }
 }
 
 /// What makes two cookies one cookie in Chrome's store. A cookie for one host only has that
 /// host as its `site`; a cookie with a `Domain` has the domain with its leading dot.
-#[derive(PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 struct Slot {
     name: String,
     site: Option<String>,
@@ -81,6 +104,15 @@ impl Slot {
                 .map(|key| (key.top_level_site.clone(), key.has_cross_site_ancestor)),
         }
     }
+
+    /// The place the cookie takes in the HTTP store.
+    fn store_slot(&self) -> StoreSlot {
+        StoreSlot::new(
+            self.site.as_deref().unwrap_or_default(),
+            self.path.as_deref().unwrap_or("/"),
+            &self.name,
+        )
+    }
 }
 
 impl CrawlCookies {
@@ -101,6 +133,12 @@ impl CrawlCookies {
     /// ~keep it was given says nothing, and a cookie it no longer has is removed only while the
     /// ~keep crawl still holds the one the page was given.
     pub(crate) fn absorb(&self, given: &[BrowserCookie], left: &[BrowserCookie]) {
+        let seeded: HashMap<StoreSlot, &str> = given
+            .iter()
+            .filter(|cookie| !is_invalidated(cookie) && cookie.params.partition_key.is_none())
+            .map(|cookie| (Slot::of(cookie).store_slot(), cookie.params.value.as_str()))
+            .collect();
+        let seed = |slot: &Slot| seeded.get(&slot.store_slot()).map(|value| (*value).to_owned());
         let mut given: HashMap<Slot, &BrowserCookie> = given.iter().map(|cookie| (Slot::of(cookie), cookie)).collect();
         let mut held = self.lock();
         // ~keep `left` is in the order of the page's store: new cookies keep that order.
@@ -108,6 +146,7 @@ impl CrawlCookies {
             let slot = Slot::of(after);
             if given.remove(&slot).is_none_or(|before| before.params != after.params) {
                 held.invalidated.remove(&slot);
+                held.pend(slot.clone(), after.clone(), false, Some(seed(&slot)));
                 held.put(slot, after.clone());
             }
         }
@@ -118,30 +157,60 @@ impl CrawlCookies {
                 .is_some_and(|(_, held)| held.params == before.params)
             {
                 held.cookies.remove(&slot);
+                let seed = seed(&slot);
+                held.pend(slot, before.clone(), true, Some(seed));
             }
         }
     }
 
-    /// Export current browser cookies and page deletions to the crawl's HTTP jar.
-    pub(crate) fn sync_http_store(&self, given: &[BrowserCookie], store: &crate::net::cookie::PolicyCookieStore) {
-        let held = self.lock();
+    /// Copy the changes not yet copied, of pages and of bypass responses, to the crawl's HTTP jar.
+    ///
+    /// ~keep A page's change applies only while the jar holds what the page was given or what this
+    /// ~keep crawl wrote there: anything else was written or deleted by another job since.
+    pub(crate) fn sync_http_store(&self, store: &crate::net::cookie::PolicyCookieStore) {
+        let mut held = self.lock();
+        let mut pending: Vec<Pending> = held.unsynced.drain().map(|(_, pending)| pending).collect();
         // ~keep Deletions first: the store keys a host-only and a domain cookie alike.
-        for before in given {
-            if !held.cookies.contains_key(&Slot::of(before)) {
-                store_browser_cookie(store, before, true);
+        pending.sort_by_key(|pending| !pending.deleted);
+        let mut writes = Vec::new();
+        let mut values = Vec::new();
+        for Pending { cookie, deleted, given } in pending {
+            let change = match (deleted, &given) {
+                (false, _) => Change::Set,
+                (true, Some(_)) => Change::PageDeletion,
+                (true, None) => Change::ResponseDeletion,
+            };
+            let Some(mut write) = browser_cookie_write(&cookie, change) else {
+                continue;
+            };
+            write.expected = given.map(|given| {
+                let mut expected = vec![given];
+                expected.extend(held.written.get(&write.slot).cloned());
+                expected
+            });
+            writes.push(write);
+            values.push((!deleted).then_some(cookie.params.value));
+        }
+        let applied = store.write_cookies(&writes);
+        for ((write, value), applied) in writes.into_iter().zip(values).zip(applied) {
+            if applied {
+                held.written.insert(write.slot, value);
             }
-        }
-        for cookie in held.invalidated.values() {
-            store_browser_cookie(store, cookie, true);
-        }
-        for (_, cookie) in held.cookies.values() {
-            store_browser_cookie(store, cookie, false);
         }
     }
 
     /// Store HTTP response cookies for the next browser page, including deletion tombstones.
     pub(crate) fn absorb_http_response(&self, response_url: &str, headers: &HashMap<String, Vec<String>>) {
-        self.forget_set_without_browser(response_url, headers);
+        self.absorb_response(response_url, headers, true);
+    }
+
+    /// Record the cookies of a bypass provider's response, which the HTTP store has not seen.
+    pub(crate) fn absorb_bypass_response(&self, response_url: &str, headers: &HashMap<String, Vec<String>>) {
+        self.absorb_response(response_url, headers, false);
+    }
+
+    fn absorb_response(&self, response_url: &str, headers: &HashMap<String, Vec<String>>, stored: bool) {
+        self.forget(response_url, headers, stored);
         let Ok(url) = url::Url::parse(response_url) else { return };
         let Some(set) = headers.get("set-cookie") else { return };
         let mut held = self.lock();
@@ -158,12 +227,23 @@ impl CrawlCookies {
                 continue;
             }
             held.invalidated.remove(&slot);
+            if stored {
+                held.unsynced.remove(&slot);
+            } else {
+                held.pend(slot.clone(), cookie.clone(), false, None);
+            }
             held.put(slot, cookie);
         }
     }
 
     /// Invalidate exactly the cookie slots changed by an HTTP response. ~keep
+    #[cfg(test)]
     pub(crate) fn forget_set_without_browser(&self, response_url: &str, headers: &HashMap<String, Vec<String>>) {
+        self.forget(response_url, headers, true);
+    }
+
+    /// `stored` says whether the HTTP store already has the response's cookies.
+    fn forget(&self, response_url: &str, headers: &HashMap<String, Vec<String>>, stored: bool) {
         let Ok(url) = url::Url::parse(response_url) else { return };
         let Some(set) = headers.get("set-cookie") else { return };
         let mut held = self.lock();
@@ -180,6 +260,11 @@ impl CrawlCookies {
                 continue;
             }
             held.cookies.remove(&slot);
+            if stored {
+                held.unsynced.remove(&slot);
+            } else {
+                held.pend(slot.clone(), cookie.clone(), true, None);
+            }
             held.invalidated.insert(slot, cookie);
         }
     }
@@ -189,47 +274,50 @@ impl CrawlCookies {
     }
 }
 
+#[cfg(test)]
 fn store_browser_cookie(store: &crate::net::cookie::PolicyCookieStore, cookie: &BrowserCookie, deleted: bool) {
-    store_browser_cookie_with_origin(store, cookie, deleted, cookie.params.secure == Some(true));
+    let change = if deleted { Change::ResponseDeletion } else { Change::Set };
+    store.write_cookies(&Vec::from_iter(browser_cookie_write(cookie, change)));
 }
 
-fn store_browser_cookie_with_origin(
-    store: &crate::net::cookie::PolicyCookieStore,
-    cookie: &BrowserCookie,
-    deleted: bool,
-    secure_origin: bool,
-) {
-    use reqwest::cookie::CookieStore as _;
+/// How a cookie changed.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Change {
+    Set,
+    /// Chrome took the deletion, so it has already refused one an insecure origin may not make.
+    PageDeletion,
+    /// A response's deletion, which the store still has to judge by the response's origin.
+    ResponseDeletion,
+}
+
+/// The HTTP store write of `cookie`. It is admitted as a secure origin when the cookie is
+/// `Secure` or Chrome records that a secure origin set it.
+fn browser_cookie_write(cookie: &BrowserCookie, change: Change) -> Option<CookieWrite> {
     let params = &cookie.params;
     // ~keep HTTP has no top-level partition context; never widen a partitioned cookie.
     if params.partition_key.is_some() {
-        return;
+        return None;
     }
+    let deleted = change != Change::Set;
+    let secure_origin = params.secure == Some(true)
+        || params.source_scheme == Some(CookieSourceScheme::Secure)
+        || change == Change::PageDeletion;
     let domain = params.domain.as_deref().unwrap_or_default();
     let mut url = if let Some(source) = params.url.as_deref() {
-        let Ok(url) = url::Url::parse(source) else { return };
-        url
+        url::Url::parse(source).ok()?
     } else {
         let bare = domain.trim_start_matches('.');
         if bare.is_empty() {
-            return;
+            return None;
         }
-        let scheme = if params.secure == Some(true) || secure_origin {
-            "https"
-        } else {
-            "http"
-        };
+        let scheme = if secure_origin { "https" } else { "http" };
         let host = if bare.contains(':') && !bare.starts_with('[') {
             format!("[{bare}]")
         } else {
             bare.to_owned()
         };
-        let Ok(mut parsed) = url::Url::parse(&format!("{scheme}://cookie.invalid/")) else {
-            return;
-        };
-        if parsed.set_host(Some(&host)).is_err() {
-            return;
-        }
+        let mut parsed = url::Url::parse(&format!("{scheme}://cookie.invalid/")).ok()?;
+        parsed.set_host(Some(&host)).ok()?;
         parsed
     };
     if secure_origin && url.scheme() == "http" && !secure_cookie_source(&url) {
@@ -262,16 +350,20 @@ fn store_browser_cookie_with_origin(
             .unwrap_or(0.0);
         raw.push_str(&format!("; Max-Age={:.0}", (*expiry.inner() - now).floor().max(0.0)));
     }
-    if let Ok(header) = reqwest::header::HeaderValue::from_str(&raw) {
-        store.set_cookies(&mut std::iter::once(&header), &url);
-    }
+    Some(CookieWrite {
+        slot: Slot::of(cookie).store_slot(),
+        url,
+        header: reqwest::header::HeaderValue::from_str(&raw).ok()?,
+        expected: None,
+    })
 }
 
 /// Merge only the cookies changed by a Chromiumoxide Auto render (new, modified, or deleted
 /// relative to `before`) back into `store`, scoped to the rendered page's hosts (`requested`
 /// and `final_url`). Unchanged cookies are untouched so their original HTTP-store metadata stays
 /// intact; partitioned cookies are ignored. `seed` is what the render was given from `store`: a
-/// cookie an external browser already held, and a stored slot outside `seed`, are left alone.
+/// cookie an external browser already held, a stored slot outside `seed`, and a slot another
+/// request has written or deleted since the seed, are left alone.
 pub(crate) fn sync_http_store_delta(
     store: &crate::net::cookie::PolicyCookieStore,
     seed: &[BrowserCookie],
@@ -286,11 +378,18 @@ pub(crate) fn sync_http_store_delta(
     }
     let identity = |cookie: &BrowserCookie| {
         let slot = Slot::of(cookie);
-        let path = slot.path.as_deref().unwrap_or("/");
-        let store_slot = StoreSlot::new(slot.site.as_deref().unwrap_or_default(), path, &slot.name);
-        (store_slot, slot)
+        (slot.store_slot(), slot)
     };
-    let merge = plan_cookie_merge(store, seed, before, after, identity, |a, b| a.params == b.params);
+    let merge = plan_cookie_merge(seed, before, after, identity, |a, b| a.params == b.params);
+    let seeded: HashMap<StoreSlot, &str> = seed
+        .iter()
+        .map(|cookie| (Slot::of(cookie).store_slot(), cookie.params.value.as_str()))
+        .collect();
+    let write = |cookie: &BrowserCookie, change: Change| {
+        let mut write = browser_cookie_write(cookie, change)?;
+        write.expected = Some(vec![seeded.get(&write.slot).map(|value| (*value).to_owned())]);
+        Some(write)
+    };
     let in_hosts = |cookie: &BrowserCookie| {
         Slot::of(cookie)
             .site
@@ -299,15 +398,14 @@ pub(crate) fn sync_http_store_delta(
 
     // ~keep Deletions go first: the store keys a host-only and a domain cookie by one domain
     // ~keep string, so a later deletion would expire the cookie that replaced the deleted one.
-    for cookie in merge.deletions.into_iter().filter(|cookie| in_hosts(cookie)) {
-        store_browser_cookie(store, cookie, true);
-    }
-    for (cookie, previous) in merge.upserts {
-        if in_hosts(cookie) {
-            let before_was_secure = previous.is_some_and(|previous| previous.params.secure == Some(true));
-            store_browser_cookie_with_origin(store, cookie, false, before_was_secure);
-        }
-    }
+    let deletions = merge.deletions.into_iter().map(|cookie| (cookie, Change::PageDeletion));
+    let upserts = merge.upserts.into_iter().map(|cookie| (cookie, Change::Set));
+    let writes: Vec<CookieWrite> = deletions
+        .chain(upserts)
+        .filter(|(cookie, _)| in_hosts(cookie))
+        .filter_map(|(cookie, change)| write(cookie, change))
+        .collect();
+    store.write_cookies(&writes);
 }
 
 fn cookie_hosts(requested: &str, final_url: &str) -> Vec<String> {

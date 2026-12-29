@@ -144,7 +144,7 @@ fn print_batch_scrape(results: &BatchScrapeResults, format: &str) {
                 emit(&format!("---\nURL: {}\n---\n{}\n", entry.url, md.content));
             }
             if let Some(ref e) = entry.error {
-                tracing::error!(url = %entry.url, error = %e, "scrape failed");
+                tracing::error!(url = %crawlberg::net::redact::redact_url_for_log(&entry.url), error = %crawlberg::net::redact::redact_urls_in_text(&e.to_string()), "scrape failed");
             }
         }
     } else {
@@ -163,7 +163,7 @@ fn print_batch_crawl(results: &BatchCrawlResults, format: &str) {
                 emit_batch_crawl_pages(&entry.url, &r.pages);
             }
             if let Some(ref e) = entry.error {
-                tracing::error!(url = %entry.url, error = %e, "crawl failed");
+                tracing::error!(url = %crawlberg::net::redact::redact_url_for_log(&entry.url), error = %crawlberg::net::redact::redact_urls_in_text(&e.to_string()), "crawl failed");
             }
         }
     } else {

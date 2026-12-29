@@ -170,7 +170,7 @@ impl ModuleLoader for BrowserModuleLoader {
                     ssrf.validate_remote_resolution(&current)
                         .map_err(|error| io_err(format!("Module {current} blocked by SSRF policy: {error}")))?;
                 }
-                tracing::debug!(url = %current, proxy_route = route.as_str(), "loading ES module");
+                tracing::debug!(url = %crate::redact::redact_url_for_log(current.as_str()), proxy_route = route.as_str(), "loading ES module");
                 let client = builder.build().map_err(|e| io_err(format!("HTTP client error: {e}")))?;
                 let mut request = client
                     .get(current.as_str())
