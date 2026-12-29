@@ -279,7 +279,7 @@ impl CrawlEngine {
     #[tracing::instrument(
         name = "crawl.engine.interact",
         skip_all,
-        fields(url.full = %seed, action_count = actions.len())
+        fields(url.full = %crate::net::redact::redact_url_for_log(seed.as_str()), action_count = actions.len())
     )]
     async fn interact_seed(
         &self,
@@ -296,7 +296,7 @@ impl CrawlEngine {
     }
 
     /// Map an admitted seed URL. See [`CrawlEngine::map`].
-    #[tracing::instrument(name = "crawl.engine.map", skip_all, fields(url.full = %seed))]
+    #[tracing::instrument(name = "crawl.engine.map", skip_all, fields(url.full = %crate::net::redact::redact_url_for_log(seed.as_str())))]
     async fn map_seed(&self, seed: &SeedUrl) -> Result<MapResult, CrawlError> {
         self.config.validate()?;
         crate::map::map(self, seed).await
@@ -384,7 +384,7 @@ mod tests {
         let engine = CrawlEngine::builder().build().expect("engine build must not fail");
 
         let _guard = tracing::subscriber::set_default(subscriber);
-        let _ = engine.scrape("http://user:hunter2@127.0.0.1:1/").await;
+        let _ = engine.scrape("http://user:hunter2@127.0.0.1:1/?token=qsecret").await;
         drop(_guard);
 
         let values = captured.values("crawl.engine.scrape", "url.full");
@@ -394,6 +394,10 @@ mod tests {
         assert!(
             !value.contains("hunter2"),
             "redacted url.full must not leak the password, got {value}"
+        );
+        assert!(
+            !value.contains("qsecret"),
+            "redacted url.full must not leak a query value, got {value}"
         );
         assert!(
             value.contains("127.0.0.1"),

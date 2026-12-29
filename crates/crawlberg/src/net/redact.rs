@@ -59,7 +59,6 @@ pub fn redact_url_credentials(input: &str) -> String {
 /// Retains the scheme, host, port, and path so log lines identify the route while omitting
 /// userinfo, query values (including bare query tokens), and fragments. Fails closed to
 /// [`REDACTED_PLACEHOLDER`] when `input` does not parse as a single URL with a host.
-#[cfg(any(test, feature = "browser-chromiumoxide", feature = "browser-native"))]
 #[must_use]
 pub(crate) fn redact_url_for_log(input: &str) -> String {
     let Ok(mut url) = url::Url::parse(input) else {

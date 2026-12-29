@@ -207,7 +207,7 @@ impl Page {
             let Some(full_url) = self.resolve_subresource_url(href) else {
                 tracing::debug!(
                     "skipping unparseable <link rel=stylesheet href>: page={} href_len={}",
-                    self.url_string(),
+                    crate::redact::redact_url_for_log(&self.url_string()),
                     href.len(),
                 );
                 continue;
@@ -215,13 +215,16 @@ impl Page {
             if !subresource_allowed(self.url.as_ref(), &full_url) {
                 tracing::warn!(
                     "blocking cross-scheme <link rel=stylesheet href>: page={} href={}",
-                    self.url_string(),
-                    full_url,
+                    crate::redact::redact_url_for_log(&self.url_string()),
+                    crate::redact::redact_url_for_log(&full_url),
                 );
                 continue;
             }
             if self.should_block_url(&full_url) {
-                tracing::info!("Blocked stylesheet by interception: {}", full_url);
+                tracing::info!(
+                    "Blocked stylesheet by interception: {}",
+                    crate::redact::redact_url_for_log(&full_url)
+                );
                 continue;
             }
             allowed.push(full_url);
@@ -433,5 +436,85 @@ mod redirect_error_tests {
                 error => panic!("unexpected redirect error: {error:?}"),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod stylesheet_log_tests {
+    use super::*;
+    use crate::context::BrowserContext;
+    use crate::net::ssrf::SsrfValidator;
+    use std::sync::{Arc, Mutex};
+    use tracing::field::{Field, Visit};
+    use tracing::span::{Attributes, Id, Record};
+    use tracing::subscriber::Interest;
+
+    #[derive(Debug)]
+    struct AllowAll;
+
+    #[async_trait::async_trait]
+    impl SsrfValidator for AllowAll {
+        async fn validate(&self, _url: &Url) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn validate_remote_resolution(&self, _url: &Url) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    #[derive(Clone, Default)]
+    struct Events(Arc<Mutex<String>>);
+
+    impl Visit for Events {
+        fn record_debug(&mut self, _field: &Field, value: &dyn std::fmt::Debug) {
+            self.0.lock().expect("events").push_str(&format!("{value:?}\n"));
+        }
+    }
+
+    impl tracing::Subscriber for Events {
+        fn register_callsite(&self, _metadata: &'static tracing::Metadata<'static>) -> Interest {
+            Interest::sometimes()
+        }
+
+        fn enabled(&self, _metadata: &tracing::Metadata<'_>) -> bool {
+            true
+        }
+
+        fn new_span(&self, _span: &Attributes<'_>) -> Id {
+            Id::from_u64(1)
+        }
+
+        fn record(&self, _span: &Id, _values: &Record<'_>) {}
+
+        fn record_follows_from(&self, _span: &Id, _follows: &Id) {}
+
+        fn event(&self, event: &tracing::Event<'_>) {
+            event.record(&mut self.clone());
+        }
+
+        fn enter(&self, _span: &Id) {}
+
+        fn exit(&self, _span: &Id) {}
+    }
+
+    #[test]
+    fn a_blocked_stylesheet_warning_omits_query_values() {
+        let context = BrowserContext::with_ssrf("test".to_string(), None, false, None, Arc::new(AllowAll), false)
+            .expect("no proxy, so the context must build");
+        let mut page = Page::new("page-1".to_string(), Arc::new(context));
+        page.url = Some(Url::parse("http://example.test/page?sig=pagesecret").expect("page URL"));
+        let dom = parse_html(r#"<link rel="stylesheet" href="file:///a.css?sig=hrefsecret">"#);
+        let events = Events::default();
+
+        let allowed = tracing::subscriber::with_default(events.clone(), || page.allowed_stylesheet_urls(&dom));
+
+        assert!(allowed.is_empty());
+        let logged = events.0.lock().expect("events").clone();
+        assert!(logged.contains("blocking cross-scheme"), "got: {logged}");
+        assert!(
+            !logged.contains("pagesecret") && !logged.contains("hrefsecret"),
+            "got: {logged}"
+        );
     }
 }

@@ -191,7 +191,10 @@ impl SeedSchedule {
         match outcome {
             Ok((activity, (mut engine, seed))) => {
                 let span = if tx.is_none() {
-                    tracing::info_span!("crawl.engine.crawl", url.full = %seed)
+                    tracing::info_span!(
+                        "crawl.engine.crawl",
+                        url.full = %crate::net::redact::redact_url_for_log(seed.as_str())
+                    )
                 } else {
                     tracing::Span::none()
                 };

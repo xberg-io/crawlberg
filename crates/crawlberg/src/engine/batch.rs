@@ -110,7 +110,7 @@ impl CrawlEngine {
     }
 
     /// Crawl an admitted seed URL. See [`CrawlEngine::crawl`].
-    #[tracing::instrument(name = "crawl.engine.crawl", skip_all, fields(url.full = %seed))]
+    #[tracing::instrument(name = "crawl.engine.crawl", skip_all, fields(url.full = %crate::net::redact::redact_url_for_log(seed.as_str())))]
     async fn crawl_seed(&self, seed: &SeedUrl) -> Result<CrawlResult, CrawlError> {
         self.for_one_crawl().crawl_with_sender(seed, None).await
     }
