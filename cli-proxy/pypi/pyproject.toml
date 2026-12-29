@@ -28,7 +28,8 @@ classifiers = [
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
 ]
-urls.Homepage = "https://github.com/xberg-io/crawlberg"
+urls.Documentation = "https://docs.crawlberg.xberg.io"
+urls.Homepage = "https://docs.crawlberg.xberg.io"
 urls.Issues = "https://github.com/xberg-io/crawlberg/issues"
 urls.Repository = "https://github.com/xberg-io/crawlberg.git"
 scripts.crawlberg = "crawlberg_cli.cli:main"

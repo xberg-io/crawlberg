@@ -1,6 +1,7 @@
 [package]
 include = [
     "/Cargo.toml",
+    "/LICENSE",
     "/Cargo.lock",
     "/src/**",
 ]
@@ -12,6 +13,11 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 description = "Command-line web crawler and scraper"
+homepage.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["command-line-utilities", "web-programming"]
 
 # ~keep cargo-binstall support: release assets use a `crawlberg-cli-` prefix that
 # ~keep doesn't match binstall's default naming, so pin the URL and bin-dir explicitly.

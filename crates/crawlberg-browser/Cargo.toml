@@ -1,6 +1,7 @@
 [package]
 include = [
   "/Cargo.toml",
+  "/LICENSE",
   "/Cargo.lock",
   "/src/**",
   "/NOTICE",
@@ -19,6 +20,10 @@ authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
 description = "Internal headless-browser fallback used by the crawlberg crawler. Not intended for direct use."
+documentation.workspace = true
+readme = "README.md"
+keywords = ["crawl", "browser", "headless", "scrape"]
+categories = ["web-programming"]
 
 [features]
 default = []

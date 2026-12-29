@@ -1,6 +1,7 @@
 [package]
 include = [
     "/Cargo.toml",
+    "/LICENSE",
     "/Cargo.lock",
     "/src/**",
     "/README.md",
@@ -13,6 +14,10 @@ authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
 description = "Configurable HTTP-based BypassProvider implementations for crawlberg, driven by per-vendor YAML configs."
+documentation.workspace = true
+readme = "README.md"
+keywords = ["crawl", "scrape", "web", "bypass"]
+categories = ["web-programming", "network-programming"]
 
 [dependencies]
 async-trait = { workspace = true }
