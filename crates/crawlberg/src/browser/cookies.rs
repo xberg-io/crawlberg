@@ -37,7 +37,8 @@ struct Held {
     invalidated: HashMap<Slot, BrowserCookie>,
     /// The changes the HTTP store does not have yet.
     unsynced: HashMap<Slot, Pending>,
-    /// What this crawl last wrote into each slot of the HTTP store, `None` for a deletion.
+    /// What this crawl last wrote into each slot of the HTTP store, `None` for a deletion: by a
+    /// copy of its cookies, or by a response of its own HTTP requests.
     written: HashMap<StoreSlot, Option<String>>,
 }
 
@@ -67,10 +68,12 @@ impl Held {
     }
 
     /// Note a change to copy into the HTTP store. A page's change on top of one not yet copied
-    /// keeps the value the first page was given, which is what the store can still hold.
+    /// keeps the value the first page was given, which is what the store can still hold. A change
+    /// on top of a response the store has not seen is written without a check, like the response.
     fn pend(&mut self, slot: Slot, cookie: BrowserCookie, deleted: bool, given: Option<Option<String>>) {
         let given = match (self.unsynced.remove(&slot), given) {
             (Some(Pending { given: Some(first), .. }), Some(_)) => Some(first),
+            (Some(Pending { given: None, .. }), Some(_)) => None,
             (_, given) => given,
         };
         self.unsynced.insert(slot, Pending { cookie, deleted, given });
@@ -229,6 +232,8 @@ impl CrawlCookies {
             held.invalidated.remove(&slot);
             if stored {
                 held.unsynced.remove(&slot);
+                held.written
+                    .insert(slot.store_slot(), Some(cookie.params.value.clone()));
             } else {
                 held.pend(slot.clone(), cookie.clone(), false, None);
             }
@@ -262,6 +267,7 @@ impl CrawlCookies {
             held.cookies.remove(&slot);
             if stored {
                 held.unsynced.remove(&slot);
+                held.written.insert(slot.store_slot(), None);
             } else {
                 held.pend(slot.clone(), cookie.clone(), true, None);
             }

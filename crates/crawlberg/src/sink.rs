@@ -121,11 +121,28 @@ mod tests {
         assert_eq!(sink.len(), 1);
     }
 
-    #[tokio::test]
-    async fn tracing_sink_does_not_error() {
-        let sink = TracingEventSink;
-        let event = CrawlEvent::Complete { pages_crawled: 0 };
-        sink.emit(event).await;
+    // ~keep The one test that reaches the sink's callsite, as `capture_events` requires.
+    #[test]
+    fn tracing_sink_logs_page_and_error_events_without_url_secrets() {
+        const URL: &str = "https://user:hunter2@example.com/a?token=hunter2";
+        let events = [
+            CrawlEvent::Page {
+                result: std::sync::Arc::new(crate::types::CrawlPageResult {
+                    url: URL.to_owned(),
+                    ..Default::default()
+                }),
+            },
+            CrawlEvent::Error {
+                url: URL.to_owned(),
+                error: format!("request to {URL} failed"),
+            },
+        ];
+        for event in events {
+            let ((), fields) = crate::tracing_capture::capture_events(|| {
+                futures::executor::block_on(TracingEventSink.emit(event));
+            });
+            crate::tracing_capture::assert_logged_without_secret(&fields, "hunter2", "example.com/a");
+        }
     }
 
     #[tokio::test]

@@ -116,3 +116,37 @@ fn a_bypass_response_cookie_reaches_the_store_once() {
     crawl.sync_http_store(&store);
     assert_eq!(stored_pairs(&store), Vec::<String>::new());
 }
+
+#[test]
+fn a_bypass_response_cookie_reaches_the_store_after_a_page_has_held_it() {
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    let crawl = CrawlCookies::default();
+    crawl.absorb_bypass_response("https://example.com/private/a", &set_cookie(&["sid=1; Path=/private"]));
+    let given = crawl.given();
+
+    // ~keep The browser's copy of the cookie has attributes the response did not set.
+    crawl.absorb(&given, &[on_path("sid", "1", "/private")]);
+    crawl.sync_http_store(&store);
+
+    assert_eq!(stored_pairs(&store), ["sid=1"]);
+}
+
+#[test]
+fn a_crawl_page_overwrites_what_an_http_response_of_the_same_crawl_stored() {
+    let store = crate::net::cookie::PolicyCookieStore::default();
+    let crawl = CrawlCookies::default();
+    crawl.absorb(&[], &[on_path("sid", "2", "/private")]);
+    crawl.sync_http_store(&store);
+    let given = crawl.given();
+    set_in(&store, "sid=3; Path=/private");
+    crawl.absorb_http_response("https://example.com/private/a", &set_cookie(&["sid=3; Path=/private"]));
+
+    crawl.absorb(&given, &[on_path("sid", "4", "/private")]);
+    crawl.sync_http_store(&store);
+    assert_eq!(stored_pairs(&store), ["sid=4"]);
+
+    let next = crawl.given();
+    crawl.absorb(&next, &[on_path("sid", "5", "/private")]);
+    crawl.sync_http_store(&store);
+    assert_eq!(stored_pairs(&store), ["sid=5"]);
+}

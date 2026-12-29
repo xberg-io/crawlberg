@@ -26,7 +26,7 @@ fn emit(text: &str) {
 
 /// Log `error` and terminate with the CLI's failure exit code.
 fn exit_with_error(error: &dyn std::fmt::Display) -> ! {
-    tracing::error!("{error}");
+    tracing::error!("{}", crawlberg::net::redact::redact_urls_in_text(&error.to_string()));
     std::process::exit(1);
 }
 
