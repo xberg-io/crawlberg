@@ -16,8 +16,8 @@ use crawlberg::{
     interact, scrape,
 };
 use futures::StreamExt;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+use tokio::net::TcpListener;
 use tokio_rustls::TlsAcceptor;
 use tokio_rustls::rustls::ServerConfig;
 use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -92,7 +92,10 @@ async fn answer_one(listener: TcpListener, response: String) -> String {
 
 /// Answer every command of one CDP client with a result that lists no target.
 #[allow(clippy::result_large_err, reason = "the callback signature of tungstenite")]
-async fn serve_cdp(stream: TcpStream, seen: Arc<Mutex<Vec<Option<String>>>>) {
+async fn serve_cdp<S>(stream: S, seen: Arc<Mutex<Vec<Option<String>>>>)
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
     let record = |request: &Request, response: Response| -> Result<Response, ErrorResponse> {
         let authorization = request
             .headers()
@@ -184,7 +187,7 @@ async fn a_redirect_and_the_logs_get_no_header() {
 
 /// A server certificate for `127.0.0.1`, not a CA's, that an authority no trust store holds
 /// signed. It is the test material of the vendored driver.
-fn untrusted_acceptor() -> TlsAcceptor {
+fn test_acceptor() -> TlsAcceptor {
     // ~keep ring is deprecated only for lacking post-quantum algorithms; this dev-dependency enables no other.
     #[allow(deprecated)]
     let provider = Arc::new(tokio_rustls::rustls::crypto::ring::default_provider());
@@ -206,7 +209,7 @@ fn untrusted_acceptor() -> TlsAcceptor {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_wss_endpoint_with_an_untrusted_certificate_is_refused() {
     let (server, address) = listener().await;
-    let acceptor = untrusted_acceptor();
+    let acceptor = test_acceptor();
     let server = tokio::spawn(async move {
         let (stream, _) = server.accept().await.expect("client");
         acceptor.accept(stream).await.map(drop)
@@ -225,6 +228,78 @@ async fn a_wss_endpoint_with_an_untrusted_certificate_is_refused() {
         .expect("the endpoint must be called")
         .expect("server");
     assert!(tls.is_err(), "no request may follow a refused certificate");
+}
+
+/// The platform verifier reads its roots from `SSL_CERT_FILE` on Unix other than Apple's, so the
+/// test runs itself again with that variable naming the test authority.
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wss_endpoint_with_a_trusted_certificate_gets_the_headers() {
+    use base64::Engine as _;
+
+    const CHILD: &str = "CRAWLBERG_TEST_TRUSTED_WSS";
+    if std::env::var_os(CHILD).is_none() {
+        let authority = base64::engine::general_purpose::STANDARD.encode(include_bytes!(
+            "../../../vendor/crawlberg-chromiumoxide/src/test_tls/ca.der"
+        ));
+        let lines: Vec<&str> = authority
+            .as_bytes()
+            .chunks(64)
+            .map(|line| std::str::from_utf8(line).expect("base64 is ASCII"))
+            .collect();
+        let roots = tempfile::NamedTempFile::new().expect("root file");
+        std::fs::write(
+            roots.path(),
+            format!(
+                "-----BEGIN CERTIFICATE-----\n{}\n-----END CERTIFICATE-----\n",
+                lines.join("\n")
+            ),
+        )
+        .expect("write the root file");
+        let output = std::process::Command::new(std::env::current_exe().expect("test executable"))
+            .args(["--exact", "a_wss_endpoint_with_a_trusted_certificate_gets_the_headers"])
+            .env(CHILD, "1")
+            .env("SSL_CERT_FILE", roots.path())
+            .env_remove("SSL_CERT_DIR")
+            .output()
+            .expect("run the test again");
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        assert!(
+            output.status.success() && stdout.contains("1 passed"),
+            "{stdout}\n{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        return;
+    }
+
+    let (server, address) = listener().await;
+    let acceptor = test_acceptor();
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let recorded = Arc::clone(&seen);
+    tokio::spawn(async move {
+        while let Ok((stream, _)) = server.accept().await {
+            let acceptor = acceptor.clone();
+            let recorded = Arc::clone(&recorded);
+            tokio::spawn(async move {
+                let stream = acceptor.accept(stream).await.expect("TLS handshake");
+                serve_cdp(stream, recorded).await;
+            });
+        }
+    });
+
+    let pool = pool_at(format!("wss://{address}/devtools/browser/fake"), "s3cr3t-trusted");
+    tokio::time::timeout(WAIT, pool.warm())
+        .await
+        .expect("warm must end")
+        .expect("a trusted wss endpoint must be accepted");
+
+    let seen = seen.lock().expect("handshakes").clone();
+    let expected = Some("Bearer s3cr3t-trusted".to_owned());
+    assert_eq!(
+        seen,
+        [expected.clone(), expected],
+        "the connection of the driver and that of the child-target controller"
+    );
 }
 
 async fn page_server() -> MockServer {

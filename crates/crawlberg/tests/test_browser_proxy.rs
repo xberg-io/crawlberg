@@ -6,6 +6,9 @@
 //! the page names which proxy. Requires a real Chrome binary and is gated behind
 //! the `browser` feature; skipped (not failed) when Chrome is unavailable, like the other
 //! browser tests.
+//!
+//! The tests run one at a time: with a Chrome per test in parallel, the macOS runner timed out
+//! on a browser command and saw Chrome crash (#833).
 
 #![cfg(feature = "browser")]
 
@@ -137,6 +140,7 @@ fn requests_for(seen: &Seen, target: &str) -> Vec<String> {
 }
 
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn a_chrome_render_goes_through_the_browser_proxy() {
     let (address, seen) = spawn_proxy().await;
     let Some(result) = render(
@@ -161,6 +165,7 @@ async fn a_chrome_render_goes_through_the_browser_proxy() {
 }
 
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn two_crawls_on_one_pool_each_go_through_their_own_proxy() {
     let (address_a, seen_a) = spawn_named_proxy("served-by-proxy-a").await;
     let (address_b, seen_b) = spawn_named_proxy("served-by-proxy-b").await;
@@ -203,6 +208,7 @@ async fn two_crawls_on_one_pool_each_go_through_their_own_proxy() {
 }
 
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn an_interact_session_goes_through_the_proxy() {
     let (address, seen) = spawn_proxy().await;
     let engine = create_engine(Some(render_config(proxy_at(address, None, None)))).expect("engine must build");
@@ -231,6 +237,7 @@ async fn an_interact_session_goes_through_the_proxy() {
 }
 
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn a_chrome_proxy_with_credentials_is_refused_before_chrome_starts() {
     let (address, seen) = spawn_proxy().await;
     for (label, crawl_proxy, browser_proxy) in [
@@ -274,6 +281,7 @@ async fn a_chrome_proxy_with_credentials_is_refused_before_chrome_starts() {
 }
 
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn a_parked_page_is_not_reused_for_a_crawl_with_another_proxy() {
     let (address_a, seen_a) = spawn_named_proxy("served-by-proxy-a").await;
     let (address_b, seen_b) = spawn_named_proxy("served-by-proxy-b").await;
@@ -315,6 +323,7 @@ async fn a_parked_page_is_not_reused_for_a_crawl_with_another_proxy() {
 }
 
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn a_render_and_an_interact_session_on_a_connected_chrome_go_through_the_proxy() {
     let name = "a_render_and_an_interact_session_on_a_connected_chrome_go_through_the_proxy";
     let profile = tempfile::tempdir().expect("a temp profile directory");
@@ -369,6 +378,7 @@ async fn loopback_target() -> String {
 /// Chrome sends loopback requests direct unless told not to, for a launch flag and for a
 /// browser context alike.
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn a_loopback_page_goes_through_the_proxy_on_a_launch_and_in_a_pool() {
     let name = "a_loopback_page_goes_through_the_proxy_on_a_launch_and_in_a_pool";
     let (address, seen) = spawn_proxy().await;
@@ -399,6 +409,7 @@ async fn a_loopback_page_goes_through_the_proxy_on_a_launch_and_in_a_pool() {
 }
 
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn a_chrome_render_with_only_the_crawl_wide_proxy_goes_through_it() {
     let (address, seen) = spawn_proxy().await;
     let mut config = render_config(proxy_at(address, None, None));
@@ -518,6 +529,7 @@ fn assert_refused_in_the_proxy_context(
 /// A pooled page opens in a browser context made with the crawl's proxy, and the SSRF check
 /// still refuses its requests to a denied address.
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn the_ssrf_check_refuses_a_request_from_a_page_in_a_pooled_proxy_context() {
     let name = "the_ssrf_check_refuses_a_request_from_a_page_in_a_pooled_proxy_context";
     let (denied, accepted) = denied_listener().await;
@@ -538,6 +550,7 @@ async fn the_ssrf_check_refuses_a_request_from_a_page_in_a_pooled_proxy_context(
 /// ~keep A browser reached through `browser.endpoint` is rejected before its proxy or a denied
 /// ~keep address receives a request when the SSRF policy requires IP-level enforcement.
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn the_ssrf_check_rejects_a_connected_proxy_context_that_cannot_enforce_ip_denials() {
     let (denied, accepted) = denied_listener().await;
     let (address, seen) = spawn_proxy_with_image(denied.clone()).await;
@@ -591,6 +604,7 @@ async fn launch_endpoint_chrome(
 /// `--no-proxy-server`, `--proxy-pac-url` or `--proxy-auto-detect`) never replaces the configured
 /// proxy: every entry point sends a remote page and a loopback page through it.
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn a_caller_proxy_flag_never_replaces_the_configured_proxy() {
     let name = "a_caller_proxy_flag_never_replaces_the_configured_proxy";
     let (configured, seen) = spawn_named_proxy("served-by-the-configured-proxy").await;
@@ -679,6 +693,7 @@ async fn a_caller_proxy_flag_never_replaces_the_configured_proxy() {
 /// A launched Chrome, for a one-shot render and for an interact session, sends its pages
 /// through the proxy, and the SSRF check still refuses their requests to a denied address.
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn the_ssrf_check_refuses_a_request_from_a_launched_page_behind_the_proxy() {
     let name = "the_ssrf_check_refuses_a_request_from_a_launched_page_behind_the_proxy";
     for entry in ["one-shot launch", "interact launch"] {
@@ -735,6 +750,7 @@ async fn open_and_close_foreign_tabs(
 }
 
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn an_external_owners_tab_teardown_does_not_abort_a_proxy_interaction() {
     const FOREIGN_TABS: usize = 200;
     const INTERACTIONS: usize = 5;
@@ -848,6 +864,7 @@ async fn foreign_targets_are_absent(
 }
 
 #[tokio::test]
+#[serial_test::serial(browser_proxy)]
 async fn a_foreign_close_barrier_waits_for_the_target_to_disappear() {
     use chromiumoxide::cdp::browser_protocol::target::{CloseTargetParams, CreateTargetParams};
     let profile = tempfile::tempdir().expect("profile");
