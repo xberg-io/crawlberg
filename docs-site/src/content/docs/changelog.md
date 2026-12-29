@@ -12,7 +12,7 @@ All notable changes to crawlberg are documented here.
 
 - `browser.endpoint_headers`, a list of lines such as `Authorization: Bearer <token>`, is sent with the WebSocket
   handshake to `browser.endpoint` (#827). `BrowserPoolConfig` has the same field. Only the operator can set it, the values
-  are redacted in `Debug`, the handshake that carries them is not traced, and a redirect does not receive them.
+  are redacted in `Debug`, no `log` or `tracing` record carries them, and a redirect does not receive them.
 
 ### Changed
 
@@ -22,6 +22,8 @@ All notable changes to crawlberg are documented here.
 
 ### Fixed
 
+- The `url.full` field of the crawl, scrape, map and interact spans, and the native browser's stylesheet log lines,
+  no longer carry the credentials, query or fragment of a URL.
 - `scrape()` and `batch_scrape()` in `BrowserMode::Auto` now render a page whose `js_render_hint` is true, as
   documented (#826). The browser is used for a 2xx HTML response when the dispatch strategy reaches it; a failed
   render returns the HTTP result, and an SSRF refusal is an error. `crawl()` does not render on the hint.

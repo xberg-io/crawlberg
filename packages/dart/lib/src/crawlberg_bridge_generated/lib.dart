@@ -751,8 +751,8 @@ class BrowserConfig {
   /// `Authorization: Bearer <token>`. Default: none.
   ///
   /// The values are credentials. They are sent to `endpoint` only: a redirect is an error, and
-  /// the handshake that carries them is not traced. An application that collects `log`
-  /// records without `tracing` must keep the `tungstenite` target below trace level.
+  /// no `log` or `tracing` record carries them. A `browser_pool` that the caller supplies
+  /// connects with its own `BrowserPoolConfig::endpoint_headers`, not with these.
   ///
   /// Rejected: headers without `endpoint`, an entry with no colon, a name or value that HTTP
   /// does not allow, a name given twice (in any case), and the names the handshake sets itself (`Host`,

@@ -338,14 +338,15 @@ pub struct BrowserConfig {
     /// `Authorization: Bearer <token>`. Default: none.
     ///
     /// The values are credentials. They are sent to `endpoint` only: a redirect is an error, and
-    /// the handshake that carries them is not traced. An application that collects `log`
-    /// records without `tracing` must keep the `tungstenite` target below trace level.
+    /// no `log` or `tracing` record carries them. A `browser_pool` that the caller supplies
+    /// connects with its own `BrowserPoolConfig::endpoint_headers`, not with these.
     ///
     /// Rejected: headers without `endpoint`, an entry with no colon, a name or value that HTTP
     /// does not allow, a name given twice (in any case), and the names the handshake sets itself (`Host`,
     /// `Connection`, `Upgrade`, `Content-Length`, `Transfer-Encoding` and `Sec-WebSocket-*`).
     /// Chromiumoxide backend only.
     #[cfg_attr(alef, alef(sensitive))]
+    #[serde(deserialize_with = "header_lines")]
     pub endpoint_headers: Vec<String>,
 }
 
@@ -448,6 +449,17 @@ impl Default for BrowserConfig {
     }
 }
 
+/// Read `BrowserConfig::endpoint_headers` without quoting a refused input: serde names the
+/// value it did not expect, and here that value can be the credential.
+fn header_lines<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    serde_json::from_value(value)
+        .map_err(|_| serde::de::Error::custom("endpoint_headers must be a list of `Name: value` strings"))
+}
+
 /// Headers that the WebSocket handshake writes itself, or that would change how the server
 /// reads the request.
 const HANDSHAKE_HEADERS: [&str; 5] = ["host", "connection", "upgrade", "content-length", "transfer-encoding"];
@@ -468,7 +480,13 @@ pub(crate) fn endpoint_header_map(section: &str, lines: &[String]) -> Result<Hea
         let name = HeaderName::from_bytes(name.as_bytes())
             .map_err(|_| format!("{entry} holds a name that is not a valid HTTP header name"))?;
         if HANDSHAKE_HEADERS.contains(&name.as_str()) || name.as_str().starts_with("sec-websocket-") {
-            return Err(format!("{entry} must not set {name}; the WebSocket handshake owns it"));
+            // ~keep The part after `sec-websocket-` is the caller's text, so it is not printed.
+            let owned = if HANDSHAKE_HEADERS.contains(&name.as_str()) {
+                name.as_str()
+            } else {
+                "a Sec-WebSocket-* header"
+            };
+            return Err(format!("{entry} must not set {owned}; the WebSocket handshake owns it"));
         }
         let mut value = HeaderValue::from_str(value.trim_matches([' ', '\t']))
             .map_err(|_| format!("{entry} holds a value that HTTP does not allow"))?;
