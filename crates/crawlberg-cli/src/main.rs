@@ -604,7 +604,7 @@ mod tests {
     #[test]
     fn a_logged_error_leaves_out_the_secrets_of_its_addresses() {
         let error = "invalid proxy http://user:pass@proxy.test:8080/?token=s3cret";
-        assert_eq!(redacted(&error), "invalid proxy http://proxy.test:8080/");
+        assert_eq!(redacted(&error), "invalid proxy http://***:***@proxy.test:8080/");
     }
 
     #[test]
