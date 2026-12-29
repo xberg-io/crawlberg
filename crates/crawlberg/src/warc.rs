@@ -159,7 +159,7 @@ impl EventSink for WarcEventSink {
         let body = result.html.as_bytes();
         let mut writer = self.writer.lock().await;
         if let Err(error) = writer.write_response(&result.url, result.status_code, &headers, body, Timestamp::now()) {
-            tracing::error!(url = %result.url, %error, "failed to write WARC response record");
+            tracing::error!(url = %crate::net::redact::redact_url_for_span(&result.url), %error, "failed to write WARC response record");
         }
     }
 }

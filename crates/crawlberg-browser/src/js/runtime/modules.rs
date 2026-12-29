@@ -69,7 +69,11 @@ impl BrowserJsRuntime {
             }
             Ok(Err(e)) => Err(format!("Module evaluation error: {}", e)),
             Err(_) => {
-                tracing::warn!("Module evaluation timed out after {:?}: {}", MODULE_BUDGET, name);
+                tracing::warn!(
+                    "Module evaluation timed out after {:?}: {}",
+                    MODULE_BUDGET,
+                    crate::redact::redact_urls_in_text(name)
+                );
                 Ok(())
             }
         }

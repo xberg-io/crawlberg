@@ -26,6 +26,8 @@ struct CookieEntry {
     /// step 6), not to the host's subdomains.
     host_only: bool,
     expires: Option<u64>,
+    /// An `https` origin set the cookie.
+    secure_source: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -154,6 +156,7 @@ impl CookieJar {
             same_site: attributes.same_site,
             host_only,
             expires: attributes.expires,
+            secure_source: url.scheme() == "https",
         };
 
         cookies.entry(attributes.domain).or_default().insert(entry.key(), entry);
@@ -244,6 +247,7 @@ impl CookieJar {
                 same_site: SameSite::Default,
                 host_only: false,
                 expires: None,
+                secure_source: cookie.secure,
             };
             jar.entry(cookie.domain).or_default().insert(entry.key(), entry);
         }
@@ -322,6 +326,7 @@ impl CookieJar {
             same_site: SameSite::Default,
             host_only: cookie.host_only,
             expires: None,
+            secure_source: cookie.secure,
         };
         let mut cookies = self.cookies.write().unwrap();
         cookies.entry(domain).or_default().insert(entry.key(), entry);
@@ -358,6 +363,7 @@ impl CookieJar {
             same_site,
             host_only: cookie.host_only,
             expires: cookie.expires_unix_secs,
+            secure_source: cookie.secure_source,
         };
         let mut cookies = self.cookies.write().unwrap();
         cookies.entry(domain).or_default().insert(entry.key(), entry);
@@ -391,6 +397,7 @@ impl CookieJar {
                     host_only: entry.host_only,
                     same_site,
                     expires_unix_secs: entry.expires,
+                    secure_source: entry.secure_source,
                 });
             }
         }
@@ -825,6 +832,22 @@ mod tests {
         let url = Url::parse("https://example.com/").unwrap();
         jar.set_cookie("old=gone; Expires=Thu, 01 Jan 2020 00:00:00 GMT", &url);
         assert!(jar.get_cookie_header(&url).is_empty());
+    }
+
+    #[test]
+    fn a_stored_snapshot_records_whether_an_https_origin_set_the_cookie() {
+        let jar = CookieJar::new();
+        jar.set_cookie("tls=1", &Url::parse("https://example.com/").unwrap());
+        jar.set_cookie_from_js("plain=1", &Url::parse("http://example.com/").unwrap());
+
+        let mut sources: Vec<_> = jar
+            .snapshot_stored()
+            .into_iter()
+            .map(|cookie| (cookie.name, cookie.secure_source))
+            .collect();
+        sources.sort();
+
+        assert_eq!(sources, [("plain".to_owned(), false), ("tls".to_owned(), true)]);
     }
 
     #[test]

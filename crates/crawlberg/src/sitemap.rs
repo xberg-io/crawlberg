@@ -497,12 +497,12 @@ fn names_the_sitemap_itself(loc: &str, resolved: &Url, document: Option<&Url>) -
 /// Log a sitemap `<loc>` that failed to parse and is skipped. The `<loc>` is logged by
 /// length only. `source_url` is the document the `<loc>` came from.
 ///
-/// ~keep `redact_url_credentials` returns an address that does not parse unchanged, so a
-/// ~keep `source_url` that does not parse is logged by length only too.
+/// ~keep A `source_url` that does not parse is logged by length only too: redaction would
+/// ~keep leave nothing of it.
 fn log_unparseable_loc(source_url: &str, source_url_parses: bool, loc_len: usize, loc_kind: &'static str) {
     if source_url_parses {
         tracing::debug!(
-            sitemap_url = %crate::net::redact_url_credentials(source_url),
+            sitemap_url = %crate::net::redact::redact_url_for_span(source_url),
             target_len = loc_len,
             loc_kind,
             "sitemap <loc> failed to parse; skipping it"
@@ -527,7 +527,7 @@ fn document_budget_exhausted(sitemap_url: &str, visited: &std::collections::Hash
         return false;
     }
     tracing::warn!(
-        sitemap_url = %crate::net::redact_url_credentials(sitemap_url),
+        sitemap_url = %crate::net::redact::redact_url_for_span(sitemap_url),
         fetched = visited.len(),
         max_documents = MAX_SITEMAP_DOCUMENTS,
         "stopping sitemap walk: fetched the maximum number of sitemap documents"
@@ -626,7 +626,7 @@ async fn process_sitemap_response_inner(
 
     if depth >= MAX_SITEMAP_INDEX_DEPTH {
         tracing::warn!(
-            sitemap_url = %crate::net::redact_url_credentials(document.url),
+            sitemap_url = %crate::net::redact::redact_url_for_span(document.url),
             depth,
             max_depth = MAX_SITEMAP_INDEX_DEPTH,
             "skipping sitemap index tier: max nesting depth exceeded"
@@ -650,7 +650,7 @@ async fn process_sitemap_response_inner(
 
         if !visited.insert(resolved.clone()) {
             tracing::warn!(
-                sitemap_url = %crate::net::redact_url_credentials(&resolved),
+                sitemap_url = %crate::net::redact::redact_url_for_span(&resolved),
                 "skipping sitemap index tier: cycle detected (already visited)"
             );
             continue;

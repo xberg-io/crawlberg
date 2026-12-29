@@ -236,7 +236,7 @@ impl CrawlCache for DiskCache {
 
         if data.len() > MAX_ENTRY_SIZE_BYTES {
             tracing::warn!(
-                url = %page.url,
+                url = %crate::net::redact::redact_url_for_span(&page.url),
                 entry_size_bytes = data.len(),
                 max_entry_size_bytes = MAX_ENTRY_SIZE_BYTES,
                 "skipping disk cache write: entry exceeds size limit"

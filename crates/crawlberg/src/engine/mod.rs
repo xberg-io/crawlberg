@@ -185,8 +185,6 @@ impl CrawlEngine {
         use tower::ServiceBuilder;
 
         let fetch = crate::tower::HttpFetchService::new(client.clone(), self.config.clone());
-        #[cfg(feature = "browser-chromiumoxide")]
-        let fetch = fetch.for_crawl(self.crawl_cookies.clone());
         #[cfg(feature = "browser-native")]
         let fetch = fetch.for_native_crawl(
             (self.config.browser.backend == BrowserBackend::Native)

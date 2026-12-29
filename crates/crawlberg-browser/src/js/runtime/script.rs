@@ -182,12 +182,20 @@ impl BrowserJsRuntime {
                 // ~keep The same tick can also settle this evaluation, so it is checked again before the error wins.
                 match runtime.poll_event_loop(cx, options) {
                     Poll::Pending => {
-                        tracing::warn!("Script error while {} ran: {}", name, error);
+                        tracing::warn!(
+                            "Script error while {} ran: {}",
+                            crate::redact::redact_urls_in_text(name),
+                            crate::redact::redact_urls_in_text(&error.to_string())
+                        );
                         Poll::Pending
                     }
                     Poll::Ready(_) => Poll::Ready(match own.as_mut().poll(cx) {
                         Poll::Ready(settled) => {
-                            tracing::warn!("Script error while {} ran: {}", name, error);
+                            tracing::warn!(
+                                "Script error while {} ran: {}",
+                                crate::redact::redact_urls_in_text(name),
+                                crate::redact::redact_urls_in_text(&error.to_string())
+                            );
                             settled
                         }
                         Poll::Pending => Err(error),

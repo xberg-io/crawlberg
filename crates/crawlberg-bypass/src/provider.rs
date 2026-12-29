@@ -94,7 +94,7 @@ impl BypassProvider for SimpleHttpProvider {
 
     async fn fetch(&self, url: &str) -> Result<BypassResponse, CrawlError> {
         let vendor = self.config.vendor_name.clone();
-        let span = info_span!("bypass.fetch", vendor = %vendor, url = %url);
+        let span = info_span!("bypass.fetch", vendor = %vendor, url = %crawlberg::net::redact::redact_url_for_log(url));
 
         async move {
             let req = self.build_request(url)?;

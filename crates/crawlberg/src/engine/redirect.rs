@@ -1049,7 +1049,7 @@ fn resolved_target(base: &str, target: &str, source: &'static str) -> Option<Url
     let resolved = resolve_redirect(base, target);
     if resolved.is_none() {
         tracing::debug!(
-            current_url = %redact_url_credentials(base),
+            current_url = %crate::net::redact::redact_url_for_span(base),
             target_len = target.len(),
             source,
             "redirect target failed to parse; this source contributes nothing"

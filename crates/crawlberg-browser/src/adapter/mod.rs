@@ -60,6 +60,8 @@ pub struct NativeStoredCookie {
     pub host_only: bool,
     pub same_site: Option<String>,
     pub expires_unix_secs: Option<u64>,
+    /// An `https` origin set the cookie, whether or not it is `Secure`.
+    pub secure_source: bool,
 }
 
 impl std::fmt::Debug for NativeStoredCookie {
@@ -74,6 +76,7 @@ impl std::fmt::Debug for NativeStoredCookie {
             host_only,
             same_site,
             expires_unix_secs,
+            secure_source,
         } = self;
         f.debug_struct("NativeStoredCookie")
             .field("name", name)
@@ -85,6 +88,7 @@ impl std::fmt::Debug for NativeStoredCookie {
             .field("host_only", host_only)
             .field("same_site", same_site)
             .field("expires_unix_secs", expires_unix_secs)
+            .field("secure_source", secure_source)
             .finish()
     }
 }
@@ -761,10 +765,18 @@ fn evaluate_render_eval_script(page: &mut Page, config: &NativeBrowserConfig) ->
         Ok(value) if !value.is_null() => Some(value),
         Ok(_) => None,
         Err(error) => {
-            tracing::debug!("eval_script error for '{}': {}", &script[..script.len().min(80)], error);
+            tracing::debug!("{}", eval_error_message(script, &error.to_string()));
             None
         }
     }
+}
+
+/// The log line for a failed `eval_script`: the start of the script and the error, with the
+/// addresses in both redacted.
+fn eval_error_message(script: &str, error: &str) -> String {
+    let script: String = crate::redact::redact_urls_in_text(script).chars().take(80).collect();
+    let error = crate::redact::redact_urls_in_text(error);
+    format!("eval_script error for '{script}': {error}")
 }
 
 fn collect_native_network_events(page: &Page, capture: bool) -> Vec<NativeNetworkEvent> {

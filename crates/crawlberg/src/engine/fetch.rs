@@ -130,13 +130,13 @@ impl DispatchPlan {
             .unwrap_or_else(|| std::sync::Arc::new(crate::defaults::dispatch::SimpleRetryPolicy::from_config(config)));
         let policy_name = retry_policy.name();
 
-        // ~keep Demote BrowserOnly when BrowserMode::Never so the original HTTP/WAF error survives.
-        let effective_strategy =
-            if strategy == EscalationStrategy::BrowserOnly && config.browser.mode == BrowserMode::Never {
-                EscalationStrategy::None
-            } else {
-                strategy
-            };
+        // ~keep BrowserMode::Never takes the browser tier out of the chain, so the original HTTP/WAF
+        // ~keep error survives, and no browser starts in a crawl that shares no cookies with one.
+        let effective_strategy = match (strategy, &config.browser.mode) {
+            (EscalationStrategy::BrowserOnly, BrowserMode::Never) => EscalationStrategy::None,
+            (EscalationStrategy::BypassThenBrowser, BrowserMode::Never) => EscalationStrategy::BypassOnly,
+            _ => strategy,
+        };
 
         Self {
             retry_policy,
@@ -601,6 +601,31 @@ impl CrawlEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn browser_mode_never_takes_the_browser_tier_out_of_the_escalation_chain() {
+        use EscalationStrategy::{BrowserOnly, BypassOnly, BypassThenBrowser, None as NoEscalation};
+
+        for (mode, strategy, effective) in [
+            (BrowserMode::Never, BrowserOnly, NoEscalation),
+            (BrowserMode::Never, BypassThenBrowser, BypassOnly),
+            (BrowserMode::Auto, BrowserOnly, BrowserOnly),
+            (BrowserMode::Auto, BypassThenBrowser, BypassThenBrowser),
+        ] {
+            let mut config = CrawlConfig {
+                dispatch: Some(DispatchProfile {
+                    strategy,
+                    ..DispatchProfile::default()
+                }),
+                ..CrawlConfig::default()
+            };
+            config.browser.mode = mode.clone();
+
+            let plan = DispatchPlan::from_config(&config);
+
+            assert_eq!(plan.effective_strategy, effective, "{mode:?} {strategy:?}");
+        }
+    }
 
     #[test]
     fn soft_error_status_reports_403_for_a_waf_block_without_a_response_status() {

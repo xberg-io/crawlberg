@@ -75,14 +75,6 @@ impl CrawlEngine {
     /// Every entry point that invokes `crawl_with_sender` must route through this helper.
     pub(super) fn for_one_crawl(&self) -> Self {
         let engine = self.with_isolated_frontier();
-        #[cfg(feature = "browser-chromiumoxide")]
-        let engine = {
-            let mut engine = engine;
-            if self.config.cookies_enabled && self.config.browser.mode != BrowserMode::Never {
-                engine.config.cookie_store = Some(Default::default());
-            }
-            engine
-        };
         #[cfg(all(not(target_arch = "wasm32"), feature = "browser-native"))]
         let engine = Self {
             native_cookies: (self.config.cookies_enabled
@@ -92,9 +84,18 @@ impl CrawlEngine {
             ..engine
         };
         #[cfg(feature = "browser-chromiumoxide")]
-        let engine = Self {
-            crawl_cookies: self.config.cookies_enabled.then(Arc::default),
-            ..engine
+        let engine = {
+            let crawl_cookies: Option<Arc<crate::browser::CrawlCookies>> =
+                self.config.cookies_enabled.then(Arc::default);
+            let mut engine = engine;
+            if self.config.browser.mode != BrowserMode::Never
+                && let Some(crawl_cookies) = &crawl_cookies
+            {
+                let store = crate::net::cookie::PolicyCookieStore::for_crawl(crawl_cookies.clone());
+                engine.config.cookie_store = Some(Arc::new(store));
+            }
+            engine.crawl_cookies = crawl_cookies;
+            engine
         };
         engine
     }
@@ -1092,5 +1093,60 @@ mod scheduling_regression_tests {
         assert!(results.iter().all(|(_, result)| result.as_ref().unwrap() == &42));
         assert_eq!(peak.load(Ordering::SeqCst), CONCURRENCY);
         assert_eq!(remaining.load(Ordering::SeqCst), 0);
+    }
+}
+
+#[cfg(all(test, feature = "browser-chromiumoxide"))]
+mod crawl_cookie_tests {
+    use wiremock::matchers::path;
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    use super::*;
+    use crate::types::CrawlConfig;
+
+    // ~keep robots.txt, sitemap and asset fetches send through `send_with_cookies` alone, so a
+    // ~keep cookie they set must reach the crawl there for a page's change to be copied over it.
+    #[tokio::test]
+    async fn a_page_change_is_copied_over_a_cookie_any_request_of_the_crawl_set() {
+        use reqwest::cookie::CookieStore as _;
+
+        let mock = MockServer::start().await;
+        for (route, value) in [("/a", "sid=1; Path=/"), ("/robots.txt", "sid=2; Path=/")] {
+            Mock::given(path(route))
+                .respond_with(ResponseTemplate::new(200).insert_header("set-cookie", value))
+                .mount(&mock)
+                .await;
+        }
+        let config = CrawlConfig {
+            cookies_enabled: true,
+            ..CrawlConfig::default()
+        };
+        let engine = CrawlEngine::builder()
+            .config(config)
+            .build()
+            .expect("the engine builds")
+            .for_one_crawl();
+        let crawl = engine.crawl_cookies.as_deref().expect("a crawl has cookies");
+        let store = engine.config.cookie_store.as_deref().expect("a crawl has a store");
+        let client = reqwest::Client::new();
+        let get = async |route: &str| {
+            let request = client.get(format!("{}{route}", mock.uri()));
+            crate::http::send_with_cookies(request, &engine.config)
+                .await
+                .expect("the mock answers");
+        };
+
+        get("/a").await;
+        let given = crawl.given();
+        assert_eq!(given.len(), 1, "the crawl holds the cookie of its request");
+        get("/robots.txt").await;
+        let mut changed = given.clone();
+        changed[0].params.value = "3".to_owned();
+        crawl.absorb(&given, &changed);
+        crawl.sync_http_store(store);
+
+        let url = url::Url::parse(&mock.uri()).expect("mock URL");
+        let sent = store.cookies(&url).expect("the store holds a cookie");
+        assert_eq!(sent.to_str().expect("ASCII"), "sid=3");
     }
 }

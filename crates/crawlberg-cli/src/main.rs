@@ -26,8 +26,13 @@ fn emit(text: &str) {
 
 /// Log `error` and terminate with the CLI's failure exit code.
 fn exit_with_error(error: &dyn std::fmt::Display) -> ! {
-    tracing::error!("{error}");
+    tracing::error!("{}", redacted(error));
     std::process::exit(1);
+}
+
+/// The text of `error` for a log line, with the addresses in it redacted.
+fn redacted(error: &dyn std::fmt::Display) -> String {
+    crawlberg::net::redact::redact_urls_in_text(&error.to_string())
 }
 
 fn build_browser_config(
@@ -80,14 +85,14 @@ fn prepare_engine(mut config: CrawlConfig, config_str: Option<String>) -> CrawlE
     if let Some(config_json) = config_str
         && let Err(e) = merge_json_config(&mut config, &config_json)
     {
-        tracing::error!("invalid config: {e}");
+        tracing::error!("invalid config: {}", redacted(&e));
         std::process::exit(1);
     }
 
     match create_engine(Some(config)) {
         Ok(handle) => handle,
         Err(e) => {
-            tracing::error!("failed to create crawl engine: {e}");
+            tracing::error!("failed to create crawl engine: {}", redacted(&e));
             std::process::exit(1);
         }
     }
@@ -144,7 +149,7 @@ fn print_batch_scrape(results: &BatchScrapeResults, format: &str) {
                 emit(&format!("---\nURL: {}\n---\n{}\n", entry.url, md.content));
             }
             if let Some(ref e) = entry.error {
-                tracing::error!(url = %entry.url, error = %e, "scrape failed");
+                tracing::error!(url = %crawlberg::net::redact::redact_url_for_log(&entry.url), error = %crawlberg::net::redact::redact_urls_in_text(&e.to_string()), "scrape failed");
             }
         }
     } else {
@@ -163,7 +168,7 @@ fn print_batch_crawl(results: &BatchCrawlResults, format: &str) {
                 emit_batch_crawl_pages(&entry.url, &r.pages);
             }
             if let Some(ref e) = entry.error {
-                tracing::error!(url = %entry.url, error = %e, "crawl failed");
+                tracing::error!(url = %crawlberg::net::redact::redact_url_for_log(&entry.url), error = %crawlberg::net::redact::redact_urls_in_text(&e.to_string()), "crawl failed");
             }
         }
     } else {
@@ -276,14 +281,14 @@ async fn run_interact(args: InteractArgs) {
     if let Some(config_json) = args.config
         && let Err(e) = merge_json_config(&mut config, &config_json)
     {
-        tracing::error!("invalid config: {e}");
+        tracing::error!("invalid config: {}", redacted(&e));
         std::process::exit(1);
     }
 
     let parsed_actions: Vec<PageAction> = match serde_json::from_str(&args.actions) {
         Ok(value) => value,
         Err(e) => {
-            tracing::error!("invalid actions JSON: {e}");
+            tracing::error!("invalid actions JSON: {}", redacted(&e));
             std::process::exit(1);
         }
     };
@@ -291,7 +296,7 @@ async fn run_interact(args: InteractArgs) {
     let handle = match create_engine(Some(config)) {
         Ok(handle) => handle,
         Err(e) => {
-            tracing::error!("failed to create crawl engine: {e}");
+            tracing::error!("failed to create crawl engine: {}", redacted(&e));
             std::process::exit(1);
         }
     };
@@ -408,7 +413,7 @@ fn run_citations(args: CitationsArgs) {
         match std::fs::read_to_string(path) {
             Ok(text) => text,
             Err(e) => {
-                tracing::error!("cannot read {path}: {e}");
+                tracing::error!("cannot read {path}: {}", redacted(&e));
                 std::process::exit(1);
             }
         }
@@ -431,7 +436,7 @@ async fn run_serve(args: cli::ServeArgs) {
     #[cfg(feature = "mcp")]
     tracing::info!("MCP Streamable HTTP transport available at http://{host}:{port}/mcp");
     if let Err(e) = crawlberg::serve_api(&host, port, CrawlConfig::default()).await {
-        tracing::error!("server error: {e}");
+        tracing::error!("server error: {}", redacted(&e));
         std::process::exit(1);
     }
 }
@@ -444,7 +449,7 @@ async fn run_mcp(args: cli::McpArgs) {
         {
             tracing::info!("starting MCP server (Streamable HTTP) at http://{host}:{port}/mcp");
             if let Err(e) = crawlberg::start_mcp_http_server(&host, port, CrawlConfig::default()).await {
-                tracing::error!("MCP server error: {e}");
+                tracing::error!("MCP server error: {}", redacted(&e));
                 std::process::exit(1);
             }
         }
@@ -457,7 +462,7 @@ async fn run_mcp(args: cli::McpArgs) {
     } else {
         tracing::info!("starting MCP server (stdio transport)");
         if let Err(e) = crawlberg::start_mcp_server().await {
-            tracing::error!("MCP server error: {e}");
+            tracing::error!("MCP server error: {}", redacted(&e));
             std::process::exit(1);
         }
     }
@@ -498,7 +503,7 @@ mod tests {
     use std::collections::HashMap;
     use std::time::Duration;
 
-    use super::{CliBrowserMode, build_browser_config, merge_json_config, proxy_config};
+    use super::{CliBrowserMode, build_browser_config, merge_json_config, proxy_config, redacted};
     use crawlberg::{BrowserMode, CrawlConfig, HostMatcher};
 
     const DEFAULT_TIMEOUT: Duration = Duration::from_millis(30_000);
@@ -594,6 +599,12 @@ mod tests {
         };
         merge_json_config(&mut config, r#"{"max_depth":null}"#).expect("valid null override");
         assert_eq!(config.max_depth, None);
+    }
+
+    #[test]
+    fn a_logged_error_leaves_out_the_secrets_of_its_addresses() {
+        let error = "invalid proxy http://user:pass@proxy.test:8080/?token=s3cret";
+        assert_eq!(redacted(&error), "invalid proxy http://***:***@proxy.test:8080/");
     }
 
     #[test]

@@ -827,3 +827,15 @@ fn should_omit_strict_cookies_from_native_http_headers_after_cross_site_navigati
     assert_eq!(cookies, ["lax=1", "strict=1"]);
     assert_eq!(cross_site_navigation.request_cookie_header(&target), "lax=1");
 }
+
+#[test]
+fn an_eval_script_error_message_redacts_addresses_and_cuts_on_a_character() {
+    let script = format!("{}\u{e9}\u{e9}", "a".repeat(79));
+    assert_eq!(
+        eval_error_message(&script, "cannot load https://user:pass@h.test/x?sig=abc"),
+        format!(
+            "eval_script error for '{}\u{e9}': cannot load https://h.test/x",
+            "a".repeat(79)
+        )
+    );
+}

@@ -234,7 +234,7 @@ where
             if let Some(cached) = revalidating
                 && resp.status == STATUS_NOT_MODIFIED
             {
-                tracing::debug!(url = %url, "origin confirmed the cached entry is unchanged");
+                tracing::debug!(url = %crate::net::redact::redact_url_for_span(&url), "origin confirmed the cached entry is unchanged");
                 let refreshed = CachedPage {
                     cached_at: now_secs(),
                     ..cached
@@ -279,7 +279,7 @@ where
                         .await;
                 } else {
                     tracing::debug!(
-                        url = %url,
+                        url = %crate::net::redact::redact_url_for_span(&url),
                         no_store = directives.no_store,
                         private = directives.private,
                         "not caching: the origin's Cache-Control forbids storing this response"

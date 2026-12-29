@@ -282,8 +282,8 @@ async fn resolve_robots_status(
         },
         RobotsOutcome::DisallowAll { reason, .. } => {
             tracing::warn!(
-                url = %url,
-                reason = %reason,
+                url = %crate::net::redact::redact_url_for_span(url),
+                reason = %crate::net::redact::redact_urls_in_text(reason),
                 "robots.txt unreachable; reporting is_allowed=false"
             );
             RobotsStatus {

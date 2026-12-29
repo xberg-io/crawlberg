@@ -260,7 +260,7 @@ async fn browser_fetch_once(
             if let (Some(crawl_cookies), Some(given)) = (crawl_cookies, &given) {
                 crawl_cookies.absorb(given, &page.cookies);
                 if let Some(store) = &config.cookie_store {
-                    crawl_cookies.sync_http_store(given, store);
+                    crawl_cookies.sync_http_store(store);
                 }
             }
             page

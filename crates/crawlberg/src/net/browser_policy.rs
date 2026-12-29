@@ -51,7 +51,7 @@ impl CoreSsrfValidator {
         // ~keep The page decides how many requests it sends, so it must not decide the log
         // ~keep volume: the first refusals are logged one by one, and the end reports the count.
         if refused.count <= LOGGED_REFUSALS {
-            tracing::warn!(url = %redacted, %reason, "the SSRF policy refused a request the page sent");
+            tracing::warn!(url = %crate::net::redact::redact_url_for_span(url.as_str()), %reason, "the SSRF policy refused a request the page sent");
         }
         if refused.urls.len() < MAX_REFUSED_URLS && !refused.urls.contains(&redacted) {
             refused.urls.push(redacted);

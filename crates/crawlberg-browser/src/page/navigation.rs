@@ -245,7 +245,11 @@ impl Page {
                     match page.do_fetch_subresource(&parsed).await {
                         Ok(resp) => Some((url_str, resp)),
                         Err(e) => {
-                            tracing::debug!("Failed to fetch stylesheet {}: {}", url_str, e);
+                            tracing::debug!(
+                                "Failed to fetch stylesheet {}: {}",
+                                crate::redact::redact_url_for_log(&url_str),
+                                crate::redact::redact_urls_in_text(&e.to_string())
+                            );
                             None
                         }
                     }

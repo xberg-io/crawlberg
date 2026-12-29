@@ -159,7 +159,7 @@ async fn sitemap_urls_from_robots(
 fn resolve_sitemap_directive(robots_url: &str, sitemap_ref: &str) -> Option<String> {
     let Some(resolved) = resolve_redirect(robots_url, sitemap_ref) else {
         tracing::debug!(
-            url = %crate::net::redact_url_credentials(robots_url),
+            url = %crate::net::redact::redact_url_for_span(robots_url),
             target_len = sitemap_ref.len(),
             "robots.txt Sitemap: directive failed to parse; skipping it"
         );

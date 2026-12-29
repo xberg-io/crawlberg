@@ -65,12 +65,12 @@ fn parse_set_cookie(url: &url::Url, raw: &str) -> Option<CookieInfo> {
     let cookie = match cookie_store::Cookie::parse(raw, url) {
         Ok(cookie) => cookie,
         Err(error) => {
-            tracing::debug!(url = %url, error = %error, "dropping a Set-Cookie header the jar would not store");
+            tracing::debug!(url = %crate::net::redact::redact_url_for_span(url.as_str()), error = %error, "dropping a Set-Cookie header the jar would not store");
             return None;
         }
     };
     if cookie.expires.is_expired() {
-        tracing::debug!(url = %url, cookie.name = %cookie.name(), "dropping a deleted cookie");
+        tracing::debug!(url = %crate::net::redact::redact_url_for_span(url.as_str()), cookie.name = %cookie.name(), "dropping a deleted cookie");
         return None;
     }
     let domain = match &cookie.domain {
@@ -79,7 +79,7 @@ fn parse_set_cookie(url: &url::Url, raw: &str) -> Option<CookieInfo> {
                 Ok(domain) => domain,
                 Err(error) => {
                     tracing::warn!(
-                        url = %url,
+                        url = %crate::net::redact::redact_url_for_span(url.as_str()),
                         cookie.name = %cookie.name(),
                         error = %error,
                         "dropping cookie with invalid Set-Cookie domain"

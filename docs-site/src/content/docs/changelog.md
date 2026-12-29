@@ -16,12 +16,24 @@ All notable changes to crawlberg are documented here.
 
 ### Changed
 
+- **Breaking:** `crawlberg_browser::adapter::NativeStoredCookie`, a type hidden from the documentation, has a new
+  `secure_source` field.
 - **Breaking:** the browser driver is `crawlberg-chromiumoxide` 0.10.1 (was 0.9.5), so `PooledPage::page()`
   returns the `Page` type of 0.10. A Rust caller that names that type through its own dependency on the driver
   must require 0.10.1. This ships in crawlberg 2.3.0.
 
 ### Fixed
 
+- An `Auto` render no longer loses a cookie that shadows a `Secure` one when it is copied back: the copy uses the
+  scheme that set the cookie, in both backends. An insecure write is still refused (#836).
+- `BrowserMode::Never` with the `BypassThenBrowser` strategy no longer starts a browser after the bypass tier fails;
+  it escalates as `BypassOnly`.
+- Copying a browser's cookies back no longer overwrites or deletes a cookie that another request changed or deleted in
+  the meantime, in `Auto` renders and in crawls with the Chrome backend. A crawl now copies only the cookies that
+  changed, not its whole jar after each page (#837).
+- The remaining `log` and `tracing` fields that record a URL leave out credentials, query and fragment, and so do
+  the addresses in the script, stylesheet, robots.txt, error-page body and CLI failure messages that are logged
+  (#838). `TracingEventSink` logs the kind of each event, its redacted URL and error, not the whole event.
 - The `url.full` and `crawl.parent_url` span fields, the `url` of the dispatch and anti-bot events, and the native
   browser's stylesheet log lines no longer carry the credentials, query or fragment of a URL.
 - A `wss://` `browser.endpoint` connects; the WebSocket client was built without TLS (#832). The platform's verifier
