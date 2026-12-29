@@ -21,7 +21,8 @@ All notable changes to crawlberg are documented here.
 - The `url.full` and `crawl.parent_url` span fields, the `url` of the dispatch and anti-bot events, and the native
   browser's stylesheet log lines no longer carry the credentials, query or fragment of a URL.
 - A `wss://` `browser.endpoint` connects; the WebSocket client was built without TLS (#832). The platform's verifier
-  checks the certificate and host name, also when `danger_accept_invalid_certs` is set. `endpoint_headers` work with it.
+  checks the certificate and host name, also when `danger_accept_invalid_certs` is set. `endpoint_headers` work with it. It is refused on Android, where that
+  verifier is not initialised.
 - `scrape()` and `batch_scrape()` in `BrowserMode::Auto` now render a page whose `js_render_hint` is true, as
   documented (#826). The browser is used for a 2xx HTML response when the dispatch strategy reaches it; a failed
   render returns the HTTP result, and an SSRF refusal is an error. `crawl()` does not render on the hint.

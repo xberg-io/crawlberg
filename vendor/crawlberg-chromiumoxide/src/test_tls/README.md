@@ -1,6 +1,7 @@
 # Test-only TLS material
 
-These files are self-generated and are read only by the `tls_tests` module of `src/conn.rs`. They protect
+These files are self-generated and are read only by tests: the `tls_tests` module of `src/conn.rs` and
+`crates/crawlberg/tests/test_browser_endpoint_headers.rs`. They protect
 nothing and are excluded from the published crate (`exclude` in `Cargo.toml`).
 
 - `ca.der`: a throwaway certificate authority. Its private key was discarded, and no trust store holds it.

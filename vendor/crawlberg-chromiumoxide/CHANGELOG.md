@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A `wss://` address connects over TLS, with or without headers, and the platform's verifier checks the
-  certificate and the host name. The client was built without TLS.
+  certificate and the host name. The client was built without TLS. It is refused on Android.
 
 ## [0.9.5] - 2026-10-27
 

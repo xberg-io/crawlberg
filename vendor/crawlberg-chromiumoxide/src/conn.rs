@@ -92,26 +92,33 @@ impl std::fmt::Debug for ConnectHeaders {
 /// The WebSocket of one CDP client, over TCP or over TLS.
 pub type CdpSocket = WebSocketStream<ConnectStream>;
 
-/// The largest response head that the handshake with headers reads.
+/// The largest response head that this crate's own handshake reads.
 const MAX_RESPONSE_HEAD: usize = 16 * 1024;
 
 /// Open a WebSocket to `url`, with `headers` added to the handshake request.
 ///
 /// A `wss` address is reached over TLS, and the platform's verifier checks the certificate and
-/// the host name.
+/// the host name. It is refused on Android.
 ///
-/// With headers, this crate writes the request and reads the response itself: `tungstenite`
-/// logs the request it builds, header values included, at trace level to the `log` crate, and
-/// no setting turns that record off. Such a handshake does not follow a redirect, so the headers
-/// reach the host of `url` only.
+/// With headers, and for every `wss` address, this crate writes the request and reads the
+/// response itself: `tungstenite` logs the request it builds, URL query and header values
+/// included, at trace level to the `log` crate, and no setting turns that record off. Such a
+/// handshake does not follow a redirect, so the headers reach the host of `url` only.
 pub(crate) async fn open_websocket(
     url: &str,
     headers: &ConnectHeaders,
     config: Option<WebSocketConfig>,
 ) -> Result<CdpSocket> {
-    let secure = url.parse::<Uri>().is_ok_and(|uri| uri.scheme_str() == Some("wss"));
-    let tls = if secure { Some(platform_tls_connector()?) } else { None };
+    let tls = if is_wss(url) {
+        Some(platform_tls_connector()?)
+    } else {
+        None
+    };
     connect(url, headers, config, tls).await
+}
+
+fn is_wss(url: &str) -> bool {
+    url.parse::<Uri>().is_ok_and(|uri| uri.scheme_str() == Some("wss"))
 }
 
 /// The TLS client of a `wss` handshake: the platform's certificate check and the process's
@@ -120,6 +127,13 @@ pub(crate) async fn open_websocket(
 /// The provider is named here because `ClientConfig::builder` panics in a process that compiles
 /// two providers in and installs neither.
 fn platform_tls_connector() -> Result<TlsConnector> {
+    // ~keep The Android verifier panics unless the application initialised it through the JVM with a
+    // ~keep Kotlin component on its class path, which neither this crate nor crawlberg's bindings do.
+    if cfg!(target_os = "android") {
+        return Err(CdpError::msg(
+            "a wss:// address is not supported on Android: the platform certificate verifier is not initialised",
+        ));
+    }
     let provider = rustls::crypto::CryptoProvider::get_default()
         .cloned()
         .unwrap_or_else(|| Arc::new(rustls::crypto::aws_lc_rs::default_provider()));
@@ -138,15 +152,15 @@ async fn connect(
     tls: Option<TlsConnector>,
 ) -> Result<CdpSocket> {
     // Boxed: the TLS layers would otherwise deepen the layout of every future that can connect.
-    if headers.is_empty() {
-        let connect = async_tungstenite::tokio::connect_async_with_tls_connector_and_config(url, tls, config);
+    if headers.is_empty() && !is_wss(url) {
+        let connect = async_tungstenite::tokio::connect_async_with_config(url, config);
         let (ws, _) = Box::pin(connect).await?;
         return Ok(ws);
     }
-    Ok(Box::pin(upgrade_with_headers(url, &headers.0, config, tls)).await?)
+    Ok(Box::pin(upgrade(url, &headers.0, config, tls)).await?)
 }
 
-async fn upgrade_with_headers(
+async fn upgrade(
     url: &str,
     headers: &HeaderMap,
     config: Option<WebSocketConfig>,
@@ -156,7 +170,7 @@ async fn upgrade_with_headers(
     let uri: Uri = url.parse().map_err(|_| unsupported())?;
     let (tls, default_port) = match uri.scheme_str() {
         Some("ws") => (None, 80),
-        // ~keep Never fall back to a plain connection: the headers are credentials.
+        // ~keep Never fall back to a plain connection: the headers and the URL are credentials.
         Some("wss") => (Some(tls.ok_or(WsError::Url(UrlError::TlsFeatureNotEnabled))?), 443),
         _ => return Err(unsupported()),
     };
@@ -1158,15 +1172,19 @@ mod header_tests {
         assert!(server.await.expect("server").contains(SECRET));
         assert!(!RECORDER.0.lock().expect("records").contains("s3cr3t"));
 
-        let (url, server) = wss_server().await;
-        let connecting = connect(&url, &headers, None, Some(trusting_the_test_ca()));
-        tokio::time::timeout(WAIT, connecting)
-            .await
-            .expect("the handshake must end")
-            .expect("a wss handshake");
-        let authorization = server.await.expect("server task").expect("server");
-        assert_eq!(authorization.as_deref(), Some(SECRET));
-        assert!(!RECORDER.0.lock().expect("records").contains("s3cr3t"));
+        // Over TLS, neither a header value nor a token in the URL reaches the sink.
+        for (headers, expected) in [(headers, Some(SECRET)), (ConnectHeaders::default(), None)] {
+            let (url, server) = wss_server().await;
+            let url = format!("{url}?token=s3cr3t-query");
+            let connecting = connect(&url, &headers, None, Some(trusting_the_test_ca()));
+            tokio::time::timeout(WAIT, connecting)
+                .await
+                .expect("the handshake must end")
+                .expect("a wss handshake");
+            let authorization = server.await.expect("server task").expect("server");
+            assert_eq!(authorization.as_deref(), expected);
+            assert!(!RECORDER.0.lock().expect("records").contains("s3cr3t"));
+        }
     }
 
     #[test]

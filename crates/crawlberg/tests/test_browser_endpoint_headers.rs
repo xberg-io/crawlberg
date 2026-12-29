@@ -182,13 +182,18 @@ async fn a_redirect_and_the_logs_get_no_header() {
     assert!(!logs().contains("s3cr3t-redirect"), "the token was logged");
 }
 
-/// A self-signed certificate for `127.0.0.1` that no trust store holds.
-fn self_signed_acceptor() -> TlsAcceptor {
+/// A server certificate for `127.0.0.1`, not a CA's, that an authority no trust store holds
+/// signed. It is the test material of the vendored driver.
+fn untrusted_acceptor() -> TlsAcceptor {
     // ~keep ring is deprecated only for lacking post-quantum algorithms; this dev-dependency enables no other.
     #[allow(deprecated)]
     let provider = Arc::new(tokio_rustls::rustls::crypto::ring::default_provider());
-    let certificate = CertificateDer::from(include_bytes!("fixtures/self_signed/cert.der").to_vec());
-    let key = PrivatePkcs8KeyDer::from(include_bytes!("fixtures/self_signed/key.der").to_vec());
+    let certificate = CertificateDer::from(
+        include_bytes!("../../../vendor/crawlberg-chromiumoxide/src/test_tls/server.der").to_vec(),
+    );
+    let key = PrivatePkcs8KeyDer::from(
+        include_bytes!("../../../vendor/crawlberg-chromiumoxide/src/test_tls/server-key.der").to_vec(),
+    );
     let config = ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
         .expect("protocol versions")
@@ -201,7 +206,7 @@ fn self_signed_acceptor() -> TlsAcceptor {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_wss_endpoint_with_an_untrusted_certificate_is_refused() {
     let (server, address) = listener().await;
-    let acceptor = self_signed_acceptor();
+    let acceptor = untrusted_acceptor();
     let server = tokio::spawn(async move {
         let (stream, _) = server.accept().await.expect("client");
         acceptor.accept(stream).await.map(drop)
