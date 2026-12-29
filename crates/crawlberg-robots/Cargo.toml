@@ -1,8 +1,10 @@
 [package]
 include = [
     "/Cargo.toml",
+    "/LICENSE",
     "/Cargo.lock",
     "/src/**",
+  "/README.md",
 ]
 name = "crawlberg-robots"
 version.workspace = true
@@ -12,6 +14,10 @@ authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
 description = "The robots.txt parser shared by the crawlberg crawler and its headless-browser fallback."
+documentation.workspace = true
+readme = "README.md"
+keywords = ["robots-txt", "crawl", "parser", "web"]
+categories = ["web-programming", "parser-implementations"]
 
 [dependencies]
 

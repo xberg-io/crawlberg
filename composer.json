@@ -14,6 +14,11 @@
   "name": "xberg-io/crawlberg",
   "description": "High-performance web crawling engine",
   "license": "MIT",
+  "homepage": "https://docs.crawlberg.xberg.io",
+  "support": {
+    "issues": "https://github.com/xberg-io/crawlberg/issues",
+    "source": "https://github.com/xberg-io/crawlberg"
+  },
   "type": "php-ext",
   "require": {
     "php": ">=8.3"

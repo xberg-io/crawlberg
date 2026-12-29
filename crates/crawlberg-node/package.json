@@ -13,6 +13,10 @@
   "version": "2.2.0",
   "description": "High-performance web crawling engine",
   "license": "MIT",
+  "homepage": "https://docs.crawlberg.xberg.io",
+  "bugs": {
+    "url": "https://github.com/xberg-io/crawlberg/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/xberg-io/crawlberg.git"

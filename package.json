@@ -2,6 +2,7 @@
   "name": "crawlberg-root",
   "version": "2.2.0",
   "private": true,
+  "license": "MIT",
   "devDependencies": {
     "@napi-rs/cli": "^3.13.0",
     "@textlint-rule/textlint-rule-no-invalid-control-character": "^3.0.0",

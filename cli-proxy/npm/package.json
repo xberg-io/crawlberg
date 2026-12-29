@@ -4,6 +4,10 @@
   "mcpName": "io.github.xberg-io/crawlberg",
   "description": "CLI proxy for crawlberg — runs the native crawlberg binary shipped in a per-platform package, downloading it from GitHub releases only as a fallback.",
   "license": "MIT",
+  "homepage": "https://docs.crawlberg.xberg.io",
+  "bugs": {
+    "url": "https://github.com/xberg-io/crawlberg/issues"
+  },
   "author": {
     "name": "Na'aman Hirschfeld",
     "email": "naaman@xberg.io"
