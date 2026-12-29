@@ -70,5 +70,11 @@ Version 0.10.1 adds `Browser::connect_with_headers` and `Browser::open_websocket
 Crawlberg builds this directory by path, with default features disabled, so it does not
 enable the fetcher. The driver is published before the crates that require it.
 
-`tungstenite` logs the handshake request it builds, so a handshake with headers is written
-and checked in `src/conn.rs` instead.
+A `wss://` connection uses rustls with the platform's certificate verifier, whichever of the `rustls` and
+`native-tls` features selects the fetcher's TLS.
+
+`tungstenite` logs the handshake request it builds, so a handshake with headers, and every `wss` one, is
+written and checked in `src/conn.rs` instead, over TCP or over the TLS stream.
+
+The TLS tests in `src/conn.rs` read a self-generated certificate chain and key from `src/test_tls`. The
+manifest excludes that directory from the published crate, so those tests run from this repository only.

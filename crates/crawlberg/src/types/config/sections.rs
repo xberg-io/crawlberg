@@ -341,6 +341,10 @@ pub struct BrowserConfig {
     /// no `log` or `tracing` record carries them. A `browser_pool` that the caller supplies
     /// connects with its own `BrowserPoolConfig::endpoint_headers`, not with these.
     ///
+    /// Over `ws://` the values travel in cleartext: use a `wss://` endpoint unless you trust the
+    /// network. A `wss://` certificate is checked by the platform's verifier, and a `wss://`
+    /// endpoint is refused on Android.
+    ///
     /// Rejected: headers without `endpoint`, an entry with no colon, a name or value that HTTP
     /// does not allow, a name given twice (in any case), and the names the handshake sets itself (`Host`,
     /// `Connection`, `Upgrade`, `Content-Length`, `Transfer-Encoding` and `Sec-WebSocket-*`).

@@ -131,7 +131,10 @@ dependencies = [
  "futures-util",
  "log",
  "pin-project-lite",
+ "rustls-pki-types",
+ "rustls-platform-verifier",
  "tokio",
+ "tokio-rustls",
  "tungstenite",
 ]
 
@@ -595,10 +598,12 @@ dependencies = [
  "libc",
  "pin-project-lite",
  "reqwest",
+ "rustls-platform-verifier",
  "serde",
  "serde_json",
  "thiserror 2.0.24",
  "tokio",
+ "tokio-rustls",
  "tracing",
  "url",
  "which",
@@ -3090,6 +3095,8 @@ dependencies = [
  "httparse",
  "log",
  "rand",
+ "rustls",
+ "rustls-pki-types",
  "sha1",
  "thiserror 2.0.24",
 ]

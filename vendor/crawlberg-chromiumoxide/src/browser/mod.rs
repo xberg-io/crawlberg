@@ -124,10 +124,10 @@ impl Browser {
     /// example an `Authorization` header that the browser's server requires. The returned browser
     /// keeps them for [`Self::open_websocket`].
     ///
-    /// With headers, `url` must be a `ws://` address: a `wss://` one is refused, because no TLS
-    /// backend is compiled in. An `http://` address is refused too, because its `json/version`
-    /// lookup names another address, possibly on another host. The handshake does not follow a
-    /// redirect.
+    /// With headers, `url` must be a `ws://` or `wss://` address. An `http://` address is refused,
+    /// because its `json/version` lookup names another address, possibly on another host. The
+    /// handshake does not follow a redirect. A `wss` certificate is checked by the platform's
+    /// verifier.
     pub async fn connect_with_headers(
         url: impl Into<String>,
         config: HandlerConfig,
@@ -138,7 +138,9 @@ impl Browser {
 
         if debug_ws_url.starts_with("http") {
             if !headers.is_empty() {
-                return Err(CdpError::msg("connection headers can be sent only to a ws:// address"));
+                return Err(CdpError::msg(
+                    "connection headers can be sent only to a ws:// or wss:// address",
+                ));
             }
             match reqwest::Client::new()
                 .get(

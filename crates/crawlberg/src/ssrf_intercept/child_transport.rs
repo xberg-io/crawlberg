@@ -50,33 +50,6 @@ where
     }
 }
 
-/// The WebSocket that `Browser::open_websocket` returns, whichever handshake opened it.
-impl ChildSocket for chromiumoxide::conn::CdpSocket {
-    type Error = async_tungstenite::tungstenite::Error;
-
-    fn into_cdp_error(error: Self::Error) -> chromiumoxide::error::CdpError {
-        chromiumoxide::error::CdpError::Ws(error)
-    }
-
-    async fn send(&mut self, message: async_tungstenite::tungstenite::Message) -> Result<(), Self::Error> {
-        futures::SinkExt::send(self, message).await
-    }
-
-    async fn close(
-        &mut self,
-        frame: Option<async_tungstenite::tungstenite::protocol::CloseFrame>,
-    ) -> Result<(), Self::Error> {
-        match self {
-            futures::future::Either::Left(socket) => socket.close(frame).await,
-            futures::future::Either::Right(socket) => socket.close(frame).await,
-        }
-    }
-
-    async fn next(&mut self) -> Option<Result<async_tungstenite::tungstenite::Message, Self::Error>> {
-        futures::StreamExt::next(self).await
-    }
-}
-
 #[cfg(unix)]
 impl ChildSocket for chromiumoxide::pipe::PipeClient {
     type Error = chromiumoxide::error::CdpError;

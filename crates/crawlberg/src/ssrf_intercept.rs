@@ -6409,9 +6409,10 @@ mod tests {
         let (client, _) = async_tungstenite::tokio::connect_async(format!("ws://{address}"))
             .await
             .expect("connect child controller WebSocket");
-        client
-            .get_ref()
-            .get_ref()
+        let async_tungstenite::stream::Stream::Plain(tcp) = client.get_ref() else {
+            panic!("a ws:// address connects without TLS");
+        };
+        tcp.get_ref()
             .set_nodelay(true)
             .expect("disable test client Nagle delay");
         let mut server = accepted.await.expect("WebSocket accept task");

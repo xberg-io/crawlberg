@@ -57,7 +57,13 @@ async fn chrome_signal_fixture(marker: &str) {
 async fn shell_signal_fixture(marker: &str) {
     let mut command = super::Command::new("/bin/sh");
     let report = format!("{marker}.child");
-    command.args(["-c", "sleep 300 & echo $$ $! > \"$1\"; wait", "fixture", &report]);
+    // ~keep A redirect creates its file before `echo` writes it, so the report is written aside and renamed.
+    command.args([
+        "-c",
+        "sleep 300 & echo $$ $! > \"$1.tmp\" && mv \"$1.tmp\" \"$1\"; wait",
+        "fixture",
+        &report,
+    ]);
     let mut child = command.spawn().expect("launch");
     while !std::path::Path::new(&report).exists() {
         tokio::time::sleep(Duration::from_millis(10)).await;
@@ -66,8 +72,7 @@ async fn shell_signal_fixture(marker: &str) {
         let fork = sleeping_fork_inheritor();
         std::fs::write(format!("{marker}.fork"), fork.to_string()).expect("fork report");
     }
-    std::fs::copy(&report, marker).expect("ready report");
-    std::fs::remove_file(report).expect("remove child report");
+    std::fs::rename(report, marker).expect("ready report");
     child.wait().await.expect("wait");
 }
 

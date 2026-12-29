@@ -1,5 +1,6 @@
 //! `browser.endpoint_headers` reach the handshake of every connection to the endpoint, do not
-//! follow a redirect and are not logged. A fake CDP server stands in for Chrome.
+//! follow a redirect and are not logged, and a `wss` endpoint is reached over verified TLS. A fake
+//! server stands in for Chrome.
 
 #![cfg(feature = "browser-chromiumoxide")]
 
@@ -17,6 +18,9 @@ use crawlberg::{
 use futures::StreamExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+use tokio_rustls::TlsAcceptor;
+use tokio_rustls::rustls::ServerConfig;
+use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use wiremock::matchers::method;
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -53,12 +57,16 @@ fn logs() -> String {
 }
 
 fn pool(address: std::net::SocketAddr, token: &str) -> Arc<BrowserPool> {
+    pool_at(format!("ws://{address}/devtools/browser/fake"), token)
+}
+
+fn pool_at(endpoint: String, token: &str) -> Arc<BrowserPool> {
     let headers = (!token.is_empty())
         .then(|| format!("Authorization: Bearer {token}"))
         .into_iter()
         .collect();
     BrowserPool::new(BrowserPoolConfig {
-        browser_endpoint: Some(format!("ws://{address}/devtools/browser/fake")),
+        browser_endpoint: Some(endpoint),
         endpoint_headers: headers,
         launch_timeout: Duration::from_secs(10),
         ..BrowserPoolConfig::default()
@@ -172,6 +180,51 @@ async fn a_redirect_and_the_logs_get_no_header() {
     );
     assert!(!error.to_string().contains("s3cr3t-redirect"), "{error}");
     assert!(!logs().contains("s3cr3t-redirect"), "the token was logged");
+}
+
+/// A server certificate for `127.0.0.1`, not a CA's, that an authority no trust store holds
+/// signed. It is the test material of the vendored driver.
+fn untrusted_acceptor() -> TlsAcceptor {
+    // ~keep ring is deprecated only for lacking post-quantum algorithms; this dev-dependency enables no other.
+    #[allow(deprecated)]
+    let provider = Arc::new(tokio_rustls::rustls::crypto::ring::default_provider());
+    let certificate = CertificateDer::from(
+        include_bytes!("../../../vendor/crawlberg-chromiumoxide/src/test_tls/server.der").to_vec(),
+    );
+    let key = PrivatePkcs8KeyDer::from(
+        include_bytes!("../../../vendor/crawlberg-chromiumoxide/src/test_tls/server-key.der").to_vec(),
+    );
+    let config = ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .expect("protocol versions")
+        .with_no_client_auth()
+        .with_single_cert(vec![certificate], PrivateKeyDer::Pkcs8(key))
+        .expect("TLS server config");
+    TlsAcceptor::from(Arc::new(config))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wss_endpoint_with_an_untrusted_certificate_is_refused() {
+    let (server, address) = listener().await;
+    let acceptor = untrusted_acceptor();
+    let server = tokio::spawn(async move {
+        let (stream, _) = server.accept().await.expect("client");
+        acceptor.accept(stream).await.map(drop)
+    });
+
+    let pool = pool_at(format!("wss://{address}/devtools/browser/fake"), "s3cr3t-untrusted");
+    let error = tokio::time::timeout(WAIT, pool.warm())
+        .await
+        .expect("warm must end")
+        .expect_err("an untrusted certificate must fail the connect");
+
+    assert!(error.to_string().contains("invalid peer certificate"), "{error}");
+    assert!(!error.to_string().contains("s3cr3t-untrusted"), "{error}");
+    let tls = tokio::time::timeout(WAIT, server)
+        .await
+        .expect("the endpoint must be called")
+        .expect("server");
+    assert!(tls.is_err(), "no request may follow a refused certificate");
 }
 
 async fn page_server() -> MockServer {
