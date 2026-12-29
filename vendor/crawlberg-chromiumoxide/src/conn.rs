@@ -32,11 +32,37 @@ pub struct Connection<T: EventMessage> {
     _marker: PhantomData<T>,
 }
 
+fn websocket_tls_config()
+-> std::result::Result<std::sync::Arc<tokio_rustls::rustls::ClientConfig>, async_tungstenite::tungstenite::Error> {
+    use rustls_platform_verifier::BuilderVerifierExt;
+    use tokio_rustls::rustls;
+
+    let provider = rustls::crypto::CryptoProvider::get_default()
+        .cloned()
+        .unwrap_or_else(|| std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider()));
+    let config = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .and_then(BuilderVerifierExt::with_platform_verifier)
+        .map_err(|err| async_tungstenite::tungstenite::Error::Tls(err.into()))?
+        .with_no_client_auth();
+    Ok(std::sync::Arc::new(config))
+}
+
 impl<T: EventMessage + Unpin> Connection<T> {
     pub async fn connect(debug_ws_url: impl AsRef<str>) -> Result<Self> {
-        let config = WebSocketConfig::default().max_message_size(None).max_frame_size(None);
+        use async_tungstenite::tungstenite::client::{IntoClientRequest, uri_mode};
+        use async_tungstenite::tungstenite::stream::Mode;
 
-        let (ws, _) = async_tungstenite::tokio::connect_async_with_config(debug_ws_url.as_ref(), Some(config)).await?;
+        let config = WebSocketConfig::default().max_message_size(None).max_frame_size(None);
+        let request = debug_ws_url.as_ref().into_client_request()?;
+        let connector = match uri_mode(request.uri())? {
+            Mode::Plain => None,
+            Mode::Tls => Some(tokio_rustls::TlsConnector::from(websocket_tls_config()?)),
+        };
+
+        let (ws, _) =
+            async_tungstenite::tokio::connect_async_with_tls_connector_and_config(request, connector, Some(config))
+                .await?;
 
         Ok(Self {
             pending_commands: Default::default(),
@@ -761,5 +787,105 @@ mod tests {
             .to_string()
             .replace(r#""value""#, r#""\ud83d""#);
         assert_security_event(&text, PrivateNetworkRequestPolicy::PermissionBlock, "\u{fffd}");
+    }
+
+    #[tokio::test]
+    async fn wss_connect_without_installed_crypto_provider_sends_tls_client_hello_without_panicking() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::time::Duration;
+
+        const CHILD_ENV: &str = "CHROMIUMOXIDE_WSS_NO_PROVIDER_CHILD";
+        const TEST_NAME: &str =
+            "conn::tests::wss_connect_without_installed_crypto_provider_sends_tls_client_hello_without_panicking";
+
+        if std::env::var_os(CHILD_ENV).is_none() {
+            let exe = std::env::current_exe().expect("current test executable");
+            let output = std::process::Command::new(exe)
+                .args(["--exact", TEST_NAME, "--nocapture"])
+                .env(CHILD_ENV, "1")
+                .output()
+                .expect("spawn isolated wss connect test process");
+            assert!(
+                output.status.success(),
+                "isolated wss:// connect test failed (status: {:?})\nstdout:\n{}\nstderr:\n{}",
+                output.status,
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr),
+            );
+            return;
+        }
+
+        assert!(
+            tokio_rustls::rustls::crypto::CryptoProvider::get_default().is_none(),
+            "subprocess must start without an installed default CryptoProvider"
+        );
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind loopback listener");
+        let addr = listener.local_addr().expect("listener addr");
+        let saw_tls_client_hello = Arc::new(AtomicBool::new(false));
+        let hello_flag = Arc::clone(&saw_tls_client_hello);
+        let accept_task = tokio::spawn(async move {
+            if let Ok((stream, _)) = listener.accept().await {
+                let mut first = [0u8; 1];
+                if matches!(stream.peek(&mut first).await, Ok(1)) && first[0] == 0x16 {
+                    hello_flag.store(true, Ordering::SeqCst);
+                }
+            }
+        });
+
+        let endpoint = format!("wss://{addr}/devtools/browser/test");
+        let err = tokio::time::timeout(
+            Duration::from_secs(10),
+            super::Connection::<chromiumoxide_cdp::cdp::events::CdpEventMessage>::connect(endpoint),
+        )
+        .await
+        .expect("wss:// Connection::connect timed out")
+        .expect_err("peer closes after peeking ClientHello, so connect must return an error");
+
+        accept_task.await.expect("accept task must finish");
+        assert!(
+            saw_tls_client_hello.load(Ordering::SeqCst),
+            "wss:// connect must send a TLS ClientHello (0x16) without panicking, got error: {err}"
+        );
+    }
+
+    #[test]
+    fn websocket_tls_config_preserves_installed_crypto_provider() {
+        use std::sync::Arc;
+        use tokio_rustls::rustls::crypto::{CryptoProvider, aws_lc_rs};
+
+        const CHILD_ENV: &str = "CHROMIUMOXIDE_WSS_INSTALLED_PROVIDER_CHILD";
+        const TEST_NAME: &str = "conn::tests::websocket_tls_config_preserves_installed_crypto_provider";
+
+        if std::env::var_os(CHILD_ENV).is_none() {
+            let exe = std::env::current_exe().expect("current test executable");
+            let output = std::process::Command::new(exe)
+                .args(["--exact", TEST_NAME, "--nocapture"])
+                .env(CHILD_ENV, "1")
+                .output()
+                .expect("spawn isolated installed-provider test process");
+            assert!(
+                output.status.success(),
+                "isolated installed-provider test failed (status: {:?})\nstdout:\n{}\nstderr:\n{}",
+                output.status,
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr),
+            );
+            return;
+        }
+
+        aws_lc_rs::default_provider()
+            .install_default()
+            .expect("subprocess must have no pre-installed CryptoProvider");
+        let installed = CryptoProvider::get_default().expect("installed default CryptoProvider must be readable");
+
+        let config = super::websocket_tls_config().expect("websocket_tls_config must succeed");
+        assert!(
+            Arc::ptr_eq(config.crypto_provider(), installed),
+            "websocket_tls_config must preserve the installed process-default CryptoProvider"
+        );
     }
 }

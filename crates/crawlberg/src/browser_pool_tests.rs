@@ -5557,3 +5557,189 @@ fn an_unreadable_process_identity_retains_its_profile_without_killing_the_proces
     );
     assert!(running, "an unreadable process identity must not authorize a kill");
 }
+
+fn run_isolated_browser_pool_test(child_env: &str, test_name: &str) -> bool {
+    if std::env::var_os(child_env).is_some() {
+        return true;
+    }
+    let exe = std::env::current_exe().expect("current test executable");
+    let output = std::process::Command::new(exe)
+        .args(["--exact", test_name, "--nocapture"])
+        .env(child_env, "1")
+        .output()
+        .expect("spawn isolated browser_pool test subprocess");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "isolated test {test_name} failed (status: {:?})\nstdout:\n{stdout}\nstderr:\n{stderr}",
+        output.status,
+    );
+    assert!(
+        stdout.contains("1 passed"),
+        "isolated test {test_name} did not match and run in subprocess\nstdout:\n{stdout}\nstderr:\n{stderr}",
+    );
+    false
+}
+
+#[test]
+fn endpoint_may_use_tls_classifies_schemes() {
+    for endpoint in [
+        "wss://127.0.0.1:9222/devtools/browser/test",
+        "  WSS://127.0.0.1:9222/devtools/browser/test  ",
+        "http://127.0.0.1:9222",
+        "https://127.0.0.1:9222/json/version",
+        "HTTP://127.0.0.1:9222",
+        "HTTPS://127.0.0.1:9222",
+    ] {
+        let normalized = crate::net::parse_websocket_url(endpoint);
+        assert!(
+            endpoint_may_use_tls(normalized.as_ref(), endpoint),
+            "{endpoint:?} must be classified as TLS-capable"
+        );
+    }
+
+    for endpoint in [
+        "ws://127.0.0.1:9222/devtools/browser/test",
+        "  WS://127.0.0.1:9222/devtools/browser/test  ",
+        "ftp://127.0.0.1:9222",
+        "not-a-url",
+    ] {
+        let normalized = crate::net::parse_websocket_url(endpoint);
+        assert!(
+            !endpoint_may_use_tls(normalized.as_ref(), endpoint),
+            "{endpoint:?} must not trigger default CryptoProvider installation"
+        );
+    }
+}
+
+#[tokio::test]
+async fn connect_endpoint_wss_without_installed_crypto_provider_sends_tls_client_hello_without_panicking() {
+    if !run_isolated_browser_pool_test(
+        "CRAWLBERG_CONNECT_ENDPOINT_WSS_NO_PROVIDER",
+        "browser_pool::tests::connect_endpoint_wss_without_installed_crypto_provider_sends_tls_client_hello_without_panicking",
+    ) {
+        return;
+    }
+
+    assert!(
+        tokio_rustls::rustls::crypto::CryptoProvider::get_default().is_none(),
+        "subprocess must start without an installed default CryptoProvider"
+    );
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind loopback wss listener");
+    let addr = listener.local_addr().expect("listener addr");
+    let saw_tls_client_hello = Arc::new(AtomicBool::new(false));
+    let hello_flag = Arc::clone(&saw_tls_client_hello);
+    let accept_task = tokio::spawn(async move {
+        if let Ok((stream, _)) = listener.accept().await {
+            let mut first = [0u8; 1];
+            if matches!(stream.peek(&mut first).await, Ok(1)) && first[0] == 0x16 {
+                hello_flag.store(true, Ordering::SeqCst);
+            }
+        }
+    });
+
+    let endpoint = format!("wss://{addr}/devtools/browser/test");
+    let err = tokio::time::timeout(Duration::from_secs(10), connect_endpoint(&endpoint))
+        .await
+        .expect("wss:// connect_endpoint timed out")
+        .expect_err("peer closes after peeking ClientHello, so connect_endpoint must return an error");
+
+    accept_task.await.expect("accept task must finish");
+    assert!(
+        saw_tls_client_hello.load(Ordering::SeqCst),
+        "wss:// connect_endpoint must send a TLS ClientHello (0x16) without panicking, got error: {err}"
+    );
+    assert!(
+        tokio_rustls::rustls::crypto::CryptoProvider::get_default().is_some(),
+        "wss:// connect_endpoint should have installed the default CryptoProvider"
+    );
+}
+
+#[tokio::test]
+async fn connect_endpoint_preserves_installed_crypto_provider_on_wss() {
+    if !run_isolated_browser_pool_test(
+        "CRAWLBERG_CONNECT_ENDPOINT_WSS_INSTALLED_PROVIDER",
+        "browser_pool::tests::connect_endpoint_preserves_installed_crypto_provider_on_wss",
+    ) {
+        return;
+    }
+
+    // ~keep Install ring specifically so preservation is distinguishable from the aws-lc-rs fallback.
+    #[allow(deprecated)]
+    rustls::crypto::ring::default_provider()
+        .install_default()
+        .expect("subprocess must have no pre-installed CryptoProvider");
+    let installed = tokio_rustls::rustls::crypto::CryptoProvider::get_default()
+        .expect("installed default CryptoProvider must be readable");
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind loopback wss listener");
+    let addr = listener.local_addr().expect("listener addr");
+    let saw_tls_client_hello = Arc::new(AtomicBool::new(false));
+    let hello_flag = Arc::clone(&saw_tls_client_hello);
+    let accept_task = tokio::spawn(async move {
+        if let Ok((stream, _)) = listener.accept().await {
+            let mut first = [0u8; 1];
+            if matches!(stream.peek(&mut first).await, Ok(1)) && first[0] == 0x16 {
+                hello_flag.store(true, Ordering::SeqCst);
+            }
+        }
+    });
+
+    let endpoint = format!("wss://{addr}/devtools/browser/test");
+    let err = tokio::time::timeout(Duration::from_secs(10), connect_endpoint(&endpoint))
+        .await
+        .expect("wss:// connect_endpoint timed out")
+        .expect_err("peer closes after peeking ClientHello, so connect_endpoint must return an error");
+
+    accept_task.await.expect("accept task must finish");
+    assert!(
+        saw_tls_client_hello.load(Ordering::SeqCst),
+        "wss:// connect_endpoint must send a TLS ClientHello (0x16), got error: {err}"
+    );
+    let after = tokio_rustls::rustls::crypto::CryptoProvider::get_default()
+        .expect("installed default CryptoProvider must remain installed");
+    assert!(
+        Arc::ptr_eq(after, installed),
+        "connect_endpoint must preserve an already-installed default CryptoProvider"
+    );
+}
+
+#[tokio::test]
+async fn connect_endpoint_plain_ws_does_not_install_crypto_provider() {
+    if !run_isolated_browser_pool_test(
+        "CRAWLBERG_CONNECT_ENDPOINT_PLAIN_WS_NO_PROVIDER",
+        "browser_pool::tests::connect_endpoint_plain_ws_does_not_install_crypto_provider",
+    ) {
+        return;
+    }
+
+    assert!(
+        tokio_rustls::rustls::crypto::CryptoProvider::get_default().is_none(),
+        "subprocess must start without an installed default CryptoProvider"
+    );
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind loopback ws listener");
+    let addr = listener.local_addr().expect("listener addr");
+    let accept_task = tokio::spawn(async move {
+        let _ = listener.accept().await;
+    });
+
+    let endpoint = format!("ws://{addr}/devtools/browser/test");
+    let _ = tokio::time::timeout(Duration::from_secs(10), connect_endpoint(&endpoint))
+        .await
+        .expect("ws:// connect_endpoint timed out");
+
+    accept_task.await.expect("accept task must finish");
+    assert!(
+        tokio_rustls::rustls::crypto::CryptoProvider::get_default().is_none(),
+        "plain ws:// connect_endpoint must not install a process-default CryptoProvider"
+    );
+}

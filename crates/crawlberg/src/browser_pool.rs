@@ -1823,6 +1823,28 @@ async fn stop_handler_after_close(handle: JoinHandle<()>, close_outcome: Browser
     }
 }
 
+/// Whether connecting to `endpoint` through `Browser::connect_with_config` can initiate TLS:
+/// `wss://` directly, or an `http://`/`https://` DevTools discovery endpoint whose
+/// `/json/version` response can return a `wss://` WebSocket URL. Plain `ws://` never needs TLS.
+fn endpoint_may_use_tls(normalized: Option<&url::Url>, endpoint: &str) -> bool {
+    match normalized {
+        Some(url) => url.scheme() == "wss",
+        None => url::Url::parse(endpoint).is_ok_and(|url| matches!(url.scheme(), "http" | "https")),
+    }
+}
+
+/// Ensure a process-default rustls `CryptoProvider` is installed before handing a TLS-capable
+/// endpoint to published `crawlberg-chromiumoxide` 0.9.5, which calls `ClientConfig::builder()`
+/// without an explicit connector and panics when both `ring` and `aws-lc-rs` are enabled with
+/// no default installed. Preserves any already-installed provider and ignores an "already
+/// installed" race.
+fn ensure_default_crypto_provider() {
+    use tokio_rustls::rustls::crypto::{CryptoProvider, aws_lc_rs};
+    if CryptoProvider::get_default().is_none() {
+        let _ = aws_lc_rs::default_provider().install_default();
+    }
+}
+
 /// Connect to the external Chrome at a configured CDP `endpoint`. The pool, the one-shot
 /// launch path and the interact backend all connect through this one function.
 ///
@@ -1842,6 +1864,9 @@ async fn stop_handler_after_close(handle: JoinHandle<()>, close_outcome: Browser
 pub(crate) async fn connect_endpoint(endpoint: &str) -> Result<(Browser, chromiumoxide::Handler), CrawlError> {
     let normalized = crate::net::parse_websocket_url(endpoint);
     let address = normalized.as_ref().map_or(endpoint, url::Url::as_str);
+    if endpoint_may_use_tls(normalized.as_ref(), endpoint) {
+        ensure_default_crypto_provider();
+    }
     let handler_config = chromiumoxide::handler::HandlerConfig {
         manage_child_targets: false,
         ..chromiumoxide::handler::HandlerConfig::default()

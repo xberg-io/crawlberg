@@ -1160,7 +1160,7 @@ impl BrowserFirewall {
             None => {
                 let (child_socket, _) = tokio::time::timeout(
                     CONTROLLER_TEARDOWN_TIMEOUT,
-                    async_tungstenite::tokio::connect_async(browser.websocket_address().as_str()),
+                    connect_child_controller_websocket(browser.websocket_address().as_str()),
                 )
                 .await
                 .map_err(|_| CrawlError::browser_error("timed out starting the child-target controller"))?
@@ -2818,6 +2818,32 @@ enum ControllerSocket {
     WebSocket(async_tungstenite::WebSocketStream<async_tungstenite::tokio::ConnectStream>),
     #[cfg(unix)]
     Pipe(chromiumoxide::pipe::PipeClient),
+}
+
+/// Connect the child-target controller WebSocket with an explicit rustls connector on `wss://`,
+/// preserving an installed process-default `CryptoProvider` and falling back to `aws-lc-rs` with
+/// platform certificate verification. Plain `ws://` connections pass `None` and keep default
+/// WebSocket limits.
+async fn connect_child_controller_websocket(
+    address: &str,
+) -> Result<
+    (
+        async_tungstenite::WebSocketStream<async_tungstenite::tokio::ConnectStream>,
+        async_tungstenite::tungstenite::handshake::client::Response,
+    ),
+    async_tungstenite::tungstenite::Error,
+> {
+    use async_tungstenite::tungstenite::client::{IntoClientRequest as _, uri_mode};
+    use async_tungstenite::tungstenite::stream::Mode;
+
+    let request = address.into_client_request()?;
+    let connector = match uri_mode(request.uri())? {
+        Mode::Plain => None,
+        Mode::Tls => Some(tokio_rustls::TlsConnector::from(
+            crate::net::egress::tls_config().map_err(|err| async_tungstenite::tungstenite::Error::Tls(err.into()))?,
+        )),
+    };
+    async_tungstenite::tokio::connect_async_with_tls_connector(request, connector).await
 }
 
 /// The controller's client of a browser that was launched on a private debugging pipe. `None`
@@ -10740,6 +10766,173 @@ mod tests {
             assert_eq!(rendered.matches("text/html").count(), 2, "{rendered}");
             assert_eq!(rendered.matches("set-cookie").count(), 2, "{rendered}");
         }
+    }
+
+    #[tokio::test]
+    async fn child_controller_wss_connect_without_installed_crypto_provider_does_not_panic() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use tokio_rustls::TlsAcceptor;
+        use tokio_rustls::rustls::ServerConfig;
+        use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
+
+        const CHILD_ENV: &str = "CRAWLBERG_CHILD_CONTROLLER_WSS_NO_PROVIDER";
+        const TEST_NAME: &str =
+            "ssrf_intercept::tests::child_controller_wss_connect_without_installed_crypto_provider_does_not_panic";
+
+        if std::env::var_os(CHILD_ENV).is_none() {
+            let exe = std::env::current_exe().expect("current test executable");
+            let output = std::process::Command::new(exe)
+                .args(["--exact", TEST_NAME, "--nocapture"])
+                .env(CHILD_ENV, "1")
+                .output()
+                .expect("spawn isolated child-controller wss test process");
+            assert!(
+                output.status.success(),
+                "isolated child-controller wss:// test failed (status: {:?})\nstdout:\n{}\nstderr:\n{}",
+                output.status,
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr),
+            );
+            return;
+        }
+
+        assert!(
+            tokio_rustls::rustls::crypto::CryptoProvider::get_default().is_none(),
+            "subprocess must start without an installed default CryptoProvider"
+        );
+
+        let cert = CertificateDer::from(include_bytes!("../tests/fixtures/self_signed/cert.der").to_vec());
+        let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
+            include_bytes!("../tests/fixtures/self_signed/key.der").to_vec(),
+        ));
+        let provider = Arc::new(tokio_rustls::rustls::crypto::aws_lc_rs::default_provider());
+        let server_config = ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .expect("aws-lc-rs must support default TLS versions")
+            .with_no_client_auth()
+            .with_single_cert(vec![cert], key)
+            .expect("self-signed TLS server config must build");
+        let acceptor = TlsAcceptor::from(Arc::new(server_config));
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind loopback TLS listener");
+        let addr = listener.local_addr().expect("listener addr");
+        let saw_tls_client_hello = Arc::new(AtomicBool::new(false));
+        let saw_ws_upgrade = Arc::new(AtomicBool::new(false));
+        let hello_flag = Arc::clone(&saw_tls_client_hello);
+        let upgrade_flag = Arc::clone(&saw_ws_upgrade);
+        let server_task = tokio::spawn(async move {
+            if let Ok((stream, _)) = listener.accept().await {
+                let mut first = [0u8; 1];
+                if matches!(stream.peek(&mut first).await, Ok(1)) && first[0] == 0x16 {
+                    hello_flag.store(true, Ordering::SeqCst);
+                }
+                if let Ok(tls_stream) = acceptor.accept(stream).await
+                    && async_tungstenite::tokio::accept_async(tls_stream).await.is_ok()
+                {
+                    upgrade_flag.store(true, Ordering::SeqCst);
+                }
+            }
+        });
+
+        let endpoint = format!("wss://{addr}/devtools/browser/test");
+        let err = tokio::time::timeout(
+            Duration::from_secs(10),
+            super::connect_child_controller_websocket(&endpoint),
+        )
+        .await
+        .expect("wss:// child-controller connect timed out")
+        .expect_err("untrusted self-signed certificate must be rejected by the platform verifier");
+
+        server_task.abort();
+        assert!(
+            saw_tls_client_hello.load(Ordering::SeqCst),
+            "TLS server must observe a TLS ClientHello (0x16), got error: {err}"
+        );
+        assert!(
+            !saw_ws_upgrade.load(Ordering::SeqCst),
+            "untrusted self-signed certificate must not complete the WebSocket upgrade"
+        );
+    }
+
+    #[test]
+    fn child_controller_tls_config_preserves_installed_crypto_provider() {
+        const CHILD_ENV: &str = "CRAWLBERG_CHILD_CONTROLLER_TLS_INSTALLED_PROVIDER";
+        const TEST_NAME: &str =
+            "ssrf_intercept::tests::child_controller_tls_config_preserves_installed_crypto_provider";
+
+        if std::env::var_os(CHILD_ENV).is_none() {
+            let exe = std::env::current_exe().expect("current test executable");
+            let output = std::process::Command::new(exe)
+                .args(["--exact", TEST_NAME, "--nocapture"])
+                .env(CHILD_ENV, "1")
+                .output()
+                .expect("spawn isolated installed-provider test process");
+            assert!(
+                output.status.success(),
+                "isolated installed-provider test failed (status: {:?})\nstdout:\n{}\nstderr:\n{}",
+                output.status,
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr),
+            );
+            return;
+        }
+
+        // ~keep Install ring specifically so preservation is distinguishable from the aws-lc-rs fallback.
+        #[allow(deprecated)]
+        rustls::crypto::ring::default_provider()
+            .install_default()
+            .expect("subprocess must have no pre-installed CryptoProvider");
+        let installed = tokio_rustls::rustls::crypto::CryptoProvider::get_default()
+            .expect("installed default CryptoProvider must be readable");
+
+        let config = crate::net::egress::tls_config().expect("tls_config must succeed with installed provider");
+        assert!(
+            Arc::ptr_eq(config.crypto_provider(), installed),
+            "tls_config must preserve the installed process-default CryptoProvider"
+        );
+    }
+
+    #[tokio::test]
+    async fn child_controller_ws_plain_connect_still_works() {
+        use async_tungstenite::tungstenite::Message as WsMessage;
+        use futures::StreamExt as _;
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind loopback ws listener");
+        let addr = listener.local_addr().expect("listener addr");
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.expect("accept ws client");
+            let mut ws = async_tungstenite::tokio::accept_async(stream)
+                .await
+                .expect("accept plain ws handshake");
+            if let Some(Ok(message)) = ws.next().await {
+                ws.send(message).await.expect("echo plain ws message");
+            }
+        });
+
+        let endpoint = format!("ws://{addr}/devtools/browser/test");
+        let (mut client, _) = tokio::time::timeout(
+            Duration::from_secs(10),
+            super::connect_child_controller_websocket(&endpoint),
+        )
+        .await
+        .expect("ws:// child-controller connect timed out")
+        .expect("plain ws:// child-controller connect must succeed");
+
+        client
+            .send(WsMessage::Text("ping-cdp".into()))
+            .await
+            .expect("send plain ws message");
+        let echoed = tokio::time::timeout(Duration::from_secs(5), client.next())
+            .await
+            .expect("echo timed out")
+            .expect("echo stream item")
+            .expect("echo frame");
+        assert_eq!(echoed, WsMessage::Text("ping-cdp".into()));
+        server.await.expect("plain ws server task");
     }
 }
 

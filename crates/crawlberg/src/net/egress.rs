@@ -436,7 +436,7 @@ async fn proxy_stream(upstream: &Upstream) -> std::io::Result<Box<dyn Stream>> {
             let host = proxy.rsplit_once(':').map_or(proxy.as_str(), |(host, _)| host);
             let host = host.trim_start_matches('[').trim_end_matches(']');
             let name = rustls::pki_types::ServerName::try_from(host.to_owned()).map_err(std::io::Error::other)?;
-            let stream = tokio_rustls::TlsConnector::from(tls_config()?)
+            let stream = tokio_rustls::TlsConnector::from(tls_config().map_err(std::io::Error::other)?)
                 .connect(name, TcpStream::connect(proxy.as_str()).await?)
                 .await?;
             Ok(Box::new(stream))
@@ -447,17 +447,17 @@ async fn proxy_stream(upstream: &Upstream) -> std::io::Result<Box<dyn Stream>> {
     }
 }
 
-/// The TLS client an https upstream is reached with: reqwest's, with the platform's certificate
-/// check and the process's crypto provider, else aws-lc-rs.
-fn tls_config() -> std::io::Result<Arc<rustls::ClientConfig>> {
+/// The TLS client config used for https upstream proxies and `wss://` CDP connections:
+/// platform certificate verification with the process's installed crypto provider, falling
+/// back to `aws-lc-rs`.
+pub(crate) fn tls_config() -> Result<Arc<rustls::ClientConfig>, rustls::Error> {
     use rustls_platform_verifier::BuilderVerifierExt;
     let provider = rustls::crypto::CryptoProvider::get_default()
         .cloned()
         .unwrap_or_else(|| Arc::new(rustls::crypto::aws_lc_rs::default_provider()));
     let config = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
-        .and_then(BuilderVerifierExt::with_platform_verifier)
-        .map_err(std::io::Error::other)?
+        .and_then(BuilderVerifierExt::with_platform_verifier)?
         .with_no_client_auth();
     Ok(Arc::new(config))
 }
