@@ -415,6 +415,7 @@ fn owned_browser_pool_config(config: &CrawlConfig) -> crate::browser_pool::Brows
     crate::browser_pool::BrowserPoolConfig {
         max_pages: config.max_concurrent.unwrap_or(defaults.max_pages),
         browser_endpoint: config.browser.endpoint.clone(),
+        endpoint_headers: config.browser.endpoint_headers.clone(),
         chrome_path: config.browser.chrome_path.clone(),
         chrome_args: config.browser.chrome_args.clone(),
         private_pipe: config.browser.private_pipe,
@@ -731,6 +732,7 @@ mod owned_browser_pool_tests {
             max_concurrent: Some(3),
             browser: BrowserConfig {
                 endpoint: Some("ws://browser.example:9222/devtools/browser/test".to_owned()),
+                endpoint_headers: vec!["Authorization: Bearer test".to_owned()],
                 chrome_path: Some("/opt/chrome".into()),
                 chrome_args: vec!["--lang=de".to_owned()],
                 private_pipe: true,
@@ -743,6 +745,7 @@ mod owned_browser_pool_tests {
 
         assert_eq!(pool_config.max_pages, 3);
         assert_eq!(pool_config.browser_endpoint, config.browser.endpoint);
+        assert_eq!(pool_config.endpoint_headers, config.browser.endpoint_headers);
         assert_eq!(pool_config.chrome_path, config.browser.chrome_path);
         assert_eq!(pool_config.chrome_args, config.browser.chrome_args);
         assert!(

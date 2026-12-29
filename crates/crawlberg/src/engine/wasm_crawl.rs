@@ -89,7 +89,10 @@ impl CrawlEngine {
         // ~keep keeps them all consistent.
         let stripped_seed = crate::helpers::strip_seed_tracking_params(&self.config, seed.as_str());
         let url = stripped_seed.as_str();
-        tracing::Span::current().record(URL_FULL, tracing::field::display(url));
+        tracing::Span::current().record(
+            URL_FULL,
+            tracing::field::display(crate::net::redact::redact_url_for_span(url)),
+        );
         self.config.validate()?;
 
         let plan = SequentialPlan::new(url, &self.config)?;

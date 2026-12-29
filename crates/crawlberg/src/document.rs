@@ -174,7 +174,7 @@ async fn persist_document(
 fn record_download_telemetry(url: &str, mime_type: &str, size: usize, max_size: usize, truncated: bool) {
     let _span = tracing::info_span!(
         "crawl.document.download",
-        { URL_FULL } = %url,
+        { URL_FULL } = %crate::net::redact::redact_url_for_span(url),
         { CRAWL_MIME_TYPE } = %mime_type,
         { CRAWL_SIZE_BYTES } = size as i64,
     )

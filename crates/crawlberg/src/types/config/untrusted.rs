@@ -19,6 +19,7 @@ pub const UNTRUSTED_CALLER_FORBIDDEN_FIELDS: &[&str] = &[
     "/proxy",
     "/browser/proxy",
     "/browser/endpoint",
+    "/browser/endpoint_headers",
     "/browser/chrome_path",
     "/browser/chrome_args",
     "/browser/private_pipe",
@@ -62,6 +63,7 @@ impl CrawlConfig {
         self.proxy = operator.proxy.clone();
         self.browser.proxy = operator.browser.proxy.clone();
         self.browser.endpoint = operator.browser.endpoint.clone();
+        self.browser.endpoint_headers = operator.browser.endpoint_headers.clone();
         self.browser.chrome_path = operator.browser.chrome_path.clone();
         self.browser.chrome_args = operator.browser.chrome_args.clone();
         self.browser.private_pipe = operator.browser.private_pipe;

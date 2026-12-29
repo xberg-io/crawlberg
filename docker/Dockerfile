@@ -17,6 +17,7 @@ RUN apt-get update && \
 
 COPY Cargo.toml Cargo.lock ./
 COPY vendor/crawlberg-chromiumoxide/ vendor/crawlberg-chromiumoxide/
+COPY vendor/crawlberg-chromiumoxide-fetcher/ vendor/crawlberg-chromiumoxide-fetcher/
 
 COPY crates/crawlberg/ crates/crawlberg/
 COPY crates/crawlberg-robots/ crates/crawlberg-robots/

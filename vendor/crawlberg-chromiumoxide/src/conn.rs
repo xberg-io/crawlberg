@@ -3,15 +3,25 @@ use std::marker::PhantomData;
 use std::pin::Pin;
 use std::task::ready;
 
+use async_tungstenite::tungstenite::Error as WsError;
 use async_tungstenite::tungstenite::Message as WsMessage;
+use async_tungstenite::tungstenite::error::{ProtocolError, SubProtocolError, UrlError};
+use async_tungstenite::tungstenite::handshake::client::{Response, generate_key};
+use async_tungstenite::tungstenite::handshake::derive_accept_key;
+use async_tungstenite::tungstenite::handshake::machine::TryParse;
+use async_tungstenite::tungstenite::http::{HeaderMap, HeaderName, StatusCode, Uri};
+use async_tungstenite::tungstenite::protocol::Role;
 use async_tungstenite::{WebSocketStream, tungstenite::protocol::WebSocketConfig};
+use futures::future::Either;
 use futures::stream::Stream;
 use futures::task::{Context, Poll};
 use futures::{SinkExt, StreamExt};
 
-use async_tungstenite::tokio::ConnectStream;
+use async_tungstenite::tokio::{ConnectStream, TokioAdapter};
 use chromiumoxide_cdp::cdp::browser_protocol::target::SessionId;
 use chromiumoxide_types::{CallId, EventMessage, Message, MethodCall, MethodId};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
 
 use crate::error::CdpError;
 use crate::error::Result;
@@ -23,7 +33,7 @@ pub struct Connection<T: EventMessage> {
     /// Queue of commands to send.
     pending_commands: VecDeque<MethodCall>,
     /// The websocket of the chromium instance
-    ws: WebSocketStream<ConnectStream>,
+    ws: CdpSocket,
     /// The identifier for a specific command
     next_id: usize,
     needs_flush: bool,
@@ -34,9 +44,13 @@ pub struct Connection<T: EventMessage> {
 
 impl<T: EventMessage + Unpin> Connection<T> {
     pub async fn connect(debug_ws_url: impl AsRef<str>) -> Result<Self> {
+        Self::connect_with_headers(debug_ws_url, &ConnectHeaders::default()).await
+    }
+
+    pub(crate) async fn connect_with_headers(debug_ws_url: impl AsRef<str>, headers: &ConnectHeaders) -> Result<Self> {
         let config = WebSocketConfig::default().max_message_size(None).max_frame_size(None);
 
-        let (ws, _) = async_tungstenite::tokio::connect_async_with_config(debug_ws_url.as_ref(), Some(config)).await?;
+        let ws = open_websocket(debug_ws_url.as_ref(), headers, Some(config)).await?;
 
         Ok(Self {
             pending_commands: Default::default(),
@@ -47,6 +61,145 @@ impl<T: EventMessage + Unpin> Connection<T> {
             _marker: Default::default(),
         })
     }
+}
+
+/// The headers that the caller adds to each WebSocket handshake with one browser. The values
+/// are credentials, so `Debug` prints the names only.
+#[derive(Clone, Default)]
+pub(crate) struct ConnectHeaders(HeaderMap);
+
+impl ConnectHeaders {
+    pub(crate) fn new(mut headers: HeaderMap) -> Self {
+        headers.values_mut().for_each(|value| value.set_sensitive(true));
+        Self(headers)
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl std::fmt::Debug for ConnectHeaders {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_set().entries(self.0.keys()).finish()
+    }
+}
+
+/// The WebSocket of one CDP client: an ordinary connect, or the handshake that carries the
+/// caller's headers.
+pub type CdpSocket = Either<WebSocketStream<ConnectStream>, WebSocketStream<TokioAdapter<TcpStream>>>;
+
+/// The largest response head that the handshake with headers reads.
+const MAX_RESPONSE_HEAD: usize = 16 * 1024;
+
+/// Open a WebSocket to `url`, with `headers` added to the handshake request.
+///
+/// With headers, this crate writes the request and reads the response itself: `tungstenite`
+/// logs the request it builds, header values included, at trace level to the `log` crate, and
+/// no setting turns that record off. Such a handshake connects to a `ws://` address only, and
+/// does not follow a redirect, so the headers reach the host of `url` only.
+pub(crate) async fn open_websocket(
+    url: &str,
+    headers: &ConnectHeaders,
+    config: Option<WebSocketConfig>,
+) -> Result<CdpSocket> {
+    if headers.is_empty() {
+        let (ws, _) = async_tungstenite::tokio::connect_async_with_config(url, config).await?;
+        return Ok(Either::Left(ws));
+    }
+    Ok(Either::Right(upgrade_with_headers(url, &headers.0, config).await?))
+}
+
+async fn upgrade_with_headers(
+    url: &str,
+    headers: &HeaderMap,
+    config: Option<WebSocketConfig>,
+) -> std::result::Result<WebSocketStream<TokioAdapter<TcpStream>>, WsError> {
+    let unsupported = || WsError::Url(UrlError::UnsupportedUrlScheme);
+    let uri: Uri = url.parse().map_err(|_| unsupported())?;
+    match uri.scheme_str() {
+        Some("ws") => {}
+        Some("wss") => return Err(WsError::Url(UrlError::TlsFeatureNotEnabled)),
+        _ => return Err(unsupported()),
+    }
+    let no_host = || WsError::Url(UrlError::NoHostName);
+    let authority = uri.authority().ok_or_else(no_host)?.as_str();
+    let host_header = authority.rsplit('@').next().unwrap_or(authority);
+    let host = uri
+        .host()
+        .ok_or_else(no_host)?
+        .trim_start_matches('[')
+        .trim_end_matches(']');
+    let mut socket = TcpStream::connect((host, uri.port_u16().unwrap_or(80))).await?;
+
+    let key = generate_key();
+    let path = uri.path_and_query().map_or("/", |path| path.as_str());
+    let mut request = format!(
+        "GET {path} HTTP/1.1\r\nHost: {host_header}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\
+         Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n"
+    )
+    .into_bytes();
+    for (name, value) in headers {
+        request.extend_from_slice(name.as_str().as_bytes());
+        request.extend_from_slice(b": ");
+        request.extend_from_slice(value.as_bytes());
+        request.extend_from_slice(b"\r\n");
+    }
+    request.extend_from_slice(b"\r\n");
+    socket.write_all(&request).await?;
+
+    let (response, rest) = read_response_head(&mut socket).await?;
+    verify_upgrade(response, &key)?;
+    Ok(WebSocketStream::from_partially_read(TokioAdapter::new(socket), rest, Role::Client, config).await)
+}
+
+/// Read the response head, and return it with the bytes that arrived after it.
+async fn read_response_head(socket: &mut TcpStream) -> std::result::Result<(Response, Vec<u8>), WsError> {
+    let mut received = Vec::new();
+    let mut chunk = [0_u8; 4096];
+    loop {
+        let read = socket.read(&mut chunk).await?;
+        if read == 0 {
+            return Err(WsError::Protocol(ProtocolError::HandshakeIncomplete));
+        }
+        received.extend_from_slice(&chunk[..read]);
+        if let Some((size, response)) = Response::try_parse(&received)? {
+            let rest = received.split_off(size);
+            return Ok((response, rest));
+        }
+        if received.len() > MAX_RESPONSE_HEAD {
+            return Err(WsError::AttackAttempt);
+        }
+    }
+}
+
+/// The checks of RFC 6455 section 4.1 on the answer to a handshake that asked for no
+/// subprotocol and no extension.
+fn verify_upgrade(response: Response, key: &str) -> std::result::Result<(), WsError> {
+    if response.status() != StatusCode::SWITCHING_PROTOCOLS {
+        return Err(WsError::Http(Box::new(response)));
+    }
+    let header = |name: &str| response.headers().get(name).and_then(|value| value.to_str().ok());
+    if !header("upgrade").is_some_and(|value| value.eq_ignore_ascii_case("websocket")) {
+        return Err(WsError::Protocol(ProtocolError::MissingUpgradeWebSocketHeader));
+    }
+    if !header("connection").is_some_and(|value| value.eq_ignore_ascii_case("upgrade")) {
+        return Err(WsError::Protocol(ProtocolError::MissingConnectionUpgradeHeader));
+    }
+    if header("sec-websocket-accept") != Some(derive_accept_key(key.as_bytes()).as_str()) {
+        return Err(WsError::Protocol(ProtocolError::SecWebSocketAcceptKeyMismatch));
+    }
+    if response.headers().contains_key("sec-websocket-extensions") {
+        let header = HeaderName::from_static("sec-websocket-extensions");
+        return Err(WsError::Protocol(ProtocolError::InvalidHeader(header.into())));
+    }
+    if response.headers().contains_key("sec-websocket-protocol") {
+        let unrequested = SubProtocolError::ServerSentSubProtocolNoneRequested;
+        return Err(WsError::Protocol(ProtocolError::SecWebSocketSubProtocolError(
+            unrequested,
+        )));
+    }
+    Ok(())
 }
 
 impl<T: EventMessage> Connection<T> {
@@ -761,5 +914,228 @@ mod tests {
             .to_string()
             .replace(r#""value""#, r#""\ud83d""#);
         assert_security_event(&text, PrivateNetworkRequestPolicy::PermissionBlock, "\u{fffd}");
+    }
+}
+
+#[cfg(test)]
+mod header_tests {
+    use std::sync::Mutex;
+    use std::time::Duration;
+
+    use async_tungstenite::tungstenite::http::{HeaderMap, HeaderValue, header::AUTHORIZATION};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    use async_tungstenite::tungstenite::handshake::derive_accept_key;
+
+    use super::{ConnectHeaders, open_websocket};
+    use crate::browser::Browser;
+    use crate::error::CdpError;
+    use crate::handler::HandlerConfig;
+
+    const SECRET: &str = "Bearer s3cr3t-token";
+    const WAIT: Duration = Duration::from_secs(30);
+
+    fn secret_headers() -> HeaderMap {
+        HeaderMap::from_iter([(AUTHORIZATION, HeaderValue::from_static(SECRET))])
+    }
+
+    /// Accept one client, return its request head and answer with `response`.
+    async fn answer_one(listener: TcpListener, response: String) -> String {
+        let (mut stream, _) = listener.accept().await.expect("client");
+        let mut head = Vec::new();
+        while !head.ends_with(b"\r\n\r\n") {
+            head.push(stream.read_u8().await.expect("request byte"));
+        }
+        stream.write_all(response.as_bytes()).await.expect("response");
+        String::from_utf8(head).expect("an ASCII request")
+    }
+
+    async fn listener() -> (TcpListener, std::net::SocketAddr) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("listener");
+        let address = listener.local_addr().expect("listener address");
+        (listener, address)
+    }
+
+    #[tokio::test]
+    async fn a_redirect_is_not_followed_with_the_headers() {
+        let (first, first_address) = listener().await;
+        let (other, other_address) = listener().await;
+        let redirect = format!("HTTP/1.1 302 Found\r\nLocation: ws://{other_address}/\r\nContent-Length: 0\r\n\r\n");
+        let server = tokio::spawn(answer_one(first, redirect));
+
+        let headers = ConnectHeaders::new(secret_headers());
+        let refused = tokio::time::timeout(WAIT, open_websocket(&format!("ws://{first_address}/"), &headers, None))
+            .await
+            .expect("the handshake must end");
+
+        assert!(refused.is_err(), "a redirect must end the handshake");
+        let request = server.await.expect("server");
+        assert!(request.contains(&format!("authorization: {SECRET}\r\n")), "{request}");
+        assert!(
+            tokio::time::timeout(Duration::from_millis(200), other.accept())
+                .await
+                .is_err(),
+            "the address of the redirect must get no connection"
+        );
+    }
+
+    #[tokio::test]
+    async fn headers_are_refused_for_an_http_address() {
+        let (server, address) = listener().await;
+
+        let refused =
+            Browser::connect_with_headers(format!("http://{address}"), HandlerConfig::default(), secret_headers())
+                .await;
+
+        let error = refused
+            .map(drop)
+            .expect_err("an http address with headers must be refused");
+        assert!(!error.to_string().contains("s3cr3t"), "{error}");
+        assert!(
+            tokio::time::timeout(Duration::from_millis(200), server.accept())
+                .await
+                .is_err(),
+            "no request may leave"
+        );
+    }
+
+    #[tokio::test]
+    async fn headers_are_refused_for_a_wss_address() {
+        let (server, address) = listener().await;
+        let headers = ConnectHeaders::new(secret_headers());
+
+        let refused = open_websocket(&format!("wss://{address}/"), &headers, None).await;
+
+        let error = refused
+            .map(drop)
+            .expect_err("a wss address with headers must be refused");
+        let shown = format!("{error:?}");
+        assert!(shown.contains("TlsFeatureNotEnabled"), "{shown}");
+        assert!(!shown.contains("s3cr3t"), "{shown}");
+        assert!(
+            tokio::time::timeout(Duration::from_millis(200), server.accept())
+                .await
+                .is_err(),
+            "no connection may be opened"
+        );
+    }
+
+    /// Answer one handshake with the text that `answer` makes of the right accept key.
+    async fn handshake_answered_with(answer: fn(&str) -> String) -> Result<(), CdpError> {
+        let (server, address) = listener().await;
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = server.accept().await.expect("client");
+            let mut head = Vec::new();
+            while !head.ends_with(b"\r\n\r\n") {
+                head.push(stream.read_u8().await.expect("request byte"));
+            }
+            let head = String::from_utf8(head).expect("an ASCII request");
+            let key = head
+                .lines()
+                .find_map(|line| line.strip_prefix("Sec-WebSocket-Key: "))
+                .expect("a key");
+            let response = answer(&derive_accept_key(key.as_bytes()));
+            // The client may hang up before a long response is written out.
+            let _ = stream.write_all(response.as_bytes()).await;
+        });
+        let headers = ConnectHeaders::new(secret_headers());
+        let url = format!("ws://{address}/");
+        let outcome = tokio::time::timeout(WAIT, open_websocket(&url, &headers, None))
+            .await
+            .expect("the handshake must end");
+        server.await.expect("server");
+        outcome.map(drop)
+    }
+
+    fn switching(upgrade: &str, connection: &str, accept: &str, extra: &str) -> String {
+        format!(
+            "HTTP/1.1 101 Switching Protocols\r\nUpgrade: {upgrade}\r\nConnection: {connection}\r\n\
+             Sec-WebSocket-Accept: {accept}\r\n{extra}\r\n"
+        )
+    }
+
+    #[tokio::test]
+    async fn the_handshake_with_headers_accepts_only_a_valid_upgrade() {
+        // The control: the refusals below differ from this answer in one thing each.
+        handshake_answered_with(|accept| switching("websocket", "Upgrade", accept, ""))
+            .await
+            .expect("a valid upgrade");
+
+        let refused: [(fn(&str) -> String, &str); 7] = [
+            (|_| switching("websocket", "Upgrade", "wrong", ""), "Accept"),
+            (|accept| switching("h2c", "Upgrade", accept, ""), "Upgrade"),
+            (|accept| switching("websocket", "close", accept, ""), "Connection"),
+            (
+                |accept| switching("websocket", "Upgrade", accept, "Sec-WebSocket-Protocol: x\r\n"),
+                "SubProtocol",
+            ),
+            (
+                |accept| switching("websocket", "Upgrade", accept, "Sec-WebSocket-Extensions: x\r\n"),
+                "sec-websocket-extensions",
+            ),
+            (|_| "HTTP/1.1 101 Switching".to_owned(), "HandshakeIncomplete"),
+            (
+                |_| format!("HTTP/1.1 101 Switching Protocols\r\nX-Long: {}", "a".repeat(32 * 1024)),
+                "AttackAttempt",
+            ),
+        ];
+        for (answer, expected) in refused {
+            let error = handshake_answered_with(answer).await.expect_err(expected);
+            let shown = format!("{error:?}");
+            assert!(shown.contains(expected), "expected {expected}, got {shown}");
+        }
+    }
+
+    /// A `log` sink installed without `tracing`, which keeps every record.
+    struct Recorder(Mutex<String>);
+
+    impl log::Log for Recorder {
+        fn enabled(&self, _metadata: &log::Metadata<'_>) -> bool {
+            true
+        }
+
+        fn log(&self, record: &log::Record<'_>) {
+            let mut records = self.0.lock().expect("records");
+            records.push_str(&format!("{}\n", record.args()));
+        }
+
+        fn flush(&self) {}
+    }
+
+    static RECORDER: Recorder = Recorder(Mutex::new(String::new()));
+
+    #[tokio::test]
+    async fn a_direct_log_sink_gets_no_header_value() {
+        log::set_logger(&RECORDER).expect("no other logger in this test binary");
+        log::set_max_level(log::LevelFilter::Trace);
+        let refusal = "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n";
+
+        // The control: the handshake of tungstenite reaches this sink, request and all.
+        let (plain, plain_address) = listener().await;
+        let plain = tokio::spawn(answer_one(plain, refusal.to_owned()));
+        let url = format!("ws://{plain_address}/");
+        assert!(open_websocket(&url, &ConnectHeaders::default(), None).await.is_err());
+        plain.await.expect("server");
+        assert!(RECORDER.0.lock().expect("records").contains("Request: "));
+
+        let (server, address) = listener().await;
+        let server = tokio::spawn(answer_one(server, refusal.to_owned()));
+        let headers = ConnectHeaders::new(secret_headers());
+        let url = format!("ws://{address}/");
+        let refused = tokio::time::timeout(WAIT, open_websocket(&url, &headers, None))
+            .await
+            .expect("the handshake must end");
+
+        assert!(refused.is_err(), "a refused handshake must fail");
+        assert!(server.await.expect("server").contains(SECRET));
+        assert!(!RECORDER.0.lock().expect("records").contains("s3cr3t"));
+    }
+
+    #[test]
+    fn debug_prints_the_header_names_only() {
+        let printed = format!("{:?}", ConnectHeaders::new(secret_headers()));
+
+        assert_eq!(printed, r#"{"authorization"}"#);
     }
 }

@@ -8,7 +8,7 @@ use crate::{
     AuthConfig, BrowserConfig, CrawlConfig, DispatchProfile, HostMatcher, ProxyConfig, SsrfPolicy, StaticProxyProvider,
 };
 
-const EXPECTED_FORBIDDEN_FIELDS: [&str; 16] = [
+const EXPECTED_FORBIDDEN_FIELDS: [&str; 17] = [
     "/ssrf",
     "/ssrf_deny_private_explicit",
     "/max_redirects",
@@ -16,6 +16,7 @@ const EXPECTED_FORBIDDEN_FIELDS: [&str; 16] = [
     "/proxy",
     "/browser/proxy",
     "/browser/endpoint",
+    "/browser/endpoint_headers",
     "/browser/chrome_path",
     "/browser/chrome_args",
     "/browser/private_pipe",
@@ -108,6 +109,7 @@ fn should_adopt_every_serializable_operator_owned_field() {
         browser: BrowserConfig {
             proxy: Some(proxy("http://caller-browser-proxy.invalid:8001")),
             endpoint: Some("ws://caller-browser.invalid/devtools/browser/secret".to_owned()),
+            endpoint_headers: vec!["authorization: caller".to_owned()],
             chrome_path: Some(PathBuf::from("/caller/chrome")),
             chrome_args: vec!["--proxy-server=http://caller-proxy.invalid".to_owned()],
             private_pipe: true,
@@ -143,6 +145,7 @@ fn should_adopt_every_serializable_operator_owned_field() {
         browser: BrowserConfig {
             proxy: Some(proxy("http://operator-browser-proxy.invalid:9001")),
             endpoint: Some("wss://operator-browser.invalid/devtools/browser/capability".to_owned()),
+            endpoint_headers: vec!["authorization: operator".to_owned()],
             chrome_path: Some(PathBuf::from("/operator/chrome")),
             chrome_args: vec!["--lang=de".to_owned()],
             eval_script: Some("operatorScript()".to_owned()),
@@ -172,6 +175,7 @@ fn should_adopt_every_serializable_operator_owned_field() {
     assert_proxy_eq(caller.proxy.as_ref(), operator.proxy.as_ref());
     assert_proxy_eq(caller.browser.proxy.as_ref(), operator.browser.proxy.as_ref());
     assert_eq!(caller.browser.endpoint, operator.browser.endpoint);
+    assert_eq!(caller.browser.endpoint_headers, operator.browser.endpoint_headers);
     assert_eq!(caller.browser.chrome_path, operator.browser.chrome_path);
     assert_eq!(caller.browser.chrome_args, operator.browser.chrome_args);
     assert!(
@@ -357,6 +361,7 @@ fn adding_a_config_field_requires_an_explicit_trust_classification() {
         scroll_containers: _,
         dom_quiet_window: _,
         dom_quiet_cap: _,
+        endpoint_headers: _,
     } = browser;
 }
 

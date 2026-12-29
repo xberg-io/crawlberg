@@ -98,7 +98,7 @@ async fn open_child(browser: &chromiumoxide::Browser, private_pipe: bool) -> sup
             .await
             .expect("actual child connection");
         enable_real_child(&mut socket).await;
-        super::super::super::ControllerSocket::WebSocket(socket)
+        super::super::super::ControllerSocket::WebSocket(futures::future::Either::Left(socket))
     }
 }
 

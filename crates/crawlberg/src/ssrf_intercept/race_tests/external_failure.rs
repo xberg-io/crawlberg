@@ -306,7 +306,7 @@ async fn prove_unprotected_worker_reaches_listener(
 }
 
 async fn external_firewall(endpoint: &str) -> (Arc<Browser>, BrowserFirewall, tokio::task::JoinHandle<()>) {
-    let (browser, handler) = crate::browser_pool::connect_endpoint(endpoint)
+    let (browser, handler) = crate::browser_pool::connect_endpoint(endpoint, &[])
         .await
         .expect("external connection");
     let handler = crate::browser_pool::spawn_handler(handler);

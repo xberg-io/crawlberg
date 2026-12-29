@@ -745,6 +745,20 @@ class BrowserConfig {
   /// The remaining navigation timeout also bounds this wait, independently of the quiet window.
   /// Chromiumoxide backend only.
   final PlatformInt64 domQuietCap;
+
+  /// Headers sent with the WebSocket handshake to `endpoint`, for a server that takes its
+  /// token as a header. Each entry is one `Name: value` line, for example
+  /// `Authorization: Bearer <token>`. Default: none.
+  ///
+  /// The values are credentials. They are sent to `endpoint` only: a redirect is an error, and
+  /// no `log` or `tracing` record carries them. A `browser_pool` that the caller supplies
+  /// connects with its own `BrowserPoolConfig::endpoint_headers`, not with these.
+  ///
+  /// Rejected: headers without `endpoint`, an entry with no colon, a name or value that HTTP
+  /// does not allow, a name given twice (in any case), and the names the handshake sets itself (`Host`,
+  /// `Connection`, `Upgrade`, `Content-Length`, `Transfer-Encoding` and `Sec-WebSocket-*`).
+  /// Chromiumoxide backend only.
+  final List<String> endpointHeaders;
   final bool? alefCarriedPrivatePipe;
 
   const BrowserConfig({
@@ -768,6 +782,7 @@ class BrowserConfig {
     this.scrollContainers = false,
     this.domQuietWindow = 150,
     this.domQuietCap = 4000,
+    this.endpointHeaders = const [],
     this.alefCarriedPrivatePipe,
   });
 
@@ -793,6 +808,7 @@ class BrowserConfig {
       scrollContainers.hashCode ^
       domQuietWindow.hashCode ^
       domQuietCap.hashCode ^
+      endpointHeaders.hashCode ^
       alefCarriedPrivatePipe.hashCode;
 
   @override
@@ -820,6 +836,7 @@ class BrowserConfig {
           scrollContainers == other.scrollContainers &&
           domQuietWindow == other.domQuietWindow &&
           domQuietCap == other.domQuietCap &&
+          endpointHeaders == other.endpointHeaders &&
           alefCarriedPrivatePipe == other.alefCarriedPrivatePipe;
 }
 

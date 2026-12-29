@@ -64,5 +64,11 @@ migrate those values together. ZIP 9 extraction raises this driver's declared
 minimum Rust version from 1.85 to 1.88. Both `zip0` and `zip8` retain their names
 and select the same protected backend. Default driver features remain unchanged.
 
-Core Crawlberg continues to consume published driver 0.9.5 with default features
-disabled. It does not enable the fetcher or adopt 0.10's optional type identity.
+## Connection headers
+
+Version 0.10.1 adds `Browser::connect_with_headers` and `Browser::open_websocket`. Core
+Crawlberg builds this directory by path, with default features disabled, so it does not
+enable the fetcher. The driver is published before the crates that require it.
+
+`tungstenite` logs the handshake request it builds, so a handshake with headers is written
+and checked in `src/conn.rs` instead.

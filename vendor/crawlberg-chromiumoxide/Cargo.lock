@@ -250,7 +250,7 @@ dependencies = [
 
 [[package]]
 name = "crawlberg-chromiumoxide"
-version = "0.10.0"
+version = "0.10.1"
 dependencies = [
  "async-tungstenite",
  "base64",
@@ -264,6 +264,7 @@ dependencies = [
  "futures",
  "futures-timer",
  "libc",
+ "log",
  "pin-project-lite",
  "proc-macro2",
  "quote",

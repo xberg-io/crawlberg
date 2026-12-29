@@ -26,13 +26,18 @@ class SecureFetcherPackagingTests(unittest.TestCase):
         self.workflow = yaml.safe_load((ROOT / ".github/workflows/publish.yaml").read_text())
         self.steps = self.workflow["jobs"]["publish-crates"]["steps"]
 
-    def test_core_keeps_the_registry_driver_and_its_existing_type_identity(self) -> None:
+    def test_core_builds_the_driver_it_publishes(self) -> None:
         root = tomllib.loads((ROOT / "Cargo.toml").read_text())
         dependency = root["workspace"]["dependencies"]["chromiumoxide"]
-        assert dependency == {"package": DRIVER, "version": "0.9.5", "default-features": False}
         driver = tomllib.loads((ROOT / f"vendor/{DRIVER}/Cargo.toml").read_text())
+        assert dependency == {
+            "package": DRIVER,
+            "path": f"vendor/{DRIVER}",
+            "version": driver["package"]["version"],
+            "default-features": False,
+        }
         fetcher = tomllib.loads((ROOT / f"vendor/{FETCHER}/Cargo.toml").read_text())
-        assert driver["package"]["version"] == "0.10.0"
+        assert driver["package"]["version"] == "0.10.1"
         assert driver["package"]["rust-version"] == fetcher["package"]["rust-version"] == "1.88"
         assert driver["dependencies"]["chromiumoxide_fetcher"] == {
             "package": FETCHER,

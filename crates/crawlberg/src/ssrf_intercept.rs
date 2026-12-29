@@ -1158,13 +1158,12 @@ impl BrowserFirewall {
         let child_socket = match open_pipe_child_socket(&browser).await? {
             Some(socket) => socket,
             None => {
-                let (child_socket, _) = tokio::time::timeout(
-                    CONTROLLER_TEARDOWN_TIMEOUT,
-                    async_tungstenite::tokio::connect_async(browser.websocket_address().as_str()),
-                )
-                .await
-                .map_err(|_| CrawlError::browser_error("timed out starting the child-target controller"))?
-                .map_err(|e| CrawlError::browser_error(format!("failed to start the child-target controller: {e}")))?;
+                let child_socket = tokio::time::timeout(CONTROLLER_TEARDOWN_TIMEOUT, browser.open_websocket())
+                    .await
+                    .map_err(|_| CrawlError::browser_error("timed out starting the child-target controller"))?
+                    .map_err(|e| {
+                        CrawlError::browser_error(format!("failed to start the child-target controller: {e}"))
+                    })?;
                 ControllerSocket::WebSocket(child_socket)
             }
         };
@@ -2815,7 +2814,7 @@ use child_transport::ChildSocket;
     reason = "one value for each browser, moved one time into the controller's task; a box would put the WebSocket behind a pointer that it does not have without the pipe"
 )]
 enum ControllerSocket {
-    WebSocket(async_tungstenite::WebSocketStream<async_tungstenite::tokio::ConnectStream>),
+    WebSocket(chromiumoxide::conn::CdpSocket),
     #[cfg(unix)]
     Pipe(chromiumoxide::pipe::PipeClient),
 }
@@ -11322,7 +11321,7 @@ mod race_tests {
             Arc::new(std::sync::atomic::AtomicBool::new(false)),
         )
         .await;
-        let (browser, handler) = crate::browser_pool::connect_endpoint(&relay)
+        let (browser, handler) = crate::browser_pool::connect_endpoint(&relay, &[])
             .await
             .expect("the check must connect through the relay");
         let handler = crate::browser_pool::spawn_handler(handler);

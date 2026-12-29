@@ -70,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1471958669; // alef:dart-schema-salt original=1300708407
+  int get rustContentHash => 709221439; // alef:dart-schema-salt original=1300708407
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -2831,8 +2831,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BrowserConfig dco_decode_browser_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 21)
-      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
+    if (arr.length != 22)
+      throw Exception('unexpected arr length: expect 22 but see ${arr.length}');
     return BrowserConfig(
       mode: dco_decode_browser_mode(arr[0]),
       backend: dco_decode_browser_backend(arr[1]),
@@ -2854,7 +2854,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       scrollContainers: dco_decode_bool(arr[17]),
       domQuietWindow: dco_decode_i_64(arr[18]),
       domQuietCap: dco_decode_i_64(arr[19]),
-      alefCarriedPrivatePipe: dco_decode_opt_box_autoadd_bool(arr[20]),
+      endpointHeaders: dco_decode_list_String(arr[20]),
+      alefCarriedPrivatePipe: dco_decode_opt_box_autoadd_bool(arr[21]),
     );
   }
 
@@ -4563,6 +4564,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_scrollContainers = sse_decode_bool(deserializer);
     var var_domQuietWindow = sse_decode_i_64(deserializer);
     var var_domQuietCap = sse_decode_i_64(deserializer);
+    var var_endpointHeaders = sse_decode_list_String(deserializer);
     var var_alefCarriedPrivatePipe = sse_decode_opt_box_autoadd_bool(
       deserializer,
     );
@@ -4587,6 +4589,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       scrollContainers: var_scrollContainers,
       domQuietWindow: var_domQuietWindow,
       domQuietCap: var_domQuietCap,
+      endpointHeaders: var_endpointHeaders,
       alefCarriedPrivatePipe: var_alefCarriedPrivatePipe,
     );
   }
@@ -6874,6 +6877,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.scrollContainers, serializer);
     sse_encode_i_64(self.domQuietWindow, serializer);
     sse_encode_i_64(self.domQuietCap, serializer);
+    sse_encode_list_String(self.endpointHeaders, serializer);
     sse_encode_opt_box_autoadd_bool(self.alefCarriedPrivatePipe, serializer);
   }
 

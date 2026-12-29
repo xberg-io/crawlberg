@@ -4,8 +4,22 @@ All notable changes to crawlberg are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `browser.endpoint_headers`, a list of lines such as `Authorization: Bearer <token>`, is sent with the WebSocket
+  handshake to `browser.endpoint` (#827). `BrowserPoolConfig` has the same field. Only the operator can set it, the values
+  are redacted in `Debug`, no `log` or `tracing` record carries them, and a redirect does not receive them.
+
+### Changed
+
+- **Breaking:** the browser driver is `crawlberg-chromiumoxide` 0.10.1 (was 0.9.5), so `PooledPage::page()`
+  returns the `Page` type of 0.10. A Rust caller that names that type through its own dependency on the driver
+  must require 0.10.1. This ships in crawlberg 2.3.0.
+
 ### Fixed
 
+- The `url.full` and `crawl.parent_url` span fields, the `url` of the dispatch and anti-bot events, and the native
+  browser's stylesheet log lines no longer carry the credentials, query or fragment of a URL.
 - `scrape()` and `batch_scrape()` in `BrowserMode::Auto` now render a page whose `js_render_hint` is true, as
   documented (#826). The browser is used for a 2xx HTML response when the dispatch strategy reaches it; a failed
   render returns the HTTP result, and an SSRF refusal is an error. `crawl()` does not render on the hint.

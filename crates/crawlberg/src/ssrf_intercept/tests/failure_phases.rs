@@ -276,7 +276,7 @@ async fn primary_connection_failure_events() -> Option<(String, Vec<serde_json::
 }
 
 async fn supervised_handler_failure(owner: &mut chromiumoxide::browser::Browser) -> String {
-    let (browser, handler) = crate::browser_pool::connect_endpoint(owner.websocket_address())
+    let (browser, handler) = crate::browser_pool::connect_endpoint(owner.websocket_address(), &[])
         .await
         .expect("connect primary probe client");
     let parent = crate::browser_pool::spawn_handler(handler);

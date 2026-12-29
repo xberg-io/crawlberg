@@ -1,6 +1,7 @@
 //! The nested config sections of [`super::CrawlConfig`]: content conversion and the
 //! browser fallback.
 
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -182,6 +183,11 @@ impl Default for ContentConfig {
         "wait", "wait_selector", "extra_wait", "proxy", "block_url_patterns", "eval_script",
         "robots_user_agent", "capture_network_events", "session_affinity", "chrome_path",
         "chrome_args", "scroll_containers", "dom_quiet_window"
+    ], [
+        "mode", "backend", "endpoint", "timeout", "overall_timeout", "shutdown_timeout",
+        "wait", "wait_selector", "extra_wait", "proxy", "block_url_patterns", "eval_script",
+        "robots_user_agent", "capture_network_events", "session_affinity", "chrome_path",
+        "chrome_args", "scroll_containers", "dom_quiet_window", "dom_quiet_cap"
     ]])
 )]
 pub struct BrowserConfig {
@@ -327,13 +333,28 @@ pub struct BrowserConfig {
     /// Chromiumoxide backend only.
     #[serde(with = "duration_ms")]
     pub dom_quiet_cap: Duration,
+    /// Headers sent with the WebSocket handshake to `endpoint`, for a server that takes its
+    /// token as a header. Each entry is one `Name: value` line, for example
+    /// `Authorization: Bearer <token>`. Default: none.
+    ///
+    /// The values are credentials. They are sent to `endpoint` only: a redirect is an error, and
+    /// no `log` or `tracing` record carries them. A `browser_pool` that the caller supplies
+    /// connects with its own `BrowserPoolConfig::endpoint_headers`, not with these.
+    ///
+    /// Rejected: headers without `endpoint`, an entry with no colon, a name or value that HTTP
+    /// does not allow, a name given twice (in any case), and the names the handshake sets itself (`Host`,
+    /// `Connection`, `Upgrade`, `Content-Length`, `Transfer-Encoding` and `Sec-WebSocket-*`).
+    /// Chromiumoxide backend only.
+    #[serde(deserialize_with = "header_lines")]
+    #[cfg_attr(alef, alef(sensitive))]
+    pub endpoint_headers: Vec<String>,
 }
 
 impl std::fmt::Debug for BrowserConfig {
     /// Redacted: a CDP `endpoint` is itself the capability (the GUID in
     /// `ws://host:9222/devtools/browser/<GUID>` drives the browser), so only its scheme, host
-    /// and port print, and an endpoint that does not parse prints as `***`. `eval_script`
-    /// prints as `***` with its length, because a script can embed a token. `proxy` redacts
+    /// and port print, and an endpoint that does not parse prints as `***`. `endpoint_headers`
+    /// prints each entry as `***`. `eval_script` prints as `***` with its length, because a script can embed a token. `proxy` redacts
     /// its own secrets. `chrome_args` prints as a count, because a flag value such as
     /// `--proxy-server=http://user:password@host` can carry a credential. The exhaustive
     /// destructure makes a new field a compile error here, not a silent gap.
@@ -364,6 +385,7 @@ impl std::fmt::Debug for BrowserConfig {
             scroll_containers,
             dom_quiet_window,
             dom_quiet_cap,
+            endpoint_headers,
         } = self;
         f.debug_struct("BrowserConfig")
             .field("mode", mode)
@@ -393,6 +415,7 @@ impl std::fmt::Debug for BrowserConfig {
             .field("scroll_containers", scroll_containers)
             .field("dom_quiet_window", dom_quiet_window)
             .field("dom_quiet_cap", dom_quiet_cap)
+            .field("endpoint_headers", &vec!["***"; endpoint_headers.len()])
             .finish()
     }
 }
@@ -421,8 +444,58 @@ impl Default for BrowserConfig {
             scroll_containers: false,
             dom_quiet_window: Duration::from_millis(150),
             dom_quiet_cap: Duration::from_secs(4),
+            endpoint_headers: Vec::new(),
         }
     }
+}
+
+/// Read `BrowserConfig::endpoint_headers` without quoting a refused input: serde names the
+/// value it did not expect, and here that value can be the credential.
+fn header_lines<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    serde_json::from_value(value)
+        .map_err(|_| serde::de::Error::custom("endpoint_headers must be a list of `Name: value` strings"))
+}
+
+/// Headers that the WebSocket handshake writes itself, or that would change how the server
+/// reads the request.
+const HANDSHAKE_HEADERS: [&str; 5] = ["host", "connection", "upgrade", "content-length", "transfer-encoding"];
+
+/// Check `BrowserConfig::endpoint_headers` and build the headers of the handshake. `section`
+/// names the config that holds the list, as for [`check_chrome_args`].
+/// ~keep An error identifies an entry by index and renders none of it: a mistyped line can put
+/// ~keep the secret anywhere. Only a name from the fixed handshake list is printed.
+// ~keep Shared by `CrawlConfig::validate` and `browser_pool::connect_endpoint`, because the
+// ~keep Rust-only `BrowserPoolConfig` never passes through `validate`.
+pub(crate) fn endpoint_header_map(section: &str, lines: &[String]) -> Result<HeaderMap, String> {
+    let mut map = HeaderMap::new();
+    for (index, line) in lines.iter().enumerate() {
+        let entry = format!("{section}.endpoint_headers[{index}]");
+        let (name, value) = line
+            .split_once(':')
+            .ok_or_else(|| format!("{entry} is not a `Name: value` line"))?;
+        let name = HeaderName::from_bytes(name.as_bytes())
+            .map_err(|_| format!("{entry} holds a name that is not a valid HTTP header name"))?;
+        if HANDSHAKE_HEADERS.contains(&name.as_str()) || name.as_str().starts_with("sec-websocket-") {
+            // ~keep The part after `sec-websocket-` is the caller's text, so it is not printed.
+            let owned = if HANDSHAKE_HEADERS.contains(&name.as_str()) {
+                name.as_str()
+            } else {
+                "a Sec-WebSocket-* header"
+            };
+            return Err(format!("{entry} must not set {owned}; the WebSocket handshake owns it"));
+        }
+        let mut value = HeaderValue::from_str(value.trim_matches([' ', '\t']))
+            .map_err(|_| format!("{entry} holds a value that HTTP does not allow"))?;
+        value.set_sensitive(true);
+        if map.insert(name, value).is_some() {
+            return Err(format!("{entry} names a header that an earlier entry already set"));
+        }
+    }
+    Ok(map)
 }
 
 /// Chrome flags that the launch itself sets and a caller must not repeat: two values for

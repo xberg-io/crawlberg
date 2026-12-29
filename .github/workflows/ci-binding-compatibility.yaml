@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "crates/**"
+      - "vendor/crawlberg-chromiumoxide/**"
       - "packages/python/**"
       - "packages/swift/**"
       - "alef.toml"
@@ -20,6 +21,7 @@ on:
     branches: [main]
     paths:
       - "crates/**"
+      - "vendor/crawlberg-chromiumoxide/**"
       - "packages/python/**"
       - "packages/swift/**"
       - "alef.toml"

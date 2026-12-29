@@ -12,7 +12,7 @@ and can be enabled together. The default features are `rustls` and `zip8`;
 This package requires Rust 1.88 or later. Its first independent release is 0.9.2.
 The `crawlberg-chromiumoxide` 0.10 driver uses this package instead of the upstream
 fetcher, changing the identity of its reexported optional fetcher types. Core
-Crawlberg continues to use the registry driver 0.9 series without fetcher features.
+Crawlberg uses the 0.10 driver without fetcher features.
 
 The original downloader API is retained. This change protects extraction; it does
-not add browser downloading to Core Crawlberg or change its `Page` type.
+not add browser downloading to Core Crawlberg.
