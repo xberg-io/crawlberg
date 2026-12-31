@@ -1242,6 +1242,7 @@ dependencies = [
  "utoipa",
  "uuid",
  "web-time",
+ "webpki-root-certs",
  "wiremock",
 ]
 
@@ -1273,6 +1274,7 @@ dependencies = [
  "tokio",
  "tracing",
  "url",
+ "webpki-root-certs",
  "wreq",
 ]
 

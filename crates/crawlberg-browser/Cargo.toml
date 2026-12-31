@@ -69,6 +69,11 @@ wreq = { version = "6.0.0-rc.31", optional = true }
 hyper-util = { version = "0.1", default-features = false, features = ["client-proxy", "client-proxy-system"] }
 reqwest = { workspace = true, features = ["default-tls", "http2", "charset", "system-proxy"] }
 
+# ~keep Android's certificate verifier needs a JVM set-up that no binding does, so the bundled roots are
+# ~keep trusted there instead (crawlberg ADR 0010).
+[target.'cfg(target_os = "android")'.dependencies]
+webpki-root-certs = { workspace = true }
+
 [build-dependencies]
 deno_core = { workspace = true }
 

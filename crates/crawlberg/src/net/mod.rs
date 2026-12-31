@@ -16,6 +16,10 @@ pub mod redact;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod resolver;
 pub mod ssrf;
+// ~keep Public only for `crawlberg-bypass`, which builds its own clients.
+#[doc(hidden)]
+#[cfg(not(target_arch = "wasm32"))]
+pub mod tls;
 pub(crate) mod userinfo;
 
 #[doc(hidden)]

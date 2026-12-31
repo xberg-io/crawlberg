@@ -10,6 +10,7 @@ include = [
     "!/src/browser_pool_tests.rs",
     "!/src/types/config_tests.rs",
     "!/src/net/ssrf/cases.rs",
+    "!/src/net/tls_tests.rs",
     "!/src/waf/tests.rs",
     "!/src/engine/wasm_crawl_tests.rs",
     "!/src/types/config/untrusted_tests.rs",
@@ -166,6 +167,11 @@ jiff = { workspace = true, features = ["js"] }
 # ~keep source in its `unsupported` backend); web-time backs Instant with performance.now().
 web-time = "1"
 
+# ~keep Android's certificate verifier needs a JVM set-up that no binding does, so the bundled roots are
+# ~keep trusted there instead (ADR 0010).
+[target.'cfg(target_os = "android")'.dependencies]
+webpki-root-certs = { workspace = true }
+
 # ~keep Keep sysinfo's iOS Mach bindings available: libc 0.2.190 hid them, and 0.2.191 restores them.
 [target.'cfg(target_os = "ios")'.dependencies]
 libc = { workspace = true, optional = true }
@@ -194,6 +200,7 @@ tokio = { workspace = true, features = ["test-util"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["tls12"] }
 tokio-stream = { workspace = true }
 tracing-subscriber = { workspace = true }
+webpki-root-certs = { workspace = true }
 wiremock = "0.6"
 
 # ~keep A profile teardown test holds a thread of its child at its exit with ptrace.

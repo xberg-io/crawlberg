@@ -350,7 +350,7 @@ impl HttpClient {
     async fn get_base_client(&self) -> &Client {
         self.client
             .get_or_init(|| async {
-                let mut builder = Client::builder()
+                let mut builder = crate::net::tls::client_builder()
                     .redirect(Policy::none())
                     .timeout(Duration::from_secs(30))
                     .danger_accept_invalid_certs(self.danger_accept_invalid_certs);
@@ -386,7 +386,7 @@ impl HttpClient {
         if let Some(client) = clients.get(&identity) {
             return Ok(client.clone());
         }
-        let client = Client::builder()
+        let client = crate::net::tls::client_builder()
             .redirect(Policy::none())
             .timeout(Duration::from_secs(30))
             .danger_accept_invalid_certs(self.danger_accept_invalid_certs)

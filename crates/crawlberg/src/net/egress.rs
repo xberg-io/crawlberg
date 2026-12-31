@@ -447,16 +447,15 @@ async fn proxy_stream(upstream: &Upstream) -> std::io::Result<Box<dyn Stream>> {
     }
 }
 
-/// The TLS client an https upstream is reached with: reqwest's, with the platform's certificate
-/// check and the process's crypto provider, else aws-lc-rs.
+/// The TLS client an https upstream is reached with: reqwest's, with the certificate check of
+/// [`crate::net::tls`] and the process's crypto provider, else aws-lc-rs.
 fn tls_config() -> std::io::Result<Arc<rustls::ClientConfig>> {
-    use rustls_platform_verifier::BuilderVerifierExt;
     let provider = rustls::crypto::CryptoProvider::get_default()
         .cloned()
         .unwrap_or_else(|| Arc::new(rustls::crypto::aws_lc_rs::default_provider()));
     let config = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
-        .and_then(BuilderVerifierExt::with_platform_verifier)
+        .and_then(crate::net::tls::with_certificate_check)
         .map_err(std::io::Error::other)?
         .with_no_client_auth();
     Ok(Arc::new(config))

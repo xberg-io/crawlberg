@@ -459,7 +459,7 @@ fn configure_client(
     config: &CrawlConfig,
     proxy: Option<&crate::proxy::AdmittedProxy>,
 ) -> Result<reqwest::ClientBuilder, CrawlError> {
-    let mut builder = reqwest::Client::builder()
+    let mut builder = crate::net::tls::client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .danger_accept_invalid_certs(config.danger_accept_invalid_certs)
         .timeout(config.request_timeout);
@@ -494,7 +494,7 @@ fn configure_environment_client(
     config: &CrawlConfig,
     proxy: &EnvironmentProxy,
 ) -> Result<reqwest::ClientBuilder, CrawlError> {
-    Ok(reqwest::Client::builder()
+    Ok(crate::net::tls::client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .danger_accept_invalid_certs(config.danger_accept_invalid_certs)
         .timeout(config.request_timeout)

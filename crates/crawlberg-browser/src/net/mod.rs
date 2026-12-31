@@ -6,6 +6,7 @@ pub mod proxy;
 pub mod resolver;
 pub mod robots;
 pub mod ssrf;
+pub(crate) mod tls;
 #[cfg(feature = "stealth")]
 pub mod wreq_client;
 

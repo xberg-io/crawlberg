@@ -155,7 +155,7 @@ impl ModuleLoader for BrowserModuleLoader {
                 }
                 // ~keep Build per hop: a redirect can cross a `NO_PROXY` boundary, and the
                 // resolver must follow the selected route for that hop.
-                let builder = reqwest::Client::builder()
+                let builder = crate::net::tls::client_builder()
                     .redirect(reqwest::redirect::Policy::none())
                     .danger_accept_invalid_certs(danger_accept_invalid_certs);
                 let (builder, route) = reqwest_builder_and_route_for_url(

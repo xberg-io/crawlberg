@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- On Android, connecting to an `https://` address returns an error instead of panicking in the platform's
+  certificate verifier, and the `json/version` lookup of an `http://` address follows no redirect.
+
 ## [0.10.1]
 
 ### Added

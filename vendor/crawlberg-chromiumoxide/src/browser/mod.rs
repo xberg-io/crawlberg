@@ -33,6 +33,7 @@ mod argument;
 mod config;
 #[cfg(unix)]
 mod pipe;
+mod tls;
 
 /// A [`Browser`] is created when chromiumoxide connects to a Chromium instance.
 #[derive(Debug)]
@@ -109,6 +110,7 @@ impl Browser {
     /// Connect to an already running chromium instance via the given URL.
     ///
     /// If the URL is a http(s) URL, it will first attempt to retrieve the Websocket URL from the `json/version` endpoint.
+    /// On Android an https URL is refused and that lookup follows no redirect.
     pub async fn connect(url: impl Into<String>) -> Result<(Self, Handler)> {
         Self::connect_with_config(url, HandlerConfig::default()).await
     }
@@ -142,7 +144,7 @@ impl Browser {
                     "connection headers can be sent only to a ws:// or wss:// address",
                 ));
             }
-            match reqwest::Client::new()
+            match tls::discovery_client(&debug_ws_url, cfg!(target_os = "android"))?
                 .get(
                     if debug_ws_url.ends_with("/json/version") || debug_ws_url.ends_with("/json/version/") {
                         debug_ws_url.clone()
