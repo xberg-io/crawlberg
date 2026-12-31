@@ -6,11 +6,12 @@
 
 use std::path::{Path, PathBuf};
 
-const DIRECT: [&str; 4] = [
+const DIRECT: [&str; 5] = [
     "Client::builder()",
     "Client::new()",
     "Client::default()",
     "ClientBuilder::new()",
+    "reqwest::get(",
 ];
 
 fn rust_files(dir: &Path, found: &mut Vec<PathBuf>) {
@@ -38,10 +39,16 @@ fn production_lines(source: &str) -> impl Iterator<Item = &str> {
 
 #[test]
 fn no_crate_builds_an_http_client_without_choosing_its_certificate_authorities() {
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut files = Vec::new();
-    for name in ["crawlberg", "crawlberg-browser", "crawlberg-bypass"] {
-        rust_files(&crates.join(name).join("src"), &mut files);
+    // ~keep The driver's fetcher is left out: it downloads a desktop Chrome, and crawlberg does not build it.
+    for name in [
+        "crates/crawlberg",
+        "crates/crawlberg-browser",
+        "crates/crawlberg-bypass",
+        "vendor/crawlberg-chromiumoxide",
+    ] {
+        rust_files(&root.join(name).join("src"), &mut files);
     }
     assert!(files.len() > 100, "the scan found only {} source files", files.len());
 

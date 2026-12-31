@@ -22,7 +22,8 @@ All notable changes to crawlberg are documented here.
 
 - On Android, HTTPS requests no longer panic. The platform certificate verifier needs a set-up that no binding does,
   so Android builds now trust the Mozilla root certificates of `webpki-root-certs`. A certificate authority installed
-  on the device is not trusted, and no revocation is checked (#840).
+  on the device is not trusted, and no revocation is checked (#840). A browser pool's `https://` or `wss://`
+  `browser_endpoint` is refused there.
 - An `Auto` render no longer loses a cookie that shadows a `Secure` one when it is copied back: the copy uses the
   scheme that set the cookie, in both backends. An insecure write is still refused (#836).
 - `BrowserMode::Never` with the `BypassThenBrowser` strategy no longer starts a browser after the bypass tier fails;

@@ -32,9 +32,11 @@ of an Android build alike.
 * Bad, because a root that the device distrusts stays trusted until crawlberg ships a newer bundle, and no
   revocation is checked.
 * The `ai` feature's LLM client is built by `liter-llm` and is not covered; no Android package enables it.
-* A `wss://` `browser.endpoint` stays refused on Android by the browser driver.
+* The browser driver does not use the bundled roots. On Android it refuses a `wss://` address and, for a
+  `BrowserPool`'s `browser_endpoint`, an `https://` one, and its `json/version` lookup follows no redirect.
 
 ### Confirmation
 
 `crates/crawlberg/tests/test_android_tls_clients.rs` fails for an HTTP client that does not come from
-`tls::client_builder`. The `net::tls` tests check the bundled-root setup on the host; no test runs on a device.
+`tls::client_builder` or the driver's `browser::tls`, in the crawlberg crates and the browser driver. The `net::tls`
+and driver `browser::tls` tests check the Android set-up on the host; no test runs on a device.
