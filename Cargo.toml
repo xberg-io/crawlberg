@@ -137,3 +137,4 @@ tracing-subscriber = { version = "0.3.24", features = ["env-filter", "json"] }
 url = "2"
 utoipa = { version = "6", features = ["axum_extras"] }
 uuid = { version = "1.30", features = ["v4"] }
+webpki-root-certs = "1"

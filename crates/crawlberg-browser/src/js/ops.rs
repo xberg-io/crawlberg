@@ -430,7 +430,7 @@ fn build_request_client_with_tls(
     danger_accept_invalid_certs: bool,
 ) -> Result<reqwest::Client, String> {
     // ~keep Manual redirects keep every hop under SSRF validation; reqwest auto-follow can cross into localhost.
-    let builder = reqwest::Client::builder()
+    let builder = crate::net::tls::client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .danger_accept_invalid_certs(danger_accept_invalid_certs);
     let (builder, route) = reqwest_builder_and_route_for_url(builder, url, proxy, selector, ssrf)

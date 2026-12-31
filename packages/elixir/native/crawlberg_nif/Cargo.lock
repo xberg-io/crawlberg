@@ -534,6 +534,7 @@ dependencies = [
  "tracing",
  "url",
  "web-time",
+ "webpki-root-certs",
 ]
 
 [[package]]

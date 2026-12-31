@@ -32,7 +32,7 @@ impl SimpleHttpProvider {
     ///
     /// Returns `CrawlError::Other` if the HTTP client cannot be built.
     pub fn new(config: ProviderConfig) -> Result<Self, CrawlError> {
-        let client = reqwest::Client::builder()
+        let client = crawlberg::net::tls::client_builder()
             .timeout(Duration::from_secs(60))
             .build()
             .map_err(|e| CrawlError::other(ProviderError::ClientBuild(e.to_string()).to_string()))?;
