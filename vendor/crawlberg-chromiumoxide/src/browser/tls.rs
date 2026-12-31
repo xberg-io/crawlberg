@@ -11,7 +11,8 @@ use crate::error::{CdpError, Result};
 pub(crate) fn discovery_client(url: &str, android: bool) -> Result<reqwest::Client> {
     let mut builder = reqwest::Client::builder();
     if android {
-        if url.starts_with("https") {
+        // ~keep Read the scheme as the client does, and let only a plain `http` address through.
+        if !url::Url::parse(url).is_ok_and(|url| url.scheme() == "http") {
             return Err(CdpError::msg(
                 "an https:// address is not supported on Android: the platform certificate verifier is not initialised",
             ));
@@ -48,8 +49,11 @@ mod tests {
 
     #[test]
     fn an_https_lookup_is_refused_on_android() {
-        let error = discovery_client("https://127.0.0.1:9222", true).expect_err("https is refused");
-        assert!(error.to_string().contains("not supported on Android"), "{error}");
+        // ~keep A scheme is case-insensitive, and the client reads `httpS` as `https`.
+        for url in ["https://127.0.0.1:9222", "httpS://127.0.0.1:9222"] {
+            let error = discovery_client(url, true).expect_err(url);
+            assert!(error.to_string().contains("not supported on Android"), "{url}: {error}");
+        }
     }
 
     #[test]
