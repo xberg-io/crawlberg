@@ -343,7 +343,7 @@ jobs:
       - name: Install cargo-machete and Poly
         uses: xberg-io/actions/setup-mise@v1
         with:
-          install-args: github:bnjbvr/cargo-machete github:Goldziher/poly
+          install-args: github:bnjbvr/cargo-machete github:polylint/polylint
 
       - name: Run Rust lint checks
         run: mise run rust:lint:check
