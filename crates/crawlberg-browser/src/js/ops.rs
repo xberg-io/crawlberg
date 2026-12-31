@@ -563,7 +563,7 @@ async fn finish_response(
     tracing::debug!(
         "op_fetch_url completed: {} {} ({} bytes)",
         method,
-        crate::redact::redact_url_for_log(&url),
+        crate::redact::redact_url_for_log(url),
         resp_body.len()
     );
 
