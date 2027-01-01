@@ -17,7 +17,7 @@ All notable changes to crawlberg are documented here.
   parameter to `cancel_token`, add `cberg_last_error_type`, and the header declares `CbergErrorCode` with a fixed
   underlying type in C++; the Ruby extension requires `magnus` 0.10.
 - A refused or unreachable proxy is tagged `[network:proxy]` in the error message, not `[network:connection]`. The
-  error is still a connection error. crawlberg now requires `reqwest` 0.13.6, `html-to-markdown-rs` 4.3.0 and
+  error is still a connection error. crawlberg now requires `reqwest` 0.13.6, `html-to-markdown-rs` 4.3.1 and
   `liter-llm` 3.3.1.
 - Swift: `BatchCrawlResult` and `BatchScrapeResult` now expose `result`. `init(url:error:)` is kept.
 - Every published package carries `ATTRIBUTIONS.md`.
