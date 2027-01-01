@@ -20,11 +20,17 @@
 			"value": "ssl"
 		}
 	],
-	"mock_response": {
-		"status": 302,
-		"body": "",
-		"headers": {
-			"location": "{{mock_tls_origin}}/"
-		}
+	"input": {
+		"mock_responses": [
+			{
+				"path": "/",
+				"method": "GET",
+				"status_code": 302,
+				"headers": {
+					"location": "{{mock_tls_origin}}/"
+				},
+				"body_inline": ""
+			}
+		]
 	}
 }
