@@ -11,6 +11,13 @@
   ],
   "name": "@xberg-io/crawlberg-darwin-arm64",
   "version": "2.2.0",
+  "description": "High-performance web crawling engine (darwin-arm64 native binary)",
+  "keywords": [
+    "crawl",
+    "scrape",
+    "spider",
+    "web"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -18,6 +25,7 @@
   },
   "main": "crawlberg-node.darwin-arm64.node",
   "files": [
+    "ATTRIBUTIONS.md",
     "crawlberg-node.darwin-arm64.node"
   ],
   "os": [

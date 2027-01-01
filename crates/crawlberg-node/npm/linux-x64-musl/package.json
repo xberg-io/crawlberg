@@ -11,6 +11,13 @@
   ],
   "name": "@xberg-io/crawlberg-linux-x64-musl",
   "version": "2.2.0",
+  "description": "High-performance web crawling engine (linux-x64-musl native binary)",
+  "keywords": [
+    "crawl",
+    "scrape",
+    "spider",
+    "web"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -18,6 +25,7 @@
   },
   "main": "crawlberg-node.linux-x64-musl.node",
   "files": [
+    "ATTRIBUTIONS.md",
     "crawlberg-node.linux-x64-musl.node"
   ],
   "os": [

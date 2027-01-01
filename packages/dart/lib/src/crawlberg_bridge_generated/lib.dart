@@ -249,7 +249,7 @@ abstract class CrawlEngineHandle implements RustOpaqueInterface {
 /// Result from a single page action execution.
 class ActionResult {
   /// Zero-based index of the action in the sequence.
-  final PlatformInt64 actionIndex;
+  final BigInt actionIndex;
 
   /// The type of action that was executed.
   final String actionType;
@@ -368,7 +368,7 @@ class ArticleMetadata {
       modifiedTime.hashCode ^
       author.hashCode ^
       section.hashCode ^
-      tags.hashCode;
+      _alefValueHash(tags);
 
   @override
   bool operator ==(Object other) =>
@@ -379,7 +379,7 @@ class ArticleMetadata {
           modifiedTime == other.modifiedTime &&
           author == other.author &&
           section == other.section &&
-          tags == other.tags;
+          _alefValueEquals(tags, other.tags);
 }
 
 /// The category of a downloaded asset.
@@ -479,13 +479,13 @@ class BatchCrawlResults {
   final List<BatchCrawlResult> results;
 
   /// Total number of seed URLs in the batch (equal to `results.len()`).
-  final PlatformInt64 totalCount;
+  final BigInt totalCount;
 
   /// Number of seed URLs whose crawl succeeded (`error` is `None`).
-  final PlatformInt64 completedCount;
+  final BigInt completedCount;
 
   /// Number of seed URLs whose crawl failed (`error` is `Some`).
-  final PlatformInt64 failedCount;
+  final BigInt failedCount;
 
   const BatchCrawlResults({
     required this.results,
@@ -496,7 +496,7 @@ class BatchCrawlResults {
 
   @override
   int get hashCode =>
-      results.hashCode ^
+      _alefValueHash(results) ^
       totalCount.hashCode ^
       completedCount.hashCode ^
       failedCount.hashCode;
@@ -506,7 +506,7 @@ class BatchCrawlResults {
       identical(this, other) ||
       other is BatchCrawlResults &&
           runtimeType == other.runtimeType &&
-          results == other.results &&
+          _alefValueEquals(results, other.results) &&
           totalCount == other.totalCount &&
           completedCount == other.completedCount &&
           failedCount == other.failedCount;
@@ -525,14 +525,14 @@ class BatchCrawlStreamRequest {
   const BatchCrawlStreamRequest({required this.urls});
 
   @override
-  int get hashCode => urls.hashCode;
+  int get hashCode => _alefValueHash(urls);
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is BatchCrawlStreamRequest &&
           runtimeType == other.runtimeType &&
-          urls == other.urls;
+          _alefValueEquals(urls, other.urls);
 }
 
 /// Result from a single URL in a batch scrape operation.
@@ -570,13 +570,13 @@ class BatchScrapeResults {
   final List<BatchScrapeResult> results;
 
   /// Total number of URLs in the batch (equal to `results.len()`).
-  final PlatformInt64 totalCount;
+  final BigInt totalCount;
 
   /// Number of URLs whose scrape succeeded (`error` is `None`).
-  final PlatformInt64 completedCount;
+  final BigInt completedCount;
 
   /// Number of URLs whose scrape failed (`error` is `Some`).
-  final PlatformInt64 failedCount;
+  final BigInt failedCount;
 
   const BatchScrapeResults({
     required this.results,
@@ -587,7 +587,7 @@ class BatchScrapeResults {
 
   @override
   int get hashCode =>
-      results.hashCode ^
+      _alefValueHash(results) ^
       totalCount.hashCode ^
       completedCount.hashCode ^
       failedCount.hashCode;
@@ -597,7 +597,7 @@ class BatchScrapeResults {
       identical(this, other) ||
       other is BatchScrapeResults &&
           runtimeType == other.runtimeType &&
-          results == other.results &&
+          _alefValueEquals(results, other.results) &&
           totalCount == other.totalCount &&
           completedCount == other.completedCount &&
           failedCount == other.failedCount;
@@ -754,6 +754,10 @@ class BrowserConfig {
   /// no `log` or `tracing` record carries them. A `browser_pool` that the caller supplies
   /// connects with its own `BrowserPoolConfig::endpoint_headers`, not with these.
   ///
+  /// Over `ws://` the values travel in cleartext: use a `wss://` endpoint unless you trust the
+  /// network. A `wss://` certificate is checked by the platform's verifier, and a `wss://`
+  /// endpoint is refused on Android.
+  ///
   /// Rejected: headers without `endpoint`, an entry with no colon, a name or value that HTTP
   /// does not allow, a name given twice (in any case), and the names the handshake sets itself (`Host`,
   /// `Connection`, `Upgrade`, `Content-Length`, `Transfer-Encoding` and `Sec-WebSocket-*`).
@@ -798,17 +802,17 @@ class BrowserConfig {
       waitSelector.hashCode ^
       extraWait.hashCode ^
       proxy.hashCode ^
-      blockUrlPatterns.hashCode ^
+      _alefValueHash(blockUrlPatterns) ^
       evalScript.hashCode ^
       robotsUserAgent.hashCode ^
       captureNetworkEvents.hashCode ^
       sessionAffinity.hashCode ^
       chromePath.hashCode ^
-      chromeArgs.hashCode ^
+      _alefValueHash(chromeArgs) ^
       scrollContainers.hashCode ^
       domQuietWindow.hashCode ^
       domQuietCap.hashCode ^
-      endpointHeaders.hashCode ^
+      _alefValueHash(endpointHeaders) ^
       alefCarriedPrivatePipe.hashCode;
 
   @override
@@ -826,17 +830,17 @@ class BrowserConfig {
           waitSelector == other.waitSelector &&
           extraWait == other.extraWait &&
           proxy == other.proxy &&
-          blockUrlPatterns == other.blockUrlPatterns &&
+          _alefValueEquals(blockUrlPatterns, other.blockUrlPatterns) &&
           evalScript == other.evalScript &&
           robotsUserAgent == other.robotsUserAgent &&
           captureNetworkEvents == other.captureNetworkEvents &&
           sessionAffinity == other.sessionAffinity &&
           chromePath == other.chromePath &&
-          chromeArgs == other.chromeArgs &&
+          _alefValueEquals(chromeArgs, other.chromeArgs) &&
           scrollContainers == other.scrollContainers &&
           domQuietWindow == other.domQuietWindow &&
           domQuietCap == other.domQuietCap &&
-          endpointHeaders == other.endpointHeaders &&
+          _alefValueEquals(endpointHeaders, other.endpointHeaders) &&
           alefCarriedPrivatePipe == other.alefCarriedPrivatePipe;
 }
 
@@ -863,7 +867,9 @@ class BrowserExtras {
 
   @override
   int get hashCode =>
-      evalResult.hashCode ^ networkEvents.hashCode ^ cookies.hashCode;
+      evalResult.hashCode ^
+      _alefValueHash(networkEvents) ^
+      _alefValueHash(cookies);
 
   @override
   bool operator ==(Object other) =>
@@ -871,8 +877,8 @@ class BrowserExtras {
       other is BrowserExtras &&
           runtimeType == other.runtimeType &&
           evalResult == other.evalResult &&
-          networkEvents == other.networkEvents &&
-          cookies == other.cookies;
+          _alefValueEquals(networkEvents, other.networkEvents) &&
+          _alefValueEquals(cookies, other.cookies);
 }
 
 /// When to use the headless browser fallback.
@@ -918,7 +924,7 @@ enum BrowserWait {
 /// extractor when content uses inline `[N]`-style markers.
 class CitationReference {
   /// 1-based reference number as it appears in the source text.
-  final PlatformInt64 index;
+  final BigInt index;
 
   /// Resolved absolute URL for this reference.
   final String url;
@@ -956,7 +962,7 @@ class CitationResult {
   const CitationResult({required this.content, required this.references});
 
   @override
-  int get hashCode => content.hashCode ^ references.hashCode;
+  int get hashCode => content.hashCode ^ _alefValueHash(references);
 
   @override
   bool operator ==(Object other) =>
@@ -964,7 +970,7 @@ class CitationResult {
       other is CitationResult &&
           runtimeType == other.runtimeType &&
           content == other.content &&
-          references == other.references;
+          _alefValueEquals(references, other.references);
 }
 
 /// Content extraction and conversion configuration.
@@ -1017,13 +1023,13 @@ class ContentConfig {
   /// Max DOM traversal depth. Prevents stack overflow on deeply nested HTML. Content nested
   /// deeper is dropped and reported as a `DepthLimitExceeded` warning. `None` means 1024 in
   /// crawlberg, not the converter's own default of 64.
-  final PlatformInt64? maxDepth;
+  final BigInt? maxDepth;
 
   /// Enable line wrapping. Default: `false`.
   final bool wrap;
 
   /// Wrap width when `wrap` is enabled. Default: `80`.
-  final PlatformInt64 wrapWidth;
+  final BigInt wrapWidth;
 
   /// Include document structure tree in output. Default: `true`.
   final bool includeDocumentStructure;
@@ -1044,7 +1050,7 @@ class ContentConfig {
   final String bullets;
 
   /// Spaces per nested list level. Default: `2`.
-  final PlatformInt64 listIndentWidth;
+  final BigInt listIndentWidth;
 
   /// Markdown emphasis marker: `"*"` (default) or `"_"`.
   final String strongEmSymbol;
@@ -1071,7 +1077,7 @@ class ContentConfig {
   /// Include names and anchor tooltips of decorative linked SVG icons. Default: `true`.
   final bool includeIconLabels;
 
-  const ContentConfig({
+  ContentConfig({
     required this.outputFormat,
     required this.preprocessingPreset,
     required this.removeNavigation,
@@ -1087,7 +1093,7 @@ class ContentConfig {
     required this.extractMetadata,
     this.stripNewlines = false,
     this.bullets = "-*+",
-    this.listIndentWidth = 2,
+    BigInt? listIndentWidth,
     this.strongEmSymbol = "*",
     this.compactTables = false,
     this.keepInlineImagesIn = const [],
@@ -1096,7 +1102,7 @@ class ContentConfig {
     this.escapeMisc = false,
     this.escapeAsterisks = false,
     this.includeIconLabels = true,
-  });
+  }) : listIndentWidth = listIndentWidth ?? BigInt.from(2);
 
   @override
   int get hashCode =>
@@ -1104,9 +1110,9 @@ class ContentConfig {
       preprocessingPreset.hashCode ^
       removeNavigation.hashCode ^
       removeForms.hashCode ^
-      stripTags.hashCode ^
-      preserveTags.hashCode ^
-      excludeSelectors.hashCode ^
+      _alefValueHash(stripTags) ^
+      _alefValueHash(preserveTags) ^
+      _alefValueHash(excludeSelectors) ^
       skipImages.hashCode ^
       maxDepth.hashCode ^
       wrap.hashCode ^
@@ -1118,7 +1124,7 @@ class ContentConfig {
       listIndentWidth.hashCode ^
       strongEmSymbol.hashCode ^
       compactTables.hashCode ^
-      keepInlineImagesIn.hashCode ^
+      _alefValueHash(keepInlineImagesIn) ^
       keepHidden.hashCode ^
       expandAbbreviations.hashCode ^
       escapeMisc.hashCode ^
@@ -1134,9 +1140,9 @@ class ContentConfig {
           preprocessingPreset == other.preprocessingPreset &&
           removeNavigation == other.removeNavigation &&
           removeForms == other.removeForms &&
-          stripTags == other.stripTags &&
-          preserveTags == other.preserveTags &&
-          excludeSelectors == other.excludeSelectors &&
+          _alefValueEquals(stripTags, other.stripTags) &&
+          _alefValueEquals(preserveTags, other.preserveTags) &&
+          _alefValueEquals(excludeSelectors, other.excludeSelectors) &&
           skipImages == other.skipImages &&
           maxDepth == other.maxDepth &&
           wrap == other.wrap &&
@@ -1148,7 +1154,7 @@ class ContentConfig {
           listIndentWidth == other.listIndentWidth &&
           strongEmSymbol == other.strongEmSymbol &&
           compactTables == other.compactTables &&
-          keepInlineImagesIn == other.keepInlineImagesIn &&
+          _alefValueEquals(keepInlineImagesIn, other.keepInlineImagesIn) &&
           keepHidden == other.keepHidden &&
           expandAbbreviations == other.expandAbbreviations &&
           escapeMisc == other.escapeMisc &&
@@ -1208,19 +1214,19 @@ class CookieInfo {
 /// Configuration for crawl, scrape, and map operations.
 class CrawlConfig {
   /// Maximum crawl depth (number of link hops from the start URL).
-  final PlatformInt64? maxDepth;
+  final BigInt? maxDepth;
 
   /// Maximum number of pages to crawl.
-  final PlatformInt64? maxPages;
+  final BigInt? maxPages;
 
   /// Maximum links enqueued from a single page. Defaults to 10000.
   ///
   /// Bounds the work one hostile or pathological page can create; links past the
   /// cap are dropped and a warning is logged.
-  final PlatformInt64? maxLinksPerPage;
+  final BigInt? maxLinksPerPage;
 
   /// Maximum number of concurrent requests.
-  final PlatformInt64? maxConcurrent;
+  final BigInt? maxConcurrent;
 
   /// Traversal order. Defaults to breadth-first.
   ///
@@ -1325,10 +1331,10 @@ class CrawlConfig {
   final BigInt? rateLimitMs;
 
   /// Maximum number of redirects to follow.
-  final PlatformInt64 maxRedirects;
+  final BigInt maxRedirects;
 
   /// Number of retry attempts for failed requests. Bounded by [`MAX_RETRY_COUNT`].
-  final PlatformInt64 retryCount;
+  final BigInt retryCount;
 
   /// HTTP status codes that should trigger a retry. When empty, every rate limit, server
   /// error, bad gateway and timeout is retried. When set, only a failure whose status is
@@ -1362,7 +1368,7 @@ class CrawlConfig {
   /// ceiling, because HTTP responses are decompressed while being read and a few
   /// hundred compressed bytes can otherwise expand to gigabytes in memory. To read
   /// bodies larger than that, set this explicitly.
-  final PlatformInt64? maxBodySize;
+  final BigInt? maxBodySize;
 
   /// CSS selectors for tags to remove from HTML before processing.
   final List<String> removeTags;
@@ -1371,7 +1377,7 @@ class CrawlConfig {
   final ContentConfig content;
 
   /// Maximum number of URLs to return from a map operation.
-  final PlatformInt64? mapLimit;
+  final BigInt? mapLimit;
 
   /// Search filter for map results (case-insensitive substring match on URLs).
   final String? mapSearch;
@@ -1383,7 +1389,7 @@ class CrawlConfig {
   final List<AssetCategory> assetTypes;
 
   /// Maximum size in bytes for individual asset downloads.
-  final PlatformInt64? maxAssetSize;
+  final BigInt? maxAssetSize;
 
   /// Browser configuration.
   final BrowserConfig browser;
@@ -1421,7 +1427,7 @@ class CrawlConfig {
   final bool downloadDocuments;
 
   /// Maximum size in bytes for document downloads. Defaults to 50 MB.
-  final PlatformInt64? documentMaxSize;
+  final BigInt? documentMaxSize;
 
   /// Allowlist of MIME types to download. If empty, uses built-in defaults.
   final List<String> documentMimeTypes;
@@ -1577,41 +1583,41 @@ class CrawlConfig {
       userAgent.hashCode ^
       stayOnDomain.hashCode ^
       allowSubdomains.hashCode ^
-      includePaths.hashCode ^
-      excludePaths.hashCode ^
+      _alefValueHash(includePaths) ^
+      _alefValueHash(excludePaths) ^
       pathPatternsMatchQuery.hashCode ^
       pathPatternsMatchUrl.hashCode ^
       dedupIncludeQuery.hashCode ^
       stripTrackingParams.hashCode ^
-      trackingParams.hashCode ^
-      customHeaders.hashCode ^
+      _alefValueHash(trackingParams) ^
+      _alefValueHash(customHeaders) ^
       requestTimeout.hashCode ^
       rateLimitMs.hashCode ^
       maxRedirects.hashCode ^
       retryCount.hashCode ^
-      retryCodes.hashCode ^
+      _alefValueHash(retryCodes) ^
       retryInitialDelayMs.hashCode ^
       retryMaxDelayMs.hashCode ^
       rateLimitJitterRatio.hashCode ^
       cookiesEnabled.hashCode ^
       auth.hashCode ^
       maxBodySize.hashCode ^
-      removeTags.hashCode ^
+      _alefValueHash(removeTags) ^
       content.hashCode ^
       mapLimit.hashCode ^
       mapSearch.hashCode ^
       downloadAssets.hashCode ^
-      assetTypes.hashCode ^
+      _alefValueHash(assetTypes) ^
       maxAssetSize.hashCode ^
       browser.hashCode ^
       proxy.hashCode ^
-      userAgents.hashCode ^
+      _alefValueHash(userAgents) ^
       captureScreenshot.hashCode ^
       followDocumentUrls.hashCode ^
       documentUrlDepth.hashCode ^
       downloadDocuments.hashCode ^
       documentMaxSize.hashCode ^
-      documentMimeTypes.hashCode ^
+      _alefValueHash(documentMimeTypes) ^
       documentOutputDir.hashCode ^
       documentContentEncoding.hashCode ^
       warcOutput.hashCode ^
@@ -1620,7 +1626,7 @@ class CrawlConfig {
       ssrf.hashCode ^
       ssrfDenyPrivateExplicit.hashCode ^
       dangerAcceptInvalidCerts.hashCode ^
-      subdomainHeaderAllowlist.hashCode;
+      _alefValueHash(subdomainHeaderAllowlist);
 
   @override
   bool operator ==(Object other) =>
@@ -1640,41 +1646,41 @@ class CrawlConfig {
           userAgent == other.userAgent &&
           stayOnDomain == other.stayOnDomain &&
           allowSubdomains == other.allowSubdomains &&
-          includePaths == other.includePaths &&
-          excludePaths == other.excludePaths &&
+          _alefValueEquals(includePaths, other.includePaths) &&
+          _alefValueEquals(excludePaths, other.excludePaths) &&
           pathPatternsMatchQuery == other.pathPatternsMatchQuery &&
           pathPatternsMatchUrl == other.pathPatternsMatchUrl &&
           dedupIncludeQuery == other.dedupIncludeQuery &&
           stripTrackingParams == other.stripTrackingParams &&
-          trackingParams == other.trackingParams &&
-          customHeaders == other.customHeaders &&
+          _alefValueEquals(trackingParams, other.trackingParams) &&
+          _alefValueEquals(customHeaders, other.customHeaders) &&
           requestTimeout == other.requestTimeout &&
           rateLimitMs == other.rateLimitMs &&
           maxRedirects == other.maxRedirects &&
           retryCount == other.retryCount &&
-          retryCodes == other.retryCodes &&
+          _alefValueEquals(retryCodes, other.retryCodes) &&
           retryInitialDelayMs == other.retryInitialDelayMs &&
           retryMaxDelayMs == other.retryMaxDelayMs &&
           rateLimitJitterRatio == other.rateLimitJitterRatio &&
           cookiesEnabled == other.cookiesEnabled &&
           auth == other.auth &&
           maxBodySize == other.maxBodySize &&
-          removeTags == other.removeTags &&
+          _alefValueEquals(removeTags, other.removeTags) &&
           content == other.content &&
           mapLimit == other.mapLimit &&
           mapSearch == other.mapSearch &&
           downloadAssets == other.downloadAssets &&
-          assetTypes == other.assetTypes &&
+          _alefValueEquals(assetTypes, other.assetTypes) &&
           maxAssetSize == other.maxAssetSize &&
           browser == other.browser &&
           proxy == other.proxy &&
-          userAgents == other.userAgents &&
+          _alefValueEquals(userAgents, other.userAgents) &&
           captureScreenshot == other.captureScreenshot &&
           followDocumentUrls == other.followDocumentUrls &&
           documentUrlDepth == other.documentUrlDepth &&
           downloadDocuments == other.downloadDocuments &&
           documentMaxSize == other.documentMaxSize &&
-          documentMimeTypes == other.documentMimeTypes &&
+          _alefValueEquals(documentMimeTypes, other.documentMimeTypes) &&
           documentOutputDir == other.documentOutputDir &&
           documentContentEncoding == other.documentContentEncoding &&
           warcOutput == other.warcOutput &&
@@ -1683,7 +1689,10 @@ class CrawlConfig {
           ssrf == other.ssrf &&
           ssrfDenyPrivateExplicit == other.ssrfDenyPrivateExplicit &&
           dangerAcceptInvalidCerts == other.dangerAcceptInvalidCerts &&
-          subdomainHeaderAllowlist == other.subdomainHeaderAllowlist;
+          _alefValueEquals(
+            subdomainHeaderAllowlist,
+            other.subdomainHeaderAllowlist,
+          );
 }
 
 @freezed
@@ -1816,7 +1825,7 @@ sealed class CrawlEvent with _$CrawlEvent {
   /// The crawl has completed.
   const factory CrawlEvent.complete({
     /// Total number of pages crawled.
-    required PlatformInt64 pagesCrawled,
+    required BigInt pagesCrawled,
   }) = CrawlEvent_Complete;
 }
 
@@ -1838,7 +1847,7 @@ class CrawlPageResult {
   final String html;
 
   /// The size of the response body in bytes.
-  final PlatformInt64 bodySize;
+  final BigInt bodySize;
 
   /// Extracted metadata from the page.
   final PageMetadata metadata;
@@ -1856,7 +1865,7 @@ class CrawlPageResult {
   final List<JsonLdEntry> jsonLd;
 
   /// The depth of this page from the start URL.
-  final PlatformInt64 depth;
+  final BigInt depth;
 
   /// Whether this page is on the same domain as the start URL.
   final bool stayedOnDomain;
@@ -1891,7 +1900,7 @@ class CrawlPageResult {
   final String finalUrl;
 
   /// Redirect hops taken to reach `final_url` from `url`.
-  final PlatformInt64 redirectCount;
+  final BigInt redirectCount;
 
   /// Whether the page asked not to be indexed, by its robots meta tag or `X-Robots-Tag`
   /// header. The page is still crawled and its links still followed.
@@ -1948,10 +1957,10 @@ class CrawlPageResult {
       html.hashCode ^
       bodySize.hashCode ^
       metadata.hashCode ^
-      links.hashCode ^
-      images.hashCode ^
-      feeds.hashCode ^
-      jsonLd.hashCode ^
+      _alefValueHash(links) ^
+      _alefValueHash(images) ^
+      _alefValueHash(feeds) ^
+      _alefValueHash(jsonLd) ^
       depth.hashCode ^
       stayedOnDomain.hashCode ^
       wasSkipped.hashCode ^
@@ -1966,7 +1975,7 @@ class CrawlPageResult {
       redirectCount.hashCode ^
       noindexDetected.hashCode ^
       nofollowDetected.hashCode ^
-      ssrfRefusedUrls.hashCode ^
+      _alefValueHash(ssrfRefusedUrls) ^
       originalUrl.hashCode;
 
   @override
@@ -1981,10 +1990,10 @@ class CrawlPageResult {
           html == other.html &&
           bodySize == other.bodySize &&
           metadata == other.metadata &&
-          links == other.links &&
-          images == other.images &&
-          feeds == other.feeds &&
-          jsonLd == other.jsonLd &&
+          _alefValueEquals(links, other.links) &&
+          _alefValueEquals(images, other.images) &&
+          _alefValueEquals(feeds, other.feeds) &&
+          _alefValueEquals(jsonLd, other.jsonLd) &&
           depth == other.depth &&
           stayedOnDomain == other.stayedOnDomain &&
           wasSkipped == other.wasSkipped &&
@@ -1999,7 +2008,7 @@ class CrawlPageResult {
           redirectCount == other.redirectCount &&
           noindexDetected == other.noindexDetected &&
           nofollowDetected == other.nofollowDetected &&
-          ssrfRefusedUrls == other.ssrfRefusedUrls &&
+          _alefValueEquals(ssrfRefusedUrls, other.ssrfRefusedUrls) &&
           originalUrl == other.originalUrl;
 }
 
@@ -2012,7 +2021,7 @@ class CrawlResult {
   final String finalUrl;
 
   /// The number of redirects followed.
-  final PlatformInt64 redirectCount;
+  final BigInt redirectCount;
 
   /// Whether any page was skipped during crawling.
   final bool wasSkipped;
@@ -2046,12 +2055,12 @@ class CrawlResult {
 
   @override
   int get hashCode =>
-      pages.hashCode ^
+      _alefValueHash(pages) ^
       finalUrl.hashCode ^
       redirectCount.hashCode ^
       wasSkipped.hashCode ^
       error.hashCode ^
-      cookies.hashCode ^
+      _alefValueHash(cookies) ^
       stayedOnDomain.hashCode ^
       browserUsed.hashCode ^
       wafBlock.hashCode;
@@ -2061,12 +2070,12 @@ class CrawlResult {
       identical(this, other) ||
       other is CrawlResult &&
           runtimeType == other.runtimeType &&
-          pages == other.pages &&
+          _alefValueEquals(pages, other.pages) &&
           finalUrl == other.finalUrl &&
           redirectCount == other.redirectCount &&
           wasSkipped == other.wasSkipped &&
           error == other.error &&
-          cookies == other.cookies &&
+          _alefValueEquals(cookies, other.cookies) &&
           stayedOnDomain == other.stayedOnDomain &&
           browserUsed == other.browserUsed &&
           wafBlock == other.wafBlock;
@@ -2136,7 +2145,7 @@ class DownloadedAsset {
   final String? mimeType;
 
   /// The size of the asset in bytes.
-  final PlatformInt64 size;
+  final BigInt size;
 
   /// The category of the asset.
   final AssetCategory assetCategory;
@@ -2188,7 +2197,7 @@ class DownloadedDocument {
   final String mimeType;
 
   /// Size of the document in bytes.
-  final PlatformInt64 size;
+  final BigInt size;
 
   /// Filename extracted from Content-Disposition or URL path.
   final String? filename;
@@ -2232,11 +2241,11 @@ class DownloadedDocument {
       size.hashCode ^
       filename.hashCode ^
       contentHash.hashCode ^
-      headers.hashCode ^
+      _alefValueHash(headers) ^
       truncated.hashCode ^
       contentPath.hashCode ^
       contentBase64.hashCode ^
-      alefCarriedContent.hashCode;
+      _alefValueHash(alefCarriedContent);
 
   @override
   bool operator ==(Object other) =>
@@ -2248,11 +2257,11 @@ class DownloadedDocument {
           size == other.size &&
           filename == other.filename &&
           contentHash == other.contentHash &&
-          headers == other.headers &&
+          _alefValueEquals(headers, other.headers) &&
           truncated == other.truncated &&
           contentPath == other.contentPath &&
           contentBase64 == other.contentBase64 &&
-          alefCarriedContent == other.alefCarriedContent;
+          _alefValueEquals(alefCarriedContent, other.alefCarriedContent);
 }
 
 /// Metadata about an LLM extraction pass.
@@ -2270,7 +2279,7 @@ class ExtractionMeta {
   final String? model;
 
   /// Number of content chunks sent to the LLM.
-  final PlatformInt64 chunksProcessed;
+  final BigInt chunksProcessed;
 
   const ExtractionMeta({
     this.cost,
@@ -2535,24 +2544,24 @@ class InteractionResult {
 
   @override
   int get hashCode =>
-      actionResults.hashCode ^
+      _alefValueHash(actionResults) ^
       finalHtml.hashCode ^
       finalUrl.hashCode ^
       screenshotBase64.hashCode ^
-      ssrfRefusedUrls.hashCode ^
-      alefCarriedScreenshot.hashCode;
+      _alefValueHash(ssrfRefusedUrls) ^
+      _alefValueHash(alefCarriedScreenshot);
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is InteractionResult &&
           runtimeType == other.runtimeType &&
-          actionResults == other.actionResults &&
+          _alefValueEquals(actionResults, other.actionResults) &&
           finalHtml == other.finalHtml &&
           finalUrl == other.finalUrl &&
           screenshotBase64 == other.screenshotBase64 &&
-          ssrfRefusedUrls == other.ssrfRefusedUrls &&
-          alefCarriedScreenshot == other.alefCarriedScreenshot;
+          _alefValueEquals(ssrfRefusedUrls, other.ssrfRefusedUrls) &&
+          _alefValueEquals(alefCarriedScreenshot, other.alefCarriedScreenshot);
 }
 
 /// A JSON-LD structured data entry found on a page.
@@ -2657,14 +2666,14 @@ class MapResult {
   const MapResult({required this.urls});
 
   @override
-  int get hashCode => urls.hashCode;
+  int get hashCode => _alefValueHash(urls);
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is MapResult &&
           runtimeType == other.runtimeType &&
-          urls == other.urls;
+          _alefValueEquals(urls, other.urls);
 }
 
 /// Rich markdown conversion result from HTML processing.
@@ -2705,8 +2714,8 @@ class MarkdownResult {
   int get hashCode =>
       content.hashCode ^
       documentStructure.hashCode ^
-      tables.hashCode ^
-      warnings.hashCode ^
+      _alefValueHash(tables) ^
+      _alefValueHash(warnings) ^
       citations.hashCode ^
       fitContent.hashCode;
 
@@ -2717,8 +2726,8 @@ class MarkdownResult {
           runtimeType == other.runtimeType &&
           content == other.content &&
           documentStructure == other.documentStructure &&
-          tables == other.tables &&
-          warnings == other.warnings &&
+          _alefValueEquals(tables, other.tables) &&
+          _alefValueEquals(warnings, other.warnings) &&
           citations == other.citations &&
           fitContent == other.fitContent;
 }
@@ -2923,7 +2932,7 @@ class PageMetadata {
   final List<HeadingInfo>? headings;
 
   /// Computed word count of the page body text.
-  final PlatformInt64? wordCount;
+  final BigInt? wordCount;
 
   const PageMetadata({
     this.title,
@@ -2993,7 +3002,7 @@ class PageMetadata {
       ogLocale.hashCode ^
       ogVideo.hashCode ^
       ogAudio.hashCode ^
-      ogLocaleAlternates.hashCode ^
+      _alefValueHash(ogLocaleAlternates) ^
       twitterCard.hashCode ^
       twitterTitle.hashCode ^
       twitterDescription.hashCode ^
@@ -3012,9 +3021,9 @@ class PageMetadata {
       dcLanguage.hashCode ^
       dcRights.hashCode ^
       article.hashCode ^
-      hreflangs.hashCode ^
-      favicons.hashCode ^
-      headings.hashCode ^
+      _alefValueHash(hreflangs) ^
+      _alefValueHash(favicons) ^
+      _alefValueHash(headings) ^
       wordCount.hashCode;
 
   @override
@@ -3042,7 +3051,7 @@ class PageMetadata {
           ogLocale == other.ogLocale &&
           ogVideo == other.ogVideo &&
           ogAudio == other.ogAudio &&
-          ogLocaleAlternates == other.ogLocaleAlternates &&
+          _alefValueEquals(ogLocaleAlternates, other.ogLocaleAlternates) &&
           twitterCard == other.twitterCard &&
           twitterTitle == other.twitterTitle &&
           twitterDescription == other.twitterDescription &&
@@ -3061,9 +3070,9 @@ class PageMetadata {
           dcLanguage == other.dcLanguage &&
           dcRights == other.dcRights &&
           article == other.article &&
-          hreflangs == other.hreflangs &&
-          favicons == other.favicons &&
-          headings == other.headings &&
+          _alefValueEquals(hreflangs, other.hreflangs) &&
+          _alefValueEquals(favicons, other.favicons) &&
+          _alefValueEquals(headings, other.headings) &&
           wordCount == other.wordCount;
 }
 
@@ -3165,7 +3174,7 @@ class ScrapeResult {
   final String html;
 
   /// The size of the response body in bytes.
-  final PlatformInt64 bodySize;
+  final BigInt bodySize;
 
   /// Extracted metadata from the page.
   final PageMetadata metadata;
@@ -3291,10 +3300,10 @@ class ScrapeResult {
       html.hashCode ^
       bodySize.hashCode ^
       metadata.hashCode ^
-      links.hashCode ^
-      images.hashCode ^
-      feeds.hashCode ^
-      jsonLd.hashCode ^
+      _alefValueHash(links) ^
+      _alefValueHash(images) ^
+      _alefValueHash(feeds) ^
+      _alefValueHash(jsonLd) ^
       isAllowed.hashCode ^
       crawlDelay.hashCode ^
       noindexDetected.hashCode ^
@@ -3305,7 +3314,7 @@ class ScrapeResult {
       detectedCharset.hashCode ^
       authHeaderSent.hashCode ^
       responseMeta.hashCode ^
-      assets.hashCode ^
+      _alefValueHash(assets) ^
       jsRenderHint.hashCode ^
       browserUsed.hashCode ^
       markdown.hashCode ^
@@ -3314,8 +3323,8 @@ class ScrapeResult {
       screenshotBase64.hashCode ^
       downloadedDocument.hashCode ^
       browser.hashCode ^
-      ssrfRefusedUrls.hashCode ^
-      alefCarriedScreenshot.hashCode;
+      _alefValueHash(ssrfRefusedUrls) ^
+      _alefValueHash(alefCarriedScreenshot);
 
   @override
   bool operator ==(Object other) =>
@@ -3328,10 +3337,10 @@ class ScrapeResult {
           html == other.html &&
           bodySize == other.bodySize &&
           metadata == other.metadata &&
-          links == other.links &&
-          images == other.images &&
-          feeds == other.feeds &&
-          jsonLd == other.jsonLd &&
+          _alefValueEquals(links, other.links) &&
+          _alefValueEquals(images, other.images) &&
+          _alefValueEquals(feeds, other.feeds) &&
+          _alefValueEquals(jsonLd, other.jsonLd) &&
           isAllowed == other.isAllowed &&
           crawlDelay == other.crawlDelay &&
           noindexDetected == other.noindexDetected &&
@@ -3342,7 +3351,7 @@ class ScrapeResult {
           detectedCharset == other.detectedCharset &&
           authHeaderSent == other.authHeaderSent &&
           responseMeta == other.responseMeta &&
-          assets == other.assets &&
+          _alefValueEquals(assets, other.assets) &&
           jsRenderHint == other.jsRenderHint &&
           browserUsed == other.browserUsed &&
           markdown == other.markdown &&
@@ -3351,8 +3360,8 @@ class ScrapeResult {
           screenshotBase64 == other.screenshotBase64 &&
           downloadedDocument == other.downloadedDocument &&
           browser == other.browser &&
-          ssrfRefusedUrls == other.ssrfRefusedUrls &&
-          alefCarriedScreenshot == other.alefCarriedScreenshot;
+          _alefValueEquals(ssrfRefusedUrls, other.ssrfRefusedUrls) &&
+          _alefValueEquals(alefCarriedScreenshot, other.alefCarriedScreenshot);
 }
 
 /// Direction for a scroll action.
@@ -3483,10 +3492,10 @@ class SsrfPolicy {
   @override
   int get hashCode =>
       denyPrivate.hashCode ^
-      allowlist.hashCode ^
-      denylist.hashCode ^
+      _alefValueHash(allowlist) ^
+      _alefValueHash(denylist) ^
       maxRedirects.hashCode ^
-      schemeAllowlist.hashCode;
+      _alefValueHash(schemeAllowlist);
 
   @override
   bool operator ==(Object other) =>
@@ -3494,10 +3503,10 @@ class SsrfPolicy {
       other is SsrfPolicy &&
           runtimeType == other.runtimeType &&
           denyPrivate == other.denyPrivate &&
-          allowlist == other.allowlist &&
-          denylist == other.denylist &&
+          _alefValueEquals(allowlist, other.allowlist) &&
+          _alefValueEquals(denylist, other.denylist) &&
           maxRedirects == other.maxRedirects &&
-          schemeAllowlist == other.schemeAllowlist;
+          _alefValueEquals(schemeAllowlist, other.schemeAllowlist);
 }
 
 /// Structured context for a WAF-blocked response. <!-- -->
@@ -3524,4 +3533,44 @@ class WafBlockDetails {
           vendor == other.vendor &&
           status == other.status &&
           bodyPrefix == other.bodyPrefix;
+}
+
+bool _alefValueEquals(Object? a, Object? b) {
+  if (identical(a, b)) return true;
+  if (a is List && b is List) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!_alefValueEquals(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  if (a is Map && b is Map) {
+    return a.length == b.length &&
+        a.keys.every(
+          (key) => b.containsKey(key) && _alefValueEquals(a[key], b[key]),
+        );
+  }
+  if (a is Set && b is Set) {
+    return a.length == b.length && a.containsAll(b);
+  }
+  if (a is (Object?, Object?) && b is (Object?, Object?)) {
+    return _alefValueEquals(a.$1, b.$1) && _alefValueEquals(a.$2, b.$2);
+  }
+  return a == b;
+}
+
+int _alefValueHash(Object? value) {
+  if (value is List) return Object.hashAll(value.map(_alefValueHash));
+  if (value is Map) {
+    return Object.hashAllUnordered(
+      value.entries.map(
+        (entry) => Object.hash(entry.key, _alefValueHash(entry.value)),
+      ),
+    );
+  }
+  if (value is Set) return Object.hashAllUnordered(value);
+  if (value is (Object?, Object?)) {
+    return Object.hash(_alefValueHash(value.$1), _alefValueHash(value.$2));
+  }
+  return value.hashCode;
 }

@@ -3450,7 +3450,7 @@ return complete(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( CrawlPageResult result)?  page,TResult Function( String url,  String error)?  error,TResult Function( PlatformInt64 pagesCrawled)?  complete,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( CrawlPageResult result)?  page,TResult Function( String url,  String error)?  error,TResult Function( BigInt pagesCrawled)?  complete,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CrawlEvent_Page() when page != null:
 return page(_that.result);case CrawlEvent_Error() when error != null:
@@ -3473,7 +3473,7 @@ return complete(_that.pagesCrawled);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( CrawlPageResult result)  page,required TResult Function( String url,  String error)  error,required TResult Function( PlatformInt64 pagesCrawled)  complete,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( CrawlPageResult result)  page,required TResult Function( String url,  String error)  error,required TResult Function( BigInt pagesCrawled)  complete,}) {final _that = this;
 switch (_that) {
 case CrawlEvent_Page():
 return page(_that.result);case CrawlEvent_Error():
@@ -3492,7 +3492,7 @@ return complete(_that.pagesCrawled);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( CrawlPageResult result)?  page,TResult? Function( String url,  String error)?  error,TResult? Function( PlatformInt64 pagesCrawled)?  complete,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( CrawlPageResult result)?  page,TResult? Function( String url,  String error)?  error,TResult? Function( BigInt pagesCrawled)?  complete,}) {final _that = this;
 switch (_that) {
 case CrawlEvent_Page() when page != null:
 return page(_that.result);case CrawlEvent_Error() when error != null:
@@ -3656,7 +3656,7 @@ class CrawlEvent_Complete extends CrawlEvent {
 
 
 /// Total number of pages crawled.
- final  PlatformInt64 pagesCrawled;
+ final  BigInt pagesCrawled;
 
 /// Create a copy of CrawlEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -3690,7 +3690,7 @@ abstract mixin class $CrawlEvent_CompleteCopyWith<$Res> implements $CrawlEventCo
   factory $CrawlEvent_CompleteCopyWith(CrawlEvent_Complete value, $Res Function(CrawlEvent_Complete) _then) = _$CrawlEvent_CompleteCopyWithImpl;
 @useResult
 $Res call({
- PlatformInt64 pagesCrawled
+ BigInt pagesCrawled
 });
 
 
@@ -3710,7 +3710,7 @@ class _$CrawlEvent_CompleteCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') $Res call({Object? pagesCrawled = null,}) {
   return _then(CrawlEvent_Complete(
 pagesCrawled: null == pagesCrawled ? _self.pagesCrawled : pagesCrawled // ignore: cast_nullable_to_non_nullable
-as PlatformInt64,
+as BigInt,
   ));
 }
 

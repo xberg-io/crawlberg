@@ -53,7 +53,7 @@ test("selectArchiveName picks the cli archive over an ffi archive", () => {
   const names = [
     "html-to-markdown-rs-ffi-v3.6.18-aarch64-apple-darwin.tar.gz",
     "cli-aarch64-apple-darwin.tar.gz",
-    "cli-x86_64-apple-darwin.tar.gz",
+    "cli-x86_64-unknown-linux-gnu.tar.gz",
   ];
   assert.equal(selectArchiveName(names, TRIPLE), "cli-aarch64-apple-darwin.tar.gz");
 });

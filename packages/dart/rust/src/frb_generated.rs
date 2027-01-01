@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 709221439; // alef:dart-schema-salt original=1300708407
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1264597731; // alef:dart-schema-salt original=1300708407
 
 // Section: executor
 
@@ -1945,7 +1945,7 @@ fn wire__crate__scrape_impl(
 const _: fn() = || {
     {
         let ActionResult = None::<crate::ActionResult>.unwrap();
-        let _: i64 = ActionResult.action_index;
+        let _: u64 = ActionResult.action_index;
         let _: String = ActionResult.action_type;
         let _: bool = ActionResult.success;
         let _: Option<String> = ActionResult.data;
@@ -1981,9 +1981,9 @@ const _: fn() = || {
     {
         let BatchCrawlResults = None::<crate::BatchCrawlResults>.unwrap();
         let _: Vec<crate::BatchCrawlResult> = BatchCrawlResults.results;
-        let _: i64 = BatchCrawlResults.total_count;
-        let _: i64 = BatchCrawlResults.completed_count;
-        let _: i64 = BatchCrawlResults.failed_count;
+        let _: u64 = BatchCrawlResults.total_count;
+        let _: u64 = BatchCrawlResults.completed_count;
+        let _: u64 = BatchCrawlResults.failed_count;
     }
     {
         let BatchCrawlStreamRequest = None::<crate::BatchCrawlStreamRequest>.unwrap();
@@ -1998,9 +1998,9 @@ const _: fn() = || {
     {
         let BatchScrapeResults = None::<crate::BatchScrapeResults>.unwrap();
         let _: Vec<crate::BatchScrapeResult> = BatchScrapeResults.results;
-        let _: i64 = BatchScrapeResults.total_count;
-        let _: i64 = BatchScrapeResults.completed_count;
-        let _: i64 = BatchScrapeResults.failed_count;
+        let _: u64 = BatchScrapeResults.total_count;
+        let _: u64 = BatchScrapeResults.completed_count;
+        let _: u64 = BatchScrapeResults.failed_count;
     }
     {
         let BrowserConfig = None::<crate::BrowserConfig>.unwrap();
@@ -2035,7 +2035,7 @@ const _: fn() = || {
     }
     {
         let CitationReference = None::<crate::CitationReference>.unwrap();
-        let _: i64 = CitationReference.index;
+        let _: u64 = CitationReference.index;
         let _: String = CitationReference.url;
         let _: String = CitationReference.text;
     }
@@ -2054,14 +2054,14 @@ const _: fn() = || {
         let _: Vec<String> = ContentConfig.preserve_tags;
         let _: Vec<String> = ContentConfig.exclude_selectors;
         let _: bool = ContentConfig.skip_images;
-        let _: Option<i64> = ContentConfig.max_depth;
+        let _: Option<u64> = ContentConfig.max_depth;
         let _: bool = ContentConfig.wrap;
-        let _: i64 = ContentConfig.wrap_width;
+        let _: u64 = ContentConfig.wrap_width;
         let _: bool = ContentConfig.include_document_structure;
         let _: bool = ContentConfig.extract_metadata;
         let _: bool = ContentConfig.strip_newlines;
         let _: String = ContentConfig.bullets;
-        let _: i64 = ContentConfig.list_indent_width;
+        let _: u64 = ContentConfig.list_indent_width;
         let _: String = ContentConfig.strong_em_symbol;
         let _: bool = ContentConfig.compact_tables;
         let _: Vec<String> = ContentConfig.keep_inline_images_in;
@@ -2080,10 +2080,10 @@ const _: fn() = || {
     }
     {
         let CrawlConfig = None::<crate::CrawlConfig>.unwrap();
-        let _: Option<i64> = CrawlConfig.max_depth;
-        let _: Option<i64> = CrawlConfig.max_pages;
-        let _: Option<i64> = CrawlConfig.max_links_per_page;
-        let _: Option<i64> = CrawlConfig.max_concurrent;
+        let _: Option<u64> = CrawlConfig.max_depth;
+        let _: Option<u64> = CrawlConfig.max_pages;
+        let _: Option<u64> = CrawlConfig.max_links_per_page;
+        let _: Option<u64> = CrawlConfig.max_concurrent;
         let _: crate::CrawlStrategyKind = CrawlConfig.crawl_strategy;
         let _: Option<crate::ContentFilterKind> = CrawlConfig.content_filter;
         let _: Option<String> = CrawlConfig.bm25_query;
@@ -2103,22 +2103,22 @@ const _: fn() = || {
         let _: std::collections::HashMap<String, String> = CrawlConfig.custom_headers;
         let _: i64 = CrawlConfig.request_timeout;
         let _: Option<u64> = CrawlConfig.rate_limit_ms;
-        let _: i64 = CrawlConfig.max_redirects;
-        let _: i64 = CrawlConfig.retry_count;
+        let _: u64 = CrawlConfig.max_redirects;
+        let _: u64 = CrawlConfig.retry_count;
         let _: Vec<i64> = CrawlConfig.retry_codes;
         let _: u64 = CrawlConfig.retry_initial_delay_ms;
         let _: u64 = CrawlConfig.retry_max_delay_ms;
         let _: f64 = CrawlConfig.rate_limit_jitter_ratio;
         let _: bool = CrawlConfig.cookies_enabled;
         let _: Option<crate::AuthConfig> = CrawlConfig.auth;
-        let _: Option<i64> = CrawlConfig.max_body_size;
+        let _: Option<u64> = CrawlConfig.max_body_size;
         let _: Vec<String> = CrawlConfig.remove_tags;
         let _: crate::ContentConfig = CrawlConfig.content;
-        let _: Option<i64> = CrawlConfig.map_limit;
+        let _: Option<u64> = CrawlConfig.map_limit;
         let _: Option<String> = CrawlConfig.map_search;
         let _: bool = CrawlConfig.download_assets;
         let _: Vec<crate::AssetCategory> = CrawlConfig.asset_types;
-        let _: Option<i64> = CrawlConfig.max_asset_size;
+        let _: Option<u64> = CrawlConfig.max_asset_size;
         let _: crate::BrowserConfig = CrawlConfig.browser;
         let _: Option<crate::ProxyConfig> = CrawlConfig.proxy;
         let _: Vec<String> = CrawlConfig.user_agents;
@@ -2126,7 +2126,7 @@ const _: fn() = || {
         let _: bool = CrawlConfig.follow_document_urls;
         let _: Option<i64> = CrawlConfig.document_url_depth;
         let _: bool = CrawlConfig.download_documents;
-        let _: Option<i64> = CrawlConfig.document_max_size;
+        let _: Option<u64> = CrawlConfig.document_max_size;
         let _: Vec<String> = CrawlConfig.document_mime_types;
         let _: Option<String> = CrawlConfig.document_output_dir;
         let _: Option<crate::DocumentContentEncoding> = CrawlConfig.document_content_encoding;
@@ -2221,7 +2221,7 @@ const _: fn() = || {
             let _: String = error;
         }
         crate::CrawlEvent::Complete { pages_crawled } => {
-            let _: i64 = pages_crawled;
+            let _: u64 = pages_crawled;
         }
     }
     {
@@ -2231,13 +2231,13 @@ const _: fn() = || {
         let _: i64 = CrawlPageResult.status_code;
         let _: String = CrawlPageResult.content_type;
         let _: String = CrawlPageResult.html;
-        let _: i64 = CrawlPageResult.body_size;
+        let _: u64 = CrawlPageResult.body_size;
         let _: crate::PageMetadata = CrawlPageResult.metadata;
         let _: Vec<crate::LinkInfo> = CrawlPageResult.links;
         let _: Vec<crate::ImageInfo> = CrawlPageResult.images;
         let _: Vec<crate::FeedInfo> = CrawlPageResult.feeds;
         let _: Vec<crate::JsonLdEntry> = CrawlPageResult.json_ld;
-        let _: i64 = CrawlPageResult.depth;
+        let _: u64 = CrawlPageResult.depth;
         let _: bool = CrawlPageResult.stayed_on_domain;
         let _: bool = CrawlPageResult.was_skipped;
         let _: bool = CrawlPageResult.is_pdf;
@@ -2248,7 +2248,7 @@ const _: fn() = || {
         let _: Option<crate::DownloadedDocument> = CrawlPageResult.downloaded_document;
         let _: bool = CrawlPageResult.browser_used;
         let _: String = CrawlPageResult.final_url;
-        let _: i64 = CrawlPageResult.redirect_count;
+        let _: u64 = CrawlPageResult.redirect_count;
         let _: bool = CrawlPageResult.noindex_detected;
         let _: bool = CrawlPageResult.nofollow_detected;
         let _: Vec<String> = CrawlPageResult.ssrf_refused_urls;
@@ -2258,7 +2258,7 @@ const _: fn() = || {
         let CrawlResult = None::<crate::CrawlResult>.unwrap();
         let _: Vec<crate::CrawlPageResult> = CrawlResult.pages;
         let _: String = CrawlResult.final_url;
-        let _: i64 = CrawlResult.redirect_count;
+        let _: u64 = CrawlResult.redirect_count;
         let _: bool = CrawlResult.was_skipped;
         let _: Option<String> = CrawlResult.error;
         let _: Vec<crate::CookieInfo> = CrawlResult.cookies;
@@ -2275,7 +2275,7 @@ const _: fn() = || {
         let _: String = DownloadedAsset.url;
         let _: String = DownloadedAsset.content_hash;
         let _: Option<String> = DownloadedAsset.mime_type;
-        let _: i64 = DownloadedAsset.size;
+        let _: u64 = DownloadedAsset.size;
         let _: crate::AssetCategory = DownloadedAsset.asset_category;
         let _: Option<String> = DownloadedAsset.html_tag;
     }
@@ -2283,7 +2283,7 @@ const _: fn() = || {
         let DownloadedDocument = None::<crate::DownloadedDocument>.unwrap();
         let _: String = DownloadedDocument.url;
         let _: String = DownloadedDocument.mime_type;
-        let _: i64 = DownloadedDocument.size;
+        let _: u64 = DownloadedDocument.size;
         let _: Option<String> = DownloadedDocument.filename;
         let _: String = DownloadedDocument.content_hash;
         let _: std::collections::HashMap<String, String> = DownloadedDocument.headers;
@@ -2298,7 +2298,7 @@ const _: fn() = || {
         let _: Option<u64> = ExtractionMeta.prompt_tokens;
         let _: Option<u64> = ExtractionMeta.completion_tokens;
         let _: Option<String> = ExtractionMeta.model;
-        let _: i64 = ExtractionMeta.chunks_processed;
+        let _: u64 = ExtractionMeta.chunks_processed;
     }
     {
         let FaviconInfo = None::<crate::FaviconInfo>.unwrap();
@@ -2455,7 +2455,7 @@ const _: fn() = || {
         let _: Option<Vec<crate::HreflangEntry>> = PageMetadata.hreflangs;
         let _: Option<Vec<crate::FaviconInfo>> = PageMetadata.favicons;
         let _: Option<Vec<crate::HeadingInfo>> = PageMetadata.headings;
-        let _: Option<i64> = PageMetadata.word_count;
+        let _: Option<u64> = PageMetadata.word_count;
     }
     {
         let ProxyConfig = None::<crate::ProxyConfig>.unwrap();
@@ -2479,7 +2479,7 @@ const _: fn() = || {
         let _: String = ScrapeResult.final_url;
         let _: String = ScrapeResult.content_type;
         let _: String = ScrapeResult.html;
-        let _: i64 = ScrapeResult.body_size;
+        let _: u64 = ScrapeResult.body_size;
         let _: crate::PageMetadata = ScrapeResult.metadata;
         let _: Vec<crate::LinkInfo> = ScrapeResult.links;
         let _: Vec<crate::ImageInfo> = ScrapeResult.images;
@@ -2645,7 +2645,7 @@ impl SseDecode for String {
 impl SseDecode for crate::ActionResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_actionIndex = <i64>::sse_decode(deserializer);
+        let mut var_actionIndex = <u64>::sse_decode(deserializer);
         let mut var_actionType = <String>::sse_decode(deserializer);
         let mut var_success = <bool>::sse_decode(deserializer);
         let mut var_data = <Option<String>>::sse_decode(deserializer);
@@ -2824,9 +2824,9 @@ impl SseDecode for crate::BatchCrawlResults {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_results = <Vec<crate::BatchCrawlResult>>::sse_decode(deserializer);
-        let mut var_totalCount = <i64>::sse_decode(deserializer);
-        let mut var_completedCount = <i64>::sse_decode(deserializer);
-        let mut var_failedCount = <i64>::sse_decode(deserializer);
+        let mut var_totalCount = <u64>::sse_decode(deserializer);
+        let mut var_completedCount = <u64>::sse_decode(deserializer);
+        let mut var_failedCount = <u64>::sse_decode(deserializer);
         return crate::BatchCrawlResults {
             results: var_results,
             total_count: var_totalCount,
@@ -2862,9 +2862,9 @@ impl SseDecode for crate::BatchScrapeResults {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_results = <Vec<crate::BatchScrapeResult>>::sse_decode(deserializer);
-        let mut var_totalCount = <i64>::sse_decode(deserializer);
-        let mut var_completedCount = <i64>::sse_decode(deserializer);
-        let mut var_failedCount = <i64>::sse_decode(deserializer);
+        let mut var_totalCount = <u64>::sse_decode(deserializer);
+        let mut var_completedCount = <u64>::sse_decode(deserializer);
+        let mut var_failedCount = <u64>::sse_decode(deserializer);
         return crate::BatchScrapeResults {
             results: var_results,
             total_count: var_totalCount,
@@ -3003,7 +3003,7 @@ impl SseDecode for crate::BrowserWait {
 impl SseDecode for crate::CitationReference {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_index = <i64>::sse_decode(deserializer);
+        let mut var_index = <u64>::sse_decode(deserializer);
         let mut var_url = <String>::sse_decode(deserializer);
         let mut var_text = <String>::sse_decode(deserializer);
         return crate::CitationReference {
@@ -3037,14 +3037,14 @@ impl SseDecode for crate::ContentConfig {
         let mut var_preserveTags = <Vec<String>>::sse_decode(deserializer);
         let mut var_excludeSelectors = <Vec<String>>::sse_decode(deserializer);
         let mut var_skipImages = <bool>::sse_decode(deserializer);
-        let mut var_maxDepth = <Option<i64>>::sse_decode(deserializer);
+        let mut var_maxDepth = <Option<u64>>::sse_decode(deserializer);
         let mut var_wrap = <bool>::sse_decode(deserializer);
-        let mut var_wrapWidth = <i64>::sse_decode(deserializer);
+        let mut var_wrapWidth = <u64>::sse_decode(deserializer);
         let mut var_includeDocumentStructure = <bool>::sse_decode(deserializer);
         let mut var_extractMetadata = <bool>::sse_decode(deserializer);
         let mut var_stripNewlines = <bool>::sse_decode(deserializer);
         let mut var_bullets = <String>::sse_decode(deserializer);
-        let mut var_listIndentWidth = <i64>::sse_decode(deserializer);
+        let mut var_listIndentWidth = <u64>::sse_decode(deserializer);
         let mut var_strongEmSymbol = <String>::sse_decode(deserializer);
         let mut var_compactTables = <bool>::sse_decode(deserializer);
         let mut var_keepInlineImagesIn = <Vec<String>>::sse_decode(deserializer);
@@ -3112,10 +3112,10 @@ impl SseDecode for crate::CookieInfo {
 impl SseDecode for crate::CrawlConfig {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_maxDepth = <Option<i64>>::sse_decode(deserializer);
-        let mut var_maxPages = <Option<i64>>::sse_decode(deserializer);
-        let mut var_maxLinksPerPage = <Option<i64>>::sse_decode(deserializer);
-        let mut var_maxConcurrent = <Option<i64>>::sse_decode(deserializer);
+        let mut var_maxDepth = <Option<u64>>::sse_decode(deserializer);
+        let mut var_maxPages = <Option<u64>>::sse_decode(deserializer);
+        let mut var_maxLinksPerPage = <Option<u64>>::sse_decode(deserializer);
+        let mut var_maxConcurrent = <Option<u64>>::sse_decode(deserializer);
         let mut var_crawlStrategy = <crate::CrawlStrategyKind>::sse_decode(deserializer);
         let mut var_contentFilter = <Option<crate::ContentFilterKind>>::sse_decode(deserializer);
         let mut var_bm25Query = <Option<String>>::sse_decode(deserializer);
@@ -3135,22 +3135,22 @@ impl SseDecode for crate::CrawlConfig {
         let mut var_customHeaders = <std::collections::HashMap<String, String>>::sse_decode(deserializer);
         let mut var_requestTimeout = <i64>::sse_decode(deserializer);
         let mut var_rateLimitMs = <Option<u64>>::sse_decode(deserializer);
-        let mut var_maxRedirects = <i64>::sse_decode(deserializer);
-        let mut var_retryCount = <i64>::sse_decode(deserializer);
+        let mut var_maxRedirects = <u64>::sse_decode(deserializer);
+        let mut var_retryCount = <u64>::sse_decode(deserializer);
         let mut var_retryCodes = <Vec<i64>>::sse_decode(deserializer);
         let mut var_retryInitialDelayMs = <u64>::sse_decode(deserializer);
         let mut var_retryMaxDelayMs = <u64>::sse_decode(deserializer);
         let mut var_rateLimitJitterRatio = <f64>::sse_decode(deserializer);
         let mut var_cookiesEnabled = <bool>::sse_decode(deserializer);
         let mut var_auth = <Option<crate::AuthConfig>>::sse_decode(deserializer);
-        let mut var_maxBodySize = <Option<i64>>::sse_decode(deserializer);
+        let mut var_maxBodySize = <Option<u64>>::sse_decode(deserializer);
         let mut var_removeTags = <Vec<String>>::sse_decode(deserializer);
         let mut var_content = <crate::ContentConfig>::sse_decode(deserializer);
-        let mut var_mapLimit = <Option<i64>>::sse_decode(deserializer);
+        let mut var_mapLimit = <Option<u64>>::sse_decode(deserializer);
         let mut var_mapSearch = <Option<String>>::sse_decode(deserializer);
         let mut var_downloadAssets = <bool>::sse_decode(deserializer);
         let mut var_assetTypes = <Vec<crate::AssetCategory>>::sse_decode(deserializer);
-        let mut var_maxAssetSize = <Option<i64>>::sse_decode(deserializer);
+        let mut var_maxAssetSize = <Option<u64>>::sse_decode(deserializer);
         let mut var_browser = <crate::BrowserConfig>::sse_decode(deserializer);
         let mut var_proxy = <Option<crate::ProxyConfig>>::sse_decode(deserializer);
         let mut var_userAgents = <Vec<String>>::sse_decode(deserializer);
@@ -3158,7 +3158,7 @@ impl SseDecode for crate::CrawlConfig {
         let mut var_followDocumentUrls = <bool>::sse_decode(deserializer);
         let mut var_documentUrlDepth = <Option<i64>>::sse_decode(deserializer);
         let mut var_downloadDocuments = <bool>::sse_decode(deserializer);
-        let mut var_documentMaxSize = <Option<i64>>::sse_decode(deserializer);
+        let mut var_documentMaxSize = <Option<u64>>::sse_decode(deserializer);
         let mut var_documentMimeTypes = <Vec<String>>::sse_decode(deserializer);
         let mut var_documentOutputDir = <Option<String>>::sse_decode(deserializer);
         let mut var_documentContentEncoding = <Option<crate::DocumentContentEncoding>>::sse_decode(deserializer);
@@ -3357,7 +3357,7 @@ impl SseDecode for crate::CrawlEvent {
                 };
             }
             2 => {
-                let mut var_pagesCrawled = <i64>::sse_decode(deserializer);
+                let mut var_pagesCrawled = <u64>::sse_decode(deserializer);
                 return crate::CrawlEvent::Complete {
                     pages_crawled: var_pagesCrawled,
                 };
@@ -3377,13 +3377,13 @@ impl SseDecode for crate::CrawlPageResult {
         let mut var_statusCode = <i64>::sse_decode(deserializer);
         let mut var_contentType = <String>::sse_decode(deserializer);
         let mut var_html = <String>::sse_decode(deserializer);
-        let mut var_bodySize = <i64>::sse_decode(deserializer);
+        let mut var_bodySize = <u64>::sse_decode(deserializer);
         let mut var_metadata = <crate::PageMetadata>::sse_decode(deserializer);
         let mut var_links = <Vec<crate::LinkInfo>>::sse_decode(deserializer);
         let mut var_images = <Vec<crate::ImageInfo>>::sse_decode(deserializer);
         let mut var_feeds = <Vec<crate::FeedInfo>>::sse_decode(deserializer);
         let mut var_jsonLd = <Vec<crate::JsonLdEntry>>::sse_decode(deserializer);
-        let mut var_depth = <i64>::sse_decode(deserializer);
+        let mut var_depth = <u64>::sse_decode(deserializer);
         let mut var_stayedOnDomain = <bool>::sse_decode(deserializer);
         let mut var_wasSkipped = <bool>::sse_decode(deserializer);
         let mut var_isPdf = <bool>::sse_decode(deserializer);
@@ -3394,7 +3394,7 @@ impl SseDecode for crate::CrawlPageResult {
         let mut var_downloadedDocument = <Option<crate::DownloadedDocument>>::sse_decode(deserializer);
         let mut var_browserUsed = <bool>::sse_decode(deserializer);
         let mut var_finalUrl = <String>::sse_decode(deserializer);
-        let mut var_redirectCount = <i64>::sse_decode(deserializer);
+        let mut var_redirectCount = <u64>::sse_decode(deserializer);
         let mut var_noindexDetected = <bool>::sse_decode(deserializer);
         let mut var_nofollowDetected = <bool>::sse_decode(deserializer);
         let mut var_ssrfRefusedUrls = <Vec<String>>::sse_decode(deserializer);
@@ -3436,7 +3436,7 @@ impl SseDecode for crate::CrawlResult {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_pages = <Vec<crate::CrawlPageResult>>::sse_decode(deserializer);
         let mut var_finalUrl = <String>::sse_decode(deserializer);
-        let mut var_redirectCount = <i64>::sse_decode(deserializer);
+        let mut var_redirectCount = <u64>::sse_decode(deserializer);
         let mut var_wasSkipped = <bool>::sse_decode(deserializer);
         let mut var_error = <Option<String>>::sse_decode(deserializer);
         let mut var_cookies = <Vec<crate::CookieInfo>>::sse_decode(deserializer);
@@ -3496,7 +3496,7 @@ impl SseDecode for crate::DownloadedAsset {
         let mut var_url = <String>::sse_decode(deserializer);
         let mut var_contentHash = <String>::sse_decode(deserializer);
         let mut var_mimeType = <Option<String>>::sse_decode(deserializer);
-        let mut var_size = <i64>::sse_decode(deserializer);
+        let mut var_size = <u64>::sse_decode(deserializer);
         let mut var_assetCategory = <crate::AssetCategory>::sse_decode(deserializer);
         let mut var_htmlTag = <Option<String>>::sse_decode(deserializer);
         return crate::DownloadedAsset {
@@ -3515,7 +3515,7 @@ impl SseDecode for crate::DownloadedDocument {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_url = <String>::sse_decode(deserializer);
         let mut var_mimeType = <String>::sse_decode(deserializer);
-        let mut var_size = <i64>::sse_decode(deserializer);
+        let mut var_size = <u64>::sse_decode(deserializer);
         let mut var_filename = <Option<String>>::sse_decode(deserializer);
         let mut var_contentHash = <String>::sse_decode(deserializer);
         let mut var_headers = <std::collections::HashMap<String, String>>::sse_decode(deserializer);
@@ -3545,7 +3545,7 @@ impl SseDecode for crate::ExtractionMeta {
         let mut var_promptTokens = <Option<u64>>::sse_decode(deserializer);
         let mut var_completionTokens = <Option<u64>>::sse_decode(deserializer);
         let mut var_model = <Option<String>>::sse_decode(deserializer);
-        let mut var_chunksProcessed = <i64>::sse_decode(deserializer);
+        let mut var_chunksProcessed = <u64>::sse_decode(deserializer);
         return crate::ExtractionMeta {
             cost: var_cost,
             prompt_tokens: var_promptTokens,
@@ -4463,7 +4463,7 @@ impl SseDecode for crate::PageMetadata {
         let mut var_hreflangs = <Option<Vec<crate::HreflangEntry>>>::sse_decode(deserializer);
         let mut var_favicons = <Option<Vec<crate::FaviconInfo>>>::sse_decode(deserializer);
         let mut var_headings = <Option<Vec<crate::HeadingInfo>>>::sse_decode(deserializer);
-        let mut var_wordCount = <Option<i64>>::sse_decode(deserializer);
+        let mut var_wordCount = <Option<u64>>::sse_decode(deserializer);
         return crate::PageMetadata {
             title: var_title,
             description: var_description,
@@ -4564,7 +4564,7 @@ impl SseDecode for crate::ScrapeResult {
         let mut var_finalUrl = <String>::sse_decode(deserializer);
         let mut var_contentType = <String>::sse_decode(deserializer);
         let mut var_html = <String>::sse_decode(deserializer);
-        let mut var_bodySize = <i64>::sse_decode(deserializer);
+        let mut var_bodySize = <u64>::sse_decode(deserializer);
         let mut var_metadata = <crate::PageMetadata>::sse_decode(deserializer);
         let mut var_links = <Vec<crate::LinkInfo>>::sse_decode(deserializer);
         let mut var_images = <Vec<crate::ImageInfo>>::sse_decode(deserializer);
@@ -6341,7 +6341,7 @@ impl SseEncode for String {
 impl SseEncode for crate::ActionResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i64>::sse_encode(self.action_index, serializer);
+        <u64>::sse_encode(self.action_index, serializer);
         <String>::sse_encode(self.action_type, serializer);
         <bool>::sse_encode(self.success, serializer);
         <Option<String>>::sse_encode(self.data, serializer);
@@ -6495,9 +6495,9 @@ impl SseEncode for crate::BatchCrawlResults {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<crate::BatchCrawlResult>>::sse_encode(self.results, serializer);
-        <i64>::sse_encode(self.total_count, serializer);
-        <i64>::sse_encode(self.completed_count, serializer);
-        <i64>::sse_encode(self.failed_count, serializer);
+        <u64>::sse_encode(self.total_count, serializer);
+        <u64>::sse_encode(self.completed_count, serializer);
+        <u64>::sse_encode(self.failed_count, serializer);
     }
 }
 
@@ -6521,9 +6521,9 @@ impl SseEncode for crate::BatchScrapeResults {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<crate::BatchScrapeResult>>::sse_encode(self.results, serializer);
-        <i64>::sse_encode(self.total_count, serializer);
-        <i64>::sse_encode(self.completed_count, serializer);
-        <i64>::sse_encode(self.failed_count, serializer);
+        <u64>::sse_encode(self.total_count, serializer);
+        <u64>::sse_encode(self.completed_count, serializer);
+        <u64>::sse_encode(self.failed_count, serializer);
     }
 }
 
@@ -6639,7 +6639,7 @@ impl SseEncode for crate::BrowserWait {
 impl SseEncode for crate::CitationReference {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <i64>::sse_encode(self.index, serializer);
+        <u64>::sse_encode(self.index, serializer);
         <String>::sse_encode(self.url, serializer);
         <String>::sse_encode(self.text, serializer);
     }
@@ -6664,14 +6664,14 @@ impl SseEncode for crate::ContentConfig {
         <Vec<String>>::sse_encode(self.preserve_tags, serializer);
         <Vec<String>>::sse_encode(self.exclude_selectors, serializer);
         <bool>::sse_encode(self.skip_images, serializer);
-        <Option<i64>>::sse_encode(self.max_depth, serializer);
+        <Option<u64>>::sse_encode(self.max_depth, serializer);
         <bool>::sse_encode(self.wrap, serializer);
-        <i64>::sse_encode(self.wrap_width, serializer);
+        <u64>::sse_encode(self.wrap_width, serializer);
         <bool>::sse_encode(self.include_document_structure, serializer);
         <bool>::sse_encode(self.extract_metadata, serializer);
         <bool>::sse_encode(self.strip_newlines, serializer);
         <String>::sse_encode(self.bullets, serializer);
-        <i64>::sse_encode(self.list_indent_width, serializer);
+        <u64>::sse_encode(self.list_indent_width, serializer);
         <String>::sse_encode(self.strong_em_symbol, serializer);
         <bool>::sse_encode(self.compact_tables, serializer);
         <Vec<String>>::sse_encode(self.keep_inline_images_in, serializer);
@@ -6711,10 +6711,10 @@ impl SseEncode for crate::CookieInfo {
 impl SseEncode for crate::CrawlConfig {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <Option<i64>>::sse_encode(self.max_depth, serializer);
-        <Option<i64>>::sse_encode(self.max_pages, serializer);
-        <Option<i64>>::sse_encode(self.max_links_per_page, serializer);
-        <Option<i64>>::sse_encode(self.max_concurrent, serializer);
+        <Option<u64>>::sse_encode(self.max_depth, serializer);
+        <Option<u64>>::sse_encode(self.max_pages, serializer);
+        <Option<u64>>::sse_encode(self.max_links_per_page, serializer);
+        <Option<u64>>::sse_encode(self.max_concurrent, serializer);
         <crate::CrawlStrategyKind>::sse_encode(self.crawl_strategy, serializer);
         <Option<crate::ContentFilterKind>>::sse_encode(self.content_filter, serializer);
         <Option<String>>::sse_encode(self.bm25_query, serializer);
@@ -6734,22 +6734,22 @@ impl SseEncode for crate::CrawlConfig {
         <std::collections::HashMap<String, String>>::sse_encode(self.custom_headers, serializer);
         <i64>::sse_encode(self.request_timeout, serializer);
         <Option<u64>>::sse_encode(self.rate_limit_ms, serializer);
-        <i64>::sse_encode(self.max_redirects, serializer);
-        <i64>::sse_encode(self.retry_count, serializer);
+        <u64>::sse_encode(self.max_redirects, serializer);
+        <u64>::sse_encode(self.retry_count, serializer);
         <Vec<i64>>::sse_encode(self.retry_codes, serializer);
         <u64>::sse_encode(self.retry_initial_delay_ms, serializer);
         <u64>::sse_encode(self.retry_max_delay_ms, serializer);
         <f64>::sse_encode(self.rate_limit_jitter_ratio, serializer);
         <bool>::sse_encode(self.cookies_enabled, serializer);
         <Option<crate::AuthConfig>>::sse_encode(self.auth, serializer);
-        <Option<i64>>::sse_encode(self.max_body_size, serializer);
+        <Option<u64>>::sse_encode(self.max_body_size, serializer);
         <Vec<String>>::sse_encode(self.remove_tags, serializer);
         <crate::ContentConfig>::sse_encode(self.content, serializer);
-        <Option<i64>>::sse_encode(self.map_limit, serializer);
+        <Option<u64>>::sse_encode(self.map_limit, serializer);
         <Option<String>>::sse_encode(self.map_search, serializer);
         <bool>::sse_encode(self.download_assets, serializer);
         <Vec<crate::AssetCategory>>::sse_encode(self.asset_types, serializer);
-        <Option<i64>>::sse_encode(self.max_asset_size, serializer);
+        <Option<u64>>::sse_encode(self.max_asset_size, serializer);
         <crate::BrowserConfig>::sse_encode(self.browser, serializer);
         <Option<crate::ProxyConfig>>::sse_encode(self.proxy, serializer);
         <Vec<String>>::sse_encode(self.user_agents, serializer);
@@ -6757,7 +6757,7 @@ impl SseEncode for crate::CrawlConfig {
         <bool>::sse_encode(self.follow_document_urls, serializer);
         <Option<i64>>::sse_encode(self.document_url_depth, serializer);
         <bool>::sse_encode(self.download_documents, serializer);
-        <Option<i64>>::sse_encode(self.document_max_size, serializer);
+        <Option<u64>>::sse_encode(self.document_max_size, serializer);
         <Vec<String>>::sse_encode(self.document_mime_types, serializer);
         <Option<String>>::sse_encode(self.document_output_dir, serializer);
         <Option<crate::DocumentContentEncoding>>::sse_encode(self.document_content_encoding, serializer);
@@ -6890,7 +6890,7 @@ impl SseEncode for crate::CrawlEvent {
             }
             crate::CrawlEvent::Complete { pages_crawled } => {
                 <i32>::sse_encode(2, serializer);
-                <i64>::sse_encode(pages_crawled, serializer);
+                <u64>::sse_encode(pages_crawled, serializer);
             }
             _ => {
                 unimplemented!("");
@@ -6907,13 +6907,13 @@ impl SseEncode for crate::CrawlPageResult {
         <i64>::sse_encode(self.status_code, serializer);
         <String>::sse_encode(self.content_type, serializer);
         <String>::sse_encode(self.html, serializer);
-        <i64>::sse_encode(self.body_size, serializer);
+        <u64>::sse_encode(self.body_size, serializer);
         <crate::PageMetadata>::sse_encode(self.metadata, serializer);
         <Vec<crate::LinkInfo>>::sse_encode(self.links, serializer);
         <Vec<crate::ImageInfo>>::sse_encode(self.images, serializer);
         <Vec<crate::FeedInfo>>::sse_encode(self.feeds, serializer);
         <Vec<crate::JsonLdEntry>>::sse_encode(self.json_ld, serializer);
-        <i64>::sse_encode(self.depth, serializer);
+        <u64>::sse_encode(self.depth, serializer);
         <bool>::sse_encode(self.stayed_on_domain, serializer);
         <bool>::sse_encode(self.was_skipped, serializer);
         <bool>::sse_encode(self.is_pdf, serializer);
@@ -6924,7 +6924,7 @@ impl SseEncode for crate::CrawlPageResult {
         <Option<crate::DownloadedDocument>>::sse_encode(self.downloaded_document, serializer);
         <bool>::sse_encode(self.browser_used, serializer);
         <String>::sse_encode(self.final_url, serializer);
-        <i64>::sse_encode(self.redirect_count, serializer);
+        <u64>::sse_encode(self.redirect_count, serializer);
         <bool>::sse_encode(self.noindex_detected, serializer);
         <bool>::sse_encode(self.nofollow_detected, serializer);
         <Vec<String>>::sse_encode(self.ssrf_refused_urls, serializer);
@@ -6937,7 +6937,7 @@ impl SseEncode for crate::CrawlResult {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<crate::CrawlPageResult>>::sse_encode(self.pages, serializer);
         <String>::sse_encode(self.final_url, serializer);
-        <i64>::sse_encode(self.redirect_count, serializer);
+        <u64>::sse_encode(self.redirect_count, serializer);
         <bool>::sse_encode(self.was_skipped, serializer);
         <Option<String>>::sse_encode(self.error, serializer);
         <Vec<crate::CookieInfo>>::sse_encode(self.cookies, serializer);
@@ -6993,7 +6993,7 @@ impl SseEncode for crate::DownloadedAsset {
         <String>::sse_encode(self.url, serializer);
         <String>::sse_encode(self.content_hash, serializer);
         <Option<String>>::sse_encode(self.mime_type, serializer);
-        <i64>::sse_encode(self.size, serializer);
+        <u64>::sse_encode(self.size, serializer);
         <crate::AssetCategory>::sse_encode(self.asset_category, serializer);
         <Option<String>>::sse_encode(self.html_tag, serializer);
     }
@@ -7004,7 +7004,7 @@ impl SseEncode for crate::DownloadedDocument {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.url, serializer);
         <String>::sse_encode(self.mime_type, serializer);
-        <i64>::sse_encode(self.size, serializer);
+        <u64>::sse_encode(self.size, serializer);
         <Option<String>>::sse_encode(self.filename, serializer);
         <String>::sse_encode(self.content_hash, serializer);
         <std::collections::HashMap<String, String>>::sse_encode(self.headers, serializer);
@@ -7022,7 +7022,7 @@ impl SseEncode for crate::ExtractionMeta {
         <Option<u64>>::sse_encode(self.prompt_tokens, serializer);
         <Option<u64>>::sse_encode(self.completion_tokens, serializer);
         <Option<String>>::sse_encode(self.model, serializer);
-        <i64>::sse_encode(self.chunks_processed, serializer);
+        <u64>::sse_encode(self.chunks_processed, serializer);
     }
 }
 
@@ -7806,7 +7806,7 @@ impl SseEncode for crate::PageMetadata {
         <Option<Vec<crate::HreflangEntry>>>::sse_encode(self.hreflangs, serializer);
         <Option<Vec<crate::FaviconInfo>>>::sse_encode(self.favicons, serializer);
         <Option<Vec<crate::HeadingInfo>>>::sse_encode(self.headings, serializer);
-        <Option<i64>>::sse_encode(self.word_count, serializer);
+        <Option<u64>>::sse_encode(self.word_count, serializer);
     }
 }
 
@@ -7847,7 +7847,7 @@ impl SseEncode for crate::ScrapeResult {
         <String>::sse_encode(self.final_url, serializer);
         <String>::sse_encode(self.content_type, serializer);
         <String>::sse_encode(self.html, serializer);
-        <i64>::sse_encode(self.body_size, serializer);
+        <u64>::sse_encode(self.body_size, serializer);
         <crate::PageMetadata>::sse_encode(self.metadata, serializer);
         <Vec<crate::LinkInfo>>::sse_encode(self.links, serializer);
         <Vec<crate::ImageInfo>>::sse_encode(self.images, serializer);

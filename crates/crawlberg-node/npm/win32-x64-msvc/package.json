@@ -11,6 +11,13 @@
   ],
   "name": "@xberg-io/crawlberg-win32-x64-msvc",
   "version": "2.2.0",
+  "description": "High-performance web crawling engine (win32-x64-msvc native binary)",
+  "keywords": [
+    "crawl",
+    "scrape",
+    "spider",
+    "web"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -18,6 +25,7 @@
   },
   "main": "crawlberg-node.win32-x64-msvc.node",
   "files": [
+    "ATTRIBUTIONS.md",
     "crawlberg-node.win32-x64-msvc.node"
   ],
   "os": [

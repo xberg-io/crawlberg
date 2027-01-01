@@ -24,7 +24,7 @@
 		"status": 302,
 		"body": "",
 		"headers": {
-			"location": "https://self-signed.badssl.com/"
+			"location": "{{mock_tls_origin}}/"
 		}
 	}
 }

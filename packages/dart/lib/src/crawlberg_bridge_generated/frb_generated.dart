@@ -70,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 709221439; // alef:dart-schema-salt original=1300708407
+  int get rustContentHash => -1264597731; // alef:dart-schema-salt original=1300708407
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -2477,7 +2477,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (arr.length != 5)
       throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return ActionResult(
-      actionIndex: dco_decode_i_64(arr[0]),
+      actionIndex: dco_decode_u_64(arr[0]),
       actionType: dco_decode_String(arr[1]),
       success: dco_decode_bool(arr[2]),
       data: dco_decode_opt_String(arr[3]),
@@ -2619,9 +2619,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return BatchCrawlResults(
       results: dco_decode_list_batch_crawl_result(arr[0]),
-      totalCount: dco_decode_i_64(arr[1]),
-      completedCount: dco_decode_i_64(arr[2]),
-      failedCount: dco_decode_i_64(arr[3]),
+      totalCount: dco_decode_u_64(arr[1]),
+      completedCount: dco_decode_u_64(arr[2]),
+      failedCount: dco_decode_u_64(arr[3]),
     );
   }
 
@@ -2655,9 +2655,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return BatchScrapeResults(
       results: dco_decode_list_batch_scrape_result(arr[0]),
-      totalCount: dco_decode_i_64(arr[1]),
-      completedCount: dco_decode_i_64(arr[2]),
-      failedCount: dco_decode_i_64(arr[3]),
+      totalCount: dco_decode_u_64(arr[1]),
+      completedCount: dco_decode_u_64(arr[2]),
+      failedCount: dco_decode_u_64(arr[3]),
     );
   }
 
@@ -2891,7 +2891,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (arr.length != 3)
       throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return CitationReference(
-      index: dco_decode_i_64(arr[0]),
+      index: dco_decode_u_64(arr[0]),
       url: dco_decode_String(arr[1]),
       text: dco_decode_String(arr[2]),
     );
@@ -2924,14 +2924,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       preserveTags: dco_decode_list_String(arr[5]),
       excludeSelectors: dco_decode_list_String(arr[6]),
       skipImages: dco_decode_bool(arr[7]),
-      maxDepth: dco_decode_opt_box_autoadd_i_64(arr[8]),
+      maxDepth: dco_decode_opt_box_autoadd_u_64(arr[8]),
       wrap: dco_decode_bool(arr[9]),
-      wrapWidth: dco_decode_i_64(arr[10]),
+      wrapWidth: dco_decode_u_64(arr[10]),
       includeDocumentStructure: dco_decode_bool(arr[11]),
       extractMetadata: dco_decode_bool(arr[12]),
       stripNewlines: dco_decode_bool(arr[13]),
       bullets: dco_decode_String(arr[14]),
-      listIndentWidth: dco_decode_i_64(arr[15]),
+      listIndentWidth: dco_decode_u_64(arr[15]),
       strongEmSymbol: dco_decode_String(arr[16]),
       compactTables: dco_decode_bool(arr[17]),
       keepInlineImagesIn: dco_decode_list_String(arr[18]),
@@ -2970,10 +2970,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (arr.length != 57)
       throw Exception('unexpected arr length: expect 57 but see ${arr.length}');
     return CrawlConfig(
-      maxDepth: dco_decode_opt_box_autoadd_i_64(arr[0]),
-      maxPages: dco_decode_opt_box_autoadd_i_64(arr[1]),
-      maxLinksPerPage: dco_decode_opt_box_autoadd_i_64(arr[2]),
-      maxConcurrent: dco_decode_opt_box_autoadd_i_64(arr[3]),
+      maxDepth: dco_decode_opt_box_autoadd_u_64(arr[0]),
+      maxPages: dco_decode_opt_box_autoadd_u_64(arr[1]),
+      maxLinksPerPage: dco_decode_opt_box_autoadd_u_64(arr[2]),
+      maxConcurrent: dco_decode_opt_box_autoadd_u_64(arr[3]),
       crawlStrategy: dco_decode_crawl_strategy_kind(arr[4]),
       contentFilter: dco_decode_opt_box_autoadd_content_filter_kind(arr[5]),
       bm25Query: dco_decode_opt_String(arr[6]),
@@ -2993,22 +2993,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       customHeaders: dco_decode_Map_String_String_None(arr[20]),
       requestTimeout: dco_decode_i_64(arr[21]),
       rateLimitMs: dco_decode_opt_box_autoadd_u_64(arr[22]),
-      maxRedirects: dco_decode_i_64(arr[23]),
-      retryCount: dco_decode_i_64(arr[24]),
+      maxRedirects: dco_decode_u_64(arr[23]),
+      retryCount: dco_decode_u_64(arr[24]),
       retryCodes: dco_decode_list_prim_i_64_strict(arr[25]),
       retryInitialDelayMs: dco_decode_u_64(arr[26]),
       retryMaxDelayMs: dco_decode_u_64(arr[27]),
       rateLimitJitterRatio: dco_decode_f_64(arr[28]),
       cookiesEnabled: dco_decode_bool(arr[29]),
       auth: dco_decode_opt_box_autoadd_auth_config(arr[30]),
-      maxBodySize: dco_decode_opt_box_autoadd_i_64(arr[31]),
+      maxBodySize: dco_decode_opt_box_autoadd_u_64(arr[31]),
       removeTags: dco_decode_list_String(arr[32]),
       content: dco_decode_content_config(arr[33]),
-      mapLimit: dco_decode_opt_box_autoadd_i_64(arr[34]),
+      mapLimit: dco_decode_opt_box_autoadd_u_64(arr[34]),
       mapSearch: dco_decode_opt_String(arr[35]),
       downloadAssets: dco_decode_bool(arr[36]),
       assetTypes: dco_decode_list_asset_category(arr[37]),
-      maxAssetSize: dco_decode_opt_box_autoadd_i_64(arr[38]),
+      maxAssetSize: dco_decode_opt_box_autoadd_u_64(arr[38]),
       browser: dco_decode_browser_config(arr[39]),
       proxy: dco_decode_opt_box_autoadd_proxy_config(arr[40]),
       userAgents: dco_decode_list_String(arr[41]),
@@ -3016,7 +3016,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       followDocumentUrls: dco_decode_bool(arr[43]),
       documentUrlDepth: dco_decode_opt_box_autoadd_i_64(arr[44]),
       downloadDocuments: dco_decode_bool(arr[45]),
-      documentMaxSize: dco_decode_opt_box_autoadd_i_64(arr[46]),
+      documentMaxSize: dco_decode_opt_box_autoadd_u_64(arr[46]),
       documentMimeTypes: dco_decode_list_String(arr[47]),
       documentOutputDir: dco_decode_opt_String(arr[48]),
       documentContentEncoding:
@@ -3104,7 +3104,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           error: dco_decode_String(raw[2]),
         );
       case 2:
-        return CrawlEvent_Complete(pagesCrawled: dco_decode_i_64(raw[1]));
+        return CrawlEvent_Complete(pagesCrawled: dco_decode_u_64(raw[1]));
       default:
         throw Exception("unreachable");
     }
@@ -3122,13 +3122,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       statusCode: dco_decode_i_64(arr[2]),
       contentType: dco_decode_String(arr[3]),
       html: dco_decode_String(arr[4]),
-      bodySize: dco_decode_i_64(arr[5]),
+      bodySize: dco_decode_u_64(arr[5]),
       metadata: dco_decode_page_metadata(arr[6]),
       links: dco_decode_list_link_info(arr[7]),
       images: dco_decode_list_image_info(arr[8]),
       feeds: dco_decode_list_feed_info(arr[9]),
       jsonLd: dco_decode_list_json_ld_entry(arr[10]),
-      depth: dco_decode_i_64(arr[11]),
+      depth: dco_decode_u_64(arr[11]),
       stayedOnDomain: dco_decode_bool(arr[12]),
       wasSkipped: dco_decode_bool(arr[13]),
       isPdf: dco_decode_bool(arr[14]),
@@ -3141,7 +3141,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ),
       browserUsed: dco_decode_bool(arr[20]),
       finalUrl: dco_decode_String(arr[21]),
-      redirectCount: dco_decode_i_64(arr[22]),
+      redirectCount: dco_decode_u_64(arr[22]),
       noindexDetected: dco_decode_bool(arr[23]),
       nofollowDetected: dco_decode_bool(arr[24]),
       ssrfRefusedUrls: dco_decode_list_String(arr[25]),
@@ -3158,7 +3158,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return CrawlResult(
       pages: dco_decode_list_crawl_page_result(arr[0]),
       finalUrl: dco_decode_String(arr[1]),
-      redirectCount: dco_decode_i_64(arr[2]),
+      redirectCount: dco_decode_u_64(arr[2]),
       wasSkipped: dco_decode_bool(arr[3]),
       error: dco_decode_opt_String(arr[4]),
       cookies: dco_decode_list_cookie_info(arr[5]),
@@ -3199,7 +3199,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       url: dco_decode_String(arr[0]),
       contentHash: dco_decode_String(arr[1]),
       mimeType: dco_decode_opt_String(arr[2]),
-      size: dco_decode_i_64(arr[3]),
+      size: dco_decode_u_64(arr[3]),
       assetCategory: dco_decode_asset_category(arr[4]),
       htmlTag: dco_decode_opt_String(arr[5]),
     );
@@ -3214,7 +3214,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return DownloadedDocument(
       url: dco_decode_String(arr[0]),
       mimeType: dco_decode_String(arr[1]),
-      size: dco_decode_i_64(arr[2]),
+      size: dco_decode_u_64(arr[2]),
       filename: dco_decode_opt_String(arr[3]),
       contentHash: dco_decode_String(arr[4]),
       headers: dco_decode_Map_String_String_None(arr[5]),
@@ -3236,7 +3236,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       promptTokens: dco_decode_opt_box_autoadd_u_64(arr[1]),
       completionTokens: dco_decode_opt_box_autoadd_u_64(arr[2]),
       model: dco_decode_opt_String(arr[3]),
-      chunksProcessed: dco_decode_i_64(arr[4]),
+      chunksProcessed: dco_decode_u_64(arr[4]),
     );
   }
 
@@ -3815,7 +3815,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       hreflangs: dco_decode_opt_list_hreflang_entry(arr[39]),
       favicons: dco_decode_opt_list_favicon_info(arr[40]),
       headings: dco_decode_opt_list_heading_info(arr[41]),
-      wordCount: dco_decode_opt_box_autoadd_i_64(arr[42]),
+      wordCount: dco_decode_opt_box_autoadd_u_64(arr[42]),
     );
   }
 
@@ -3870,7 +3870,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       finalUrl: dco_decode_String(arr[1]),
       contentType: dco_decode_String(arr[2]),
       html: dco_decode_String(arr[3]),
-      bodySize: dco_decode_i_64(arr[4]),
+      bodySize: dco_decode_u_64(arr[4]),
       metadata: dco_decode_page_metadata(arr[5]),
       links: dco_decode_list_link_info(arr[6]),
       images: dco_decode_list_image_info(arr[7]),
@@ -4136,7 +4136,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   ActionResult sse_decode_action_result(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_actionIndex = sse_decode_i_64(deserializer);
+    var var_actionIndex = sse_decode_u_64(deserializer);
     var var_actionType = sse_decode_String(deserializer);
     var var_success = sse_decode_bool(deserializer);
     var var_data = sse_decode_opt_String(deserializer);
@@ -4294,9 +4294,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_results = sse_decode_list_batch_crawl_result(deserializer);
-    var var_totalCount = sse_decode_i_64(deserializer);
-    var var_completedCount = sse_decode_i_64(deserializer);
-    var var_failedCount = sse_decode_i_64(deserializer);
+    var var_totalCount = sse_decode_u_64(deserializer);
+    var var_completedCount = sse_decode_u_64(deserializer);
+    var var_failedCount = sse_decode_u_64(deserializer);
     return BatchCrawlResults(
       results: var_results,
       totalCount: var_totalCount,
@@ -4335,9 +4335,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_results = sse_decode_list_batch_scrape_result(deserializer);
-    var var_totalCount = sse_decode_i_64(deserializer);
-    var var_completedCount = sse_decode_i_64(deserializer);
-    var var_failedCount = sse_decode_i_64(deserializer);
+    var var_totalCount = sse_decode_u_64(deserializer);
+    var var_completedCount = sse_decode_u_64(deserializer);
+    var var_failedCount = sse_decode_u_64(deserializer);
     return BatchScrapeResults(
       results: var_results,
       totalCount: var_totalCount,
@@ -4626,7 +4626,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_index = sse_decode_i_64(deserializer);
+    var var_index = sse_decode_u_64(deserializer);
     var var_url = sse_decode_String(deserializer);
     var var_text = sse_decode_String(deserializer);
     return CitationReference(index: var_index, url: var_url, text: var_text);
@@ -4651,14 +4651,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_preserveTags = sse_decode_list_String(deserializer);
     var var_excludeSelectors = sse_decode_list_String(deserializer);
     var var_skipImages = sse_decode_bool(deserializer);
-    var var_maxDepth = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_maxDepth = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_wrap = sse_decode_bool(deserializer);
-    var var_wrapWidth = sse_decode_i_64(deserializer);
+    var var_wrapWidth = sse_decode_u_64(deserializer);
     var var_includeDocumentStructure = sse_decode_bool(deserializer);
     var var_extractMetadata = sse_decode_bool(deserializer);
     var var_stripNewlines = sse_decode_bool(deserializer);
     var var_bullets = sse_decode_String(deserializer);
-    var var_listIndentWidth = sse_decode_i_64(deserializer);
+    var var_listIndentWidth = sse_decode_u_64(deserializer);
     var var_strongEmSymbol = sse_decode_String(deserializer);
     var var_compactTables = sse_decode_bool(deserializer);
     var var_keepInlineImagesIn = sse_decode_list_String(deserializer);
@@ -4722,10 +4722,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   CrawlConfig sse_decode_crawl_config(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_maxDepth = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_maxPages = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_maxLinksPerPage = sse_decode_opt_box_autoadd_i_64(deserializer);
-    var var_maxConcurrent = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_maxDepth = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_maxPages = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_maxLinksPerPage = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_maxConcurrent = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_crawlStrategy = sse_decode_crawl_strategy_kind(deserializer);
     var var_contentFilter = sse_decode_opt_box_autoadd_content_filter_kind(
       deserializer,
@@ -4747,22 +4747,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_customHeaders = sse_decode_Map_String_String_None(deserializer);
     var var_requestTimeout = sse_decode_i_64(deserializer);
     var var_rateLimitMs = sse_decode_opt_box_autoadd_u_64(deserializer);
-    var var_maxRedirects = sse_decode_i_64(deserializer);
-    var var_retryCount = sse_decode_i_64(deserializer);
+    var var_maxRedirects = sse_decode_u_64(deserializer);
+    var var_retryCount = sse_decode_u_64(deserializer);
     var var_retryCodes = sse_decode_list_prim_i_64_strict(deserializer);
     var var_retryInitialDelayMs = sse_decode_u_64(deserializer);
     var var_retryMaxDelayMs = sse_decode_u_64(deserializer);
     var var_rateLimitJitterRatio = sse_decode_f_64(deserializer);
     var var_cookiesEnabled = sse_decode_bool(deserializer);
     var var_auth = sse_decode_opt_box_autoadd_auth_config(deserializer);
-    var var_maxBodySize = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_maxBodySize = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_removeTags = sse_decode_list_String(deserializer);
     var var_content = sse_decode_content_config(deserializer);
-    var var_mapLimit = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_mapLimit = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_mapSearch = sse_decode_opt_String(deserializer);
     var var_downloadAssets = sse_decode_bool(deserializer);
     var var_assetTypes = sse_decode_list_asset_category(deserializer);
-    var var_maxAssetSize = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_maxAssetSize = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_browser = sse_decode_browser_config(deserializer);
     var var_proxy = sse_decode_opt_box_autoadd_proxy_config(deserializer);
     var var_userAgents = sse_decode_list_String(deserializer);
@@ -4770,7 +4770,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_followDocumentUrls = sse_decode_bool(deserializer);
     var var_documentUrlDepth = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_downloadDocuments = sse_decode_bool(deserializer);
-    var var_documentMaxSize = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_documentMaxSize = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_documentMimeTypes = sse_decode_list_String(deserializer);
     var var_documentOutputDir = sse_decode_opt_String(deserializer);
     var var_documentContentEncoding =
@@ -4942,7 +4942,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_error = sse_decode_String(deserializer);
         return CrawlEvent_Error(url: var_url, error: var_error);
       case 2:
-        var var_pagesCrawled = sse_decode_i_64(deserializer);
+        var var_pagesCrawled = sse_decode_u_64(deserializer);
         return CrawlEvent_Complete(pagesCrawled: var_pagesCrawled);
       default:
         throw UnimplementedError('');
@@ -4957,13 +4957,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_statusCode = sse_decode_i_64(deserializer);
     var var_contentType = sse_decode_String(deserializer);
     var var_html = sse_decode_String(deserializer);
-    var var_bodySize = sse_decode_i_64(deserializer);
+    var var_bodySize = sse_decode_u_64(deserializer);
     var var_metadata = sse_decode_page_metadata(deserializer);
     var var_links = sse_decode_list_link_info(deserializer);
     var var_images = sse_decode_list_image_info(deserializer);
     var var_feeds = sse_decode_list_feed_info(deserializer);
     var var_jsonLd = sse_decode_list_json_ld_entry(deserializer);
-    var var_depth = sse_decode_i_64(deserializer);
+    var var_depth = sse_decode_u_64(deserializer);
     var var_stayedOnDomain = sse_decode_bool(deserializer);
     var var_wasSkipped = sse_decode_bool(deserializer);
     var var_isPdf = sse_decode_bool(deserializer);
@@ -4978,7 +4978,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
     var var_browserUsed = sse_decode_bool(deserializer);
     var var_finalUrl = sse_decode_String(deserializer);
-    var var_redirectCount = sse_decode_i_64(deserializer);
+    var var_redirectCount = sse_decode_u_64(deserializer);
     var var_noindexDetected = sse_decode_bool(deserializer);
     var var_nofollowDetected = sse_decode_bool(deserializer);
     var var_ssrfRefusedUrls = sse_decode_list_String(deserializer);
@@ -5019,7 +5019,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_pages = sse_decode_list_crawl_page_result(deserializer);
     var var_finalUrl = sse_decode_String(deserializer);
-    var var_redirectCount = sse_decode_i_64(deserializer);
+    var var_redirectCount = sse_decode_u_64(deserializer);
     var var_wasSkipped = sse_decode_bool(deserializer);
     var var_error = sse_decode_opt_String(deserializer);
     var var_cookies = sse_decode_list_cookie_info(deserializer);
@@ -5074,7 +5074,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_url = sse_decode_String(deserializer);
     var var_contentHash = sse_decode_String(deserializer);
     var var_mimeType = sse_decode_opt_String(deserializer);
-    var var_size = sse_decode_i_64(deserializer);
+    var var_size = sse_decode_u_64(deserializer);
     var var_assetCategory = sse_decode_asset_category(deserializer);
     var var_htmlTag = sse_decode_opt_String(deserializer);
     return DownloadedAsset(
@@ -5094,7 +5094,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_url = sse_decode_String(deserializer);
     var var_mimeType = sse_decode_String(deserializer);
-    var var_size = sse_decode_i_64(deserializer);
+    var var_size = sse_decode_u_64(deserializer);
     var var_filename = sse_decode_opt_String(deserializer);
     var var_contentHash = sse_decode_String(deserializer);
     var var_headers = sse_decode_Map_String_String_None(deserializer);
@@ -5125,7 +5125,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_promptTokens = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_completionTokens = sse_decode_opt_box_autoadd_u_64(deserializer);
     var var_model = sse_decode_opt_String(deserializer);
-    var var_chunksProcessed = sse_decode_i_64(deserializer);
+    var var_chunksProcessed = sse_decode_u_64(deserializer);
     return ExtractionMeta(
       cost: var_cost,
       promptTokens: var_promptTokens,
@@ -6035,7 +6035,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_hreflangs = sse_decode_opt_list_hreflang_entry(deserializer);
     var var_favicons = sse_decode_opt_list_favicon_info(deserializer);
     var var_headings = sse_decode_opt_list_heading_info(deserializer);
-    var var_wordCount = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_wordCount = sse_decode_opt_box_autoadd_u_64(deserializer);
     return PageMetadata(
       title: var_title,
       description: var_description,
@@ -6134,7 +6134,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_finalUrl = sse_decode_String(deserializer);
     var var_contentType = sse_decode_String(deserializer);
     var var_html = sse_decode_String(deserializer);
-    var var_bodySize = sse_decode_i_64(deserializer);
+    var var_bodySize = sse_decode_u_64(deserializer);
     var var_metadata = sse_decode_page_metadata(deserializer);
     var var_links = sse_decode_list_link_info(deserializer);
     var var_images = sse_decode_list_image_info(deserializer);
@@ -6462,7 +6462,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_action_result(ActionResult self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_64(self.actionIndex, serializer);
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.actionIndex, 'actionIndex'),
+      serializer,
+    );
     sse_encode_String(self.actionType, serializer);
     sse_encode_bool(self.success, serializer);
     sse_encode_opt_String(self.data, serializer);
@@ -6592,9 +6595,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_batch_crawl_result(self.results, serializer);
-    sse_encode_i_64(self.totalCount, serializer);
-    sse_encode_i_64(self.completedCount, serializer);
-    sse_encode_i_64(self.failedCount, serializer);
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.totalCount, 'totalCount'),
+      serializer,
+    );
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.completedCount, 'completedCount'),
+      serializer,
+    );
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.failedCount, 'failedCount'),
+      serializer,
+    );
   }
 
   @protected
@@ -6624,9 +6636,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_batch_scrape_result(self.results, serializer);
-    sse_encode_i_64(self.totalCount, serializer);
-    sse_encode_i_64(self.completedCount, serializer);
-    sse_encode_i_64(self.failedCount, serializer);
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.totalCount, 'totalCount'),
+      serializer,
+    );
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.completedCount, 'completedCount'),
+      serializer,
+    );
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.failedCount, 'failedCount'),
+      serializer,
+    );
   }
 
   @protected
@@ -6907,7 +6928,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_64(self.index, serializer);
+    sse_encode_u_64(_alefCheckNamedU64(self.index, 'index'), serializer);
     sse_encode_String(self.url, serializer);
     sse_encode_String(self.text, serializer);
   }
@@ -6933,14 +6954,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_String(self.preserveTags, serializer);
     sse_encode_list_String(self.excludeSelectors, serializer);
     sse_encode_bool(self.skipImages, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.maxDepth, serializer);
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.maxDepth, 'maxDepth'),
+      serializer,
+    );
     sse_encode_bool(self.wrap, serializer);
-    sse_encode_i_64(self.wrapWidth, serializer);
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.wrapWidth, 'wrapWidth'),
+      serializer,
+    );
     sse_encode_bool(self.includeDocumentStructure, serializer);
     sse_encode_bool(self.extractMetadata, serializer);
     sse_encode_bool(self.stripNewlines, serializer);
     sse_encode_String(self.bullets, serializer);
-    sse_encode_i_64(self.listIndentWidth, serializer);
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.listIndentWidth, 'listIndentWidth'),
+      serializer,
+    );
     sse_encode_String(self.strongEmSymbol, serializer);
     sse_encode_bool(self.compactTables, serializer);
     sse_encode_list_String(self.keepInlineImagesIn, serializer);
@@ -6972,10 +7002,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_crawl_config(CrawlConfig self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_opt_box_autoadd_i_64(self.maxDepth, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.maxPages, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.maxLinksPerPage, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.maxConcurrent, serializer);
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.maxDepth, 'maxDepth'),
+      serializer,
+    );
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.maxPages, 'maxPages'),
+      serializer,
+    );
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.maxLinksPerPage, 'maxLinksPerPage'),
+      serializer,
+    );
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.maxConcurrent, 'maxConcurrent'),
+      serializer,
+    );
     sse_encode_crawl_strategy_kind(self.crawlStrategy, serializer);
     sse_encode_opt_box_autoadd_content_filter_kind(
       self.contentFilter,
@@ -7001,8 +7043,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       _alefCheckNamedOptionalU64(self.rateLimitMs, 'rateLimitMs'),
       serializer,
     );
-    sse_encode_i_64(self.maxRedirects, serializer);
-    sse_encode_i_64(self.retryCount, serializer);
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.maxRedirects, 'maxRedirects'),
+      serializer,
+    );
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.retryCount, 'retryCount'),
+      serializer,
+    );
     sse_encode_list_prim_i_64_strict(self.retryCodes, serializer);
     sse_encode_u_64(
       _alefCheckNamedU64(self.retryInitialDelayMs, 'retryInitialDelayMs'),
@@ -7015,14 +7063,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.rateLimitJitterRatio, serializer);
     sse_encode_bool(self.cookiesEnabled, serializer);
     sse_encode_opt_box_autoadd_auth_config(self.auth, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.maxBodySize, serializer);
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.maxBodySize, 'maxBodySize'),
+      serializer,
+    );
     sse_encode_list_String(self.removeTags, serializer);
     sse_encode_content_config(self.content, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.mapLimit, serializer);
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.mapLimit, 'mapLimit'),
+      serializer,
+    );
     sse_encode_opt_String(self.mapSearch, serializer);
     sse_encode_bool(self.downloadAssets, serializer);
     sse_encode_list_asset_category(self.assetTypes, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.maxAssetSize, serializer);
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.maxAssetSize, 'maxAssetSize'),
+      serializer,
+    );
     sse_encode_browser_config(self.browser, serializer);
     sse_encode_opt_box_autoadd_proxy_config(self.proxy, serializer);
     sse_encode_list_String(self.userAgents, serializer);
@@ -7030,7 +7087,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.followDocumentUrls, serializer);
     sse_encode_opt_box_autoadd_i_64(self.documentUrlDepth, serializer);
     sse_encode_bool(self.downloadDocuments, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.documentMaxSize, serializer);
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.documentMaxSize, 'documentMaxSize'),
+      serializer,
+    );
     sse_encode_list_String(self.documentMimeTypes, serializer);
     sse_encode_opt_String(self.documentOutputDir, serializer);
     sse_encode_opt_box_autoadd_document_content_encoding(
@@ -7138,7 +7198,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(error, serializer);
       case CrawlEvent_Complete(pagesCrawled: final pagesCrawled):
         sse_encode_i_32(2, serializer);
-        sse_encode_i_64(pagesCrawled, serializer);
+        sse_encode_u_64(
+          _alefCheckNamedU64(pagesCrawled, 'pagesCrawled'),
+          serializer,
+        );
     }
   }
 
@@ -7153,13 +7216,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_64(self.statusCode, serializer);
     sse_encode_String(self.contentType, serializer);
     sse_encode_String(self.html, serializer);
-    sse_encode_i_64(self.bodySize, serializer);
+    sse_encode_u_64(_alefCheckNamedU64(self.bodySize, 'bodySize'), serializer);
     sse_encode_page_metadata(self.metadata, serializer);
     sse_encode_list_link_info(self.links, serializer);
     sse_encode_list_image_info(self.images, serializer);
     sse_encode_list_feed_info(self.feeds, serializer);
     sse_encode_list_json_ld_entry(self.jsonLd, serializer);
-    sse_encode_i_64(self.depth, serializer);
+    sse_encode_u_64(_alefCheckNamedU64(self.depth, 'depth'), serializer);
     sse_encode_bool(self.stayedOnDomain, serializer);
     sse_encode_bool(self.wasSkipped, serializer);
     sse_encode_bool(self.isPdf, serializer);
@@ -7173,7 +7236,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     );
     sse_encode_bool(self.browserUsed, serializer);
     sse_encode_String(self.finalUrl, serializer);
-    sse_encode_i_64(self.redirectCount, serializer);
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.redirectCount, 'redirectCount'),
+      serializer,
+    );
     sse_encode_bool(self.noindexDetected, serializer);
     sse_encode_bool(self.nofollowDetected, serializer);
     sse_encode_list_String(self.ssrfRefusedUrls, serializer);
@@ -7185,7 +7251,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_crawl_page_result(self.pages, serializer);
     sse_encode_String(self.finalUrl, serializer);
-    sse_encode_i_64(self.redirectCount, serializer);
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.redirectCount, 'redirectCount'),
+      serializer,
+    );
     sse_encode_bool(self.wasSkipped, serializer);
     sse_encode_opt_String(self.error, serializer);
     sse_encode_list_cookie_info(self.cookies, serializer);
@@ -7230,7 +7299,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.url, serializer);
     sse_encode_String(self.contentHash, serializer);
     sse_encode_opt_String(self.mimeType, serializer);
-    sse_encode_i_64(self.size, serializer);
+    sse_encode_u_64(_alefCheckNamedU64(self.size, 'size'), serializer);
     sse_encode_asset_category(self.assetCategory, serializer);
     sse_encode_opt_String(self.htmlTag, serializer);
   }
@@ -7243,7 +7312,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.url, serializer);
     sse_encode_String(self.mimeType, serializer);
-    sse_encode_i_64(self.size, serializer);
+    sse_encode_u_64(_alefCheckNamedU64(self.size, 'size'), serializer);
     sse_encode_opt_String(self.filename, serializer);
     sse_encode_String(self.contentHash, serializer);
     sse_encode_Map_String_String_None(self.headers, serializer);
@@ -7269,7 +7338,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       serializer,
     );
     sse_encode_opt_String(self.model, serializer);
-    sse_encode_i_64(self.chunksProcessed, serializer);
+    sse_encode_u_64(
+      _alefCheckNamedU64(self.chunksProcessed, 'chunksProcessed'),
+      serializer,
+    );
   }
 
   @protected
@@ -8101,7 +8173,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_list_hreflang_entry(self.hreflangs, serializer);
     sse_encode_opt_list_favicon_info(self.favicons, serializer);
     sse_encode_opt_list_heading_info(self.headings, serializer);
-    sse_encode_opt_box_autoadd_i_64(self.wordCount, serializer);
+    sse_encode_opt_box_autoadd_u_64(
+      _alefCheckNamedOptionalU64(self.wordCount, 'wordCount'),
+      serializer,
+    );
   }
 
   @protected
@@ -8141,7 +8216,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.finalUrl, serializer);
     sse_encode_String(self.contentType, serializer);
     sse_encode_String(self.html, serializer);
-    sse_encode_i_64(self.bodySize, serializer);
+    sse_encode_u_64(_alefCheckNamedU64(self.bodySize, 'bodySize'), serializer);
     sse_encode_page_metadata(self.metadata, serializer);
     sse_encode_list_link_info(self.links, serializer);
     sse_encode_list_image_info(self.images, serializer);
