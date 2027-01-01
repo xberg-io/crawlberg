@@ -1014,28 +1014,26 @@ mod tests {
             }
         }
 
-        /// A proxy that refuses the connection is a connection error, not a proxy error.
+        /// A proxy that refuses the connection is a connection error tagged as coming from the proxy.
         ///
-        /// ~keep A refused proxy CONNECT renders as `tcp connect error | connection refused`;
-        /// nothing in the chain says "proxy". The `[network:proxy]` tag this used to carry came
-        /// entirely from the word "proxy" in the request URL, which is why the assertion below
-        /// is now a single expected tag rather than a disjunction that either arm could satisfy.
+        /// ~keep reqwest 0.13.6 wraps a failed proxy connection in its own proxy error, so the tag
+        /// comes from the error chain. Nothing may derive it from the request URL.
         #[tokio::test]
-        async fn a_refused_proxy_is_tagged_as_a_connection_error() {
+        async fn a_refused_proxy_is_a_connection_error_tagged_proxy() {
             let client = reqwest::Client::builder()
                 .proxy(reqwest::Proxy::all("http://127.0.0.1:1").expect("proxy parse"))
                 .timeout(Duration::from_millis(500))
                 .build()
                 .expect("client build");
             let raw_err = client
-                .get("http://example.invalid/fixtures/error_invalid_proxy")
+                .get("http://example.invalid/fixtures/unreachable")
                 .send()
                 .await
                 .expect_err("expected proxy error");
             let msg = classify_reqwest_error(raw_err).to_string();
             assert!(
-                msg.contains("[network:connection]"),
-                "expected [network:connection] in '{msg}'"
+                msg.starts_with("connection: [network:proxy]"),
+                "expected a connection error tagged [network:proxy], got '{msg}'"
             );
         }
 

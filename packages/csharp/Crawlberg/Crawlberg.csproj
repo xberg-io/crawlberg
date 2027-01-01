@@ -28,10 +28,13 @@
          pack loop iterates runtime.json is what failed `dotnet pack` for v1.6.1
          ("No native assets under runtimes/win-arm64/native/"). Re-add both together. -->
     <RuntimeIdentifiers>win-x64;linux-x64;linux-arm64;osx-arm64</RuntimeIdentifiers>
+    <PackageTags>crawl;scrape;spider;web</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="../../../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="../../../ATTRIBUTIONS.md" Pack="true" PackagePath="/" />
     <!-- Thin meta-package: no runtimes/** payload here. Native closures ship in the
          per-RID XbergIo.Crawlberg.runtime.<rid> packages (see ../Crawlberg.Runtime); this
          package only carries the managed assembly plus runtime.json, which tells
@@ -49,5 +52,8 @@
 
   <ItemGroup>
     <Compile Include="../src/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

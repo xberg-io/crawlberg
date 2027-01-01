@@ -968,14 +968,6 @@ jobs:
           - { os: ubuntu-24.04, label: linux-x86_64, target: x86_64-unknown-linux-gnu }
           - { os: ubuntu-24.04-arm, label: linux-arm64, target: aarch64-unknown-linux-gnu }
           - { os: macos-26, label: macos-arm64, target: aarch64-apple-darwin }
-          # ~keep macos-x86_64 is deliberately absent. `setup-php` provisions PHP through
-          # Homebrew, and from 2026-09-01 Homebrew serves no x86_64 macOS bottles after Apple
-          # dropped Intel in macOS 27 -- the same cause that retired the Intel Homebrew bottle
-          # in 1ab804458. It worked as recently as v1.5.2 (2026-09-05); by v1.6.1 (2026-09-12)
-          # all THREE versions (8.2/8.3/8.4) failed identically at `setup-php` after ~25 minutes,
-          # before setup-rust and before any compile, while all 12 non-Intel-macOS legs passed.
-          # One failed leg skips `upload-php-pie-release` and therefore the whole Packagist
-          # target, so leaving it in costs the entire PHP release. No change here can fix it.
           - { os: windows-latest, label: windows-x86_64, target: x86_64-pc-windows-msvc }
     steps:
       - uses: actions/checkout@v7
@@ -2920,16 +2912,6 @@ jobs:
       matrix:
         include:
           - { os: macos-26, bottle_tag: arm64_tahoe, install_brew: false }
-          # ~keep The Intel macOS `sequoia` bottle is deliberately absent, not forgotten. From
-          # 2026-09-01 Homebrew serves no `openssl@3` bottle for x86_64 macOS -- "We do not
-          # provide support for this platform (as-of September 2026, announced August 2025)",
-          # after Apple dropped Intel in macOS 27 -- so the bottle cannot build and no change
-          # here can fix it. Leaving the entry in is not harmless: this job's failure propagates
-          # into the aggregate release-status job, which reverts the GitHub release to a DRAFT
-          # after every registry has already received its packages. That is what happened to
-          # liter-llm 1.19.1 and to crawlberg 1.5.0 on 2026-09-01 -- both had shipped, and both
-          # were invisible until the release was manually un-drafted. Re-adding this entry
-          # re-arms that cascade.
           - { os: ubuntu-latest, bottle_tag: x86_64_linux, install_brew: true }
           - { os: ubuntu-24.04-arm, bottle_tag: arm64_linux, install_brew: true }
     steps:

@@ -67,12 +67,12 @@ class ReleasePrerequisiteTests(unittest.TestCase):
             if "/" not in path.removeprefix(directory)
         }
         required = assert_node_package_payload(payloads)
-        assert required == {"package.json", "index.js", "binding.cjs", "index.mjs", "index.d.ts"}
-        print(f"Node release runtime files: expected=5 observed={len(required)}")
+        assert required == {"package.json", "ATTRIBUTIONS.md", "index.js", "binding.cjs", "index.mjs", "index.d.ts"}
+        print(f"Node release runtime files: expected=6 observed={len(required)}")
 
     def test_node_package_rejects_a_missing_main_loader(self) -> None:
         directory = ROOT / "crates/crawlberg-node"
-        names = {"package.json", "index.js", "binding.cjs", "index.mjs", "index.d.ts"}
+        names = {"package.json", "ATTRIBUTIONS.md", "index.js", "binding.cjs", "index.mjs", "index.d.ts"}
         payloads = {name: (directory / name).read_bytes() for name in names}
         del payloads["index.js"]
         failure: AssertionError | None = None

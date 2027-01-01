@@ -286,7 +286,11 @@ typedef struct CBERGSsrfPolicy CBERGSsrfPolicy;
 typedef struct CBERGWafBlockDetails CBERGWafBlockDetails;
 
 
-enum CbergErrorCode {
+enum CbergErrorCode
+#ifdef __cplusplus
+  : int32_t
+#endif // __cplusplus
+ {
   CbergErrorCodeNone = 0,
   CbergErrorCodeConversion = 1,
   CbergErrorCodeUnknown = 2,
@@ -298,7 +302,9 @@ enum CbergErrorCode {
   CrawlbergCrawlErrorTooManyRedirects = 100,
   CrawlbergSsrfErrorTooManyRedirects = 101,
 };
+#ifndef __cplusplus
 typedef int32_t CbergErrorCode;
+#endif // __cplusplus
 
 typedef uint64_t CbergHandle;
 
@@ -308,6 +314,10 @@ typedef uint64_t CbergHandle;
  */
 typedef void (*CbergStreamCallback)(const char *chunk_json,
                                     void *user_data);
+
+#ifdef __cplusplus
+extern "C" {
+#endif // __cplusplus
 
 /**
  * Return the last error code (0 means no error).
@@ -334,6 +344,17 @@ const char *cberg_last_error_context(void);
  * The returned pointer is borrowed from thread-local storage and must NOT be freed.
  */
 const char *cberg_last_error_variant(void);
+
+/**
+ * Return the type name of the last typed error, such as `ClientError`. Variant names can repeat
+ * across error types, so this is what tells them apart.
+ * The pointer is NULL when the last error did not come from a typed error value, and is borrowed
+ * and valid until the next FFI call on this thread.
+ * # Safety
+ * Caller must ensure all pointer arguments are valid or null.
+ * The returned pointer is borrowed from thread-local storage and must NOT be freed.
+ */
+const char *cberg_last_error_type(void);
 
 /**
  * Free a string previously returned by this library.
@@ -367,7 +388,7 @@ CbergHandle cberg_crawl_engine_handle_crawl_stream_start(CbergHandle client,
 /**
  * Start a streaming chat completion that a cancel token can abort, and return an opaque iterator handle.
  *
- * Behaves exactly like `cberg_crawl_engine_handle_crawl_stream_start`, and additionally tripping `alef_cancel_token` (created by
+ * Behaves exactly like `cberg_crawl_engine_handle_crawl_stream_start`, and additionally tripping `cancel_token` (created by
  * `cberg_cancel_token_new`, `0` for none) aborts both the stream-open request and any later
  * blocking `cberg_crawl_engine_handle_crawl_stream_next` call on the returned handle: each returns null with last-error code
  * `Cancelled`. The handle keeps its own reference to the token, so the token may be freed
@@ -378,7 +399,7 @@ CbergHandle cberg_crawl_engine_handle_crawl_stream_start(CbergHandle client,
  */
 CbergHandle cberg_crawl_engine_handle_crawl_stream_start_cancellable(CbergHandle client,
                                                                      CbergHandle req,
-                                                                     CbergHandle alef_cancel_token);
+                                                                     CbergHandle cancel_token);
 
 /**
  * Advance the stream and return a heap-allocated chunk, or null.
@@ -429,7 +450,7 @@ CbergHandle cberg_crawl_engine_handle_batch_crawl_stream_start(CbergHandle clien
 /**
  * Start a streaming chat completion that a cancel token can abort, and return an opaque iterator handle.
  *
- * Behaves exactly like `cberg_crawl_engine_handle_batch_crawl_stream_start`, and additionally tripping `alef_cancel_token` (created by
+ * Behaves exactly like `cberg_crawl_engine_handle_batch_crawl_stream_start`, and additionally tripping `cancel_token` (created by
  * `cberg_cancel_token_new`, `0` for none) aborts both the stream-open request and any later
  * blocking `cberg_crawl_engine_handle_batch_crawl_stream_next` call on the returned handle: each returns null with last-error code
  * `Cancelled`. The handle keeps its own reference to the token, so the token may be freed
@@ -440,7 +461,7 @@ CbergHandle cberg_crawl_engine_handle_batch_crawl_stream_start(CbergHandle clien
  */
 CbergHandle cberg_crawl_engine_handle_batch_crawl_stream_start_cancellable(CbergHandle client,
                                                                            CbergHandle req,
-                                                                           CbergHandle alef_cancel_token);
+                                                                           CbergHandle cancel_token);
 
 /**
  * Advance the stream and return a heap-allocated chunk, or null.
@@ -1077,6 +1098,15 @@ uint64_t cberg_browser_config_dom_quiet_window(CbergHandle handle);
  * Pointer must be a valid handle returned by this library.
  */
 uint64_t cberg_browser_config_dom_quiet_cap(CbergHandle handle);
+
+/**
+ * Get the `endpoint_headers` field from a `BrowserConfig`.
+ * A non-null returned pointer is owned by the caller.
+ * It must be freed with `cberg_free_string`.
+ * # Safety
+ * Pointer must be a valid handle returned by this library.
+ */
+char *cberg_browser_config_endpoint_headers(CbergHandle handle);
 
 /**
  * \note SAFETY: Caller must ensure all pointer arguments are valid or null. Returned pointers must be
@@ -5408,7 +5438,7 @@ CbergHandle cberg_batch_crawl(CbergHandle engine,
 /**
  * Cancellable variant of `cberg_batch_crawl`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * Takes a trailing `cancel_token` created by `cberg_cancel_token_new`. Tripping it with
  * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
  * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
@@ -5418,7 +5448,7 @@ CbergHandle cberg_batch_crawl(CbergHandle engine,
  */
 CbergHandle cberg_batch_crawl_cancellable(CbergHandle engine,
                                           const char *urls,
-                                          CbergHandle alef_cancel_token);
+                                          CbergHandle cancel_token);
 
 /**
  * Scrape multiple URLs concurrently.
@@ -5431,7 +5461,7 @@ CbergHandle cberg_batch_scrape(CbergHandle engine,
 /**
  * Cancellable variant of `cberg_batch_scrape`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * Takes a trailing `cancel_token` created by `cberg_cancel_token_new`. Tripping it with
  * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
  * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
@@ -5441,7 +5471,7 @@ CbergHandle cberg_batch_scrape(CbergHandle engine,
  */
 CbergHandle cberg_batch_scrape_cancellable(CbergHandle engine,
                                            const char *urls,
-                                           CbergHandle alef_cancel_token);
+                                           CbergHandle cancel_token);
 
 /**
  * Crawl a website starting from `url`, following links up to the configured depth.
@@ -5454,7 +5484,7 @@ CbergHandle cberg_crawl(CbergHandle engine,
 /**
  * Cancellable variant of `cberg_crawl`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * Takes a trailing `cancel_token` created by `cberg_cancel_token_new`. Tripping it with
  * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
  * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
@@ -5464,7 +5494,7 @@ CbergHandle cberg_crawl(CbergHandle engine,
  */
 CbergHandle cberg_crawl_cancellable(CbergHandle engine,
                                     const char *url,
-                                    CbergHandle alef_cancel_token);
+                                    CbergHandle cancel_token);
 
 /**
  * Create a new crawl engine with the given configuration.
@@ -5499,7 +5529,7 @@ CbergHandle cberg_interact(CbergHandle engine,
 /**
  * Cancellable variant of `cberg_interact`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * Takes a trailing `cancel_token` created by `cberg_cancel_token_new`. Tripping it with
  * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
  * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
@@ -5510,7 +5540,7 @@ CbergHandle cberg_interact(CbergHandle engine,
 CbergHandle cberg_interact_cancellable(CbergHandle engine,
                                        const char *url,
                                        const char *actions,
-                                       CbergHandle alef_cancel_token);
+                                       CbergHandle cancel_token);
 
 /**
  * Discover all pages on a website by following links and sitemaps.
@@ -5523,7 +5553,7 @@ CbergHandle cberg_map_urls(CbergHandle engine,
 /**
  * Cancellable variant of `cberg_map_urls`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * Takes a trailing `cancel_token` created by `cberg_cancel_token_new`. Tripping it with
  * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
  * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
@@ -5533,7 +5563,7 @@ CbergHandle cberg_map_urls(CbergHandle engine,
  */
 CbergHandle cberg_map_urls_cancellable(CbergHandle engine,
                                        const char *url,
-                                       CbergHandle alef_cancel_token);
+                                       CbergHandle cancel_token);
 
 /**
  * Scrape a single URL, returning extracted page data.
@@ -5546,7 +5576,7 @@ CbergHandle cberg_scrape(CbergHandle engine,
 /**
  * Cancellable variant of `cberg_scrape`.
  *
- * Takes a trailing `alef_cancel_token` created by `cberg_cancel_token_new`. Tripping it with
+ * Takes a trailing `cancel_token` created by `cberg_cancel_token_new`. Tripping it with
  * `cberg_cancel_token_cancel` from any thread aborts the blocking call, which then fails with the
  * `Cancelled` error code. Pass `0` for a call that is never cancelled.
  *
@@ -5556,6 +5586,10 @@ CbergHandle cberg_scrape(CbergHandle engine,
  */
 CbergHandle cberg_scrape_cancellable(CbergHandle engine,
                                      const char *url,
-                                     CbergHandle alef_cancel_token);
+                                     CbergHandle cancel_token);
+
+#ifdef __cplusplus
+}  // extern "C"
+#endif  // __cplusplus
 
 #endif  /* CBERG_H */

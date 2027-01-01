@@ -12,9 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github/workflows/publish.yaml"
 
 # ~keep An allowlist rather than a regex on "intel"/"arm": GitHub's runner labels carry no
-# ~keep consistent architecture marker (`macos-26` is arm64, `macos-26-intel` was x86_64), so a
-# ~keep rename must force a conscious update here instead of silently passing. Intel macOS is
-# ~keep unsupported, so only the arm64 runner is allowed.
+# ~keep consistent architecture marker, so a rename must force a conscious update here instead of
+# ~keep silently passing.
 MACOS_RUNNER_ARCH = {
     "macos-26": "arm64",
 }
@@ -40,7 +39,6 @@ class PythonWheelMatrixTests(unittest.TestCase):
         assert not unknown, f"unrecognised macOS runner label(s) {unknown}; add them to MACOS_RUNNER_ARCH"
         covered = {MACOS_RUNNER_ARCH[r] for r in macos}
         assert covered == {"arm64"}, f"python-wheels must publish an arm64 macOS wheel only; got {sorted(covered)}"
-        assert not [r for r in runners if "intel" in r or r == "macos-13"], f"Intel macOS runner in matrix: {runners}"
 
     def test_macos_wheels_target_the_public_macos_minimum(self) -> None:
         minimums = re.findall(r"\.macOS\(\.v([0-9]+)(?:_([0-9]+))?\)", (ROOT / "Package.swift").read_text())

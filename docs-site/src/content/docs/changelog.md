@@ -16,6 +16,16 @@ All notable changes to crawlberg are documented here.
 
 ### Changed
 
+- **Breaking:** the bindings are generated with alef 1.6.0 (was 1.2.0). Among other changes, Python methods that fail
+  raise the same typed exception as functions, not `RuntimeError`; the C functions rename the `alef_cancel_token`
+  parameter to `cancel_token`, add `cberg_last_error_type`, and the header declares `CbergErrorCode` with a fixed
+  underlying type in C++; the Ruby extension requires `magnus` 0.10.
+- A refused or unreachable proxy is tagged `[network:proxy]` in the error message, not `[network:connection]`. The
+  error is still a connection error. crawlberg now requires `reqwest` 0.13.6, `html-to-markdown-rs` 4.3.1 and
+  `liter-llm` 3.3.1.
+- Swift: `BatchCrawlResult` and `BatchScrapeResult` now expose `result`. `init(url:error:)` is kept.
+- Every published package carries `ATTRIBUTIONS.md`.
+- Intel macOS (`x86_64-apple-darwin`) is removed from the remaining build, test and packaging settings.
 - **Breaking:** `crawlberg_browser::adapter::NativeStoredCookie`, a type hidden from the documentation, has a new
   `secure_source` field.
 - **Breaking:** the browser driver is `crawlberg-chromiumoxide` 0.10.1 (was 0.9.5), so `PooledPage::page()`
@@ -24,6 +34,12 @@ All notable changes to crawlberg are documented here.
 
 ### Fixed
 
+- PHP: a `from_json()` error for a type that holds a secret field, such as `endpointHeaders` or `custom_headers`, no
+  longer quotes the input (#835).
+- On Android, HTTPS requests no longer panic. The platform certificate verifier needs a set-up that no binding does,
+  so Android builds now trust the Mozilla root certificates of `webpki-root-certs`. A certificate authority installed
+  on the device is not trusted, and no revocation is checked (#840). A browser pool's `https://` or `wss://`
+  `browser_endpoint` is refused there.
 - An `Auto` render no longer loses a cookie that shadows a `Secure` one when it is copied back: the copy uses the
   scheme that set the cookie, in both backends. An insecure write is still refused (#836).
 - `BrowserMode::Never` with the `BypassThenBrowser` strategy no longer starts a browser after the bypass tier fails;
