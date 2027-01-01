@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import importlib.util
 import io
+import re
 import subprocess
 import sys
 import unittest
@@ -72,6 +73,56 @@ class KeptConstructorTests(unittest.TestCase):
 
     def test_a_new_type_passes(self) -> None:
         assert errors(stub() + stub().replace("Options", "Extras")) == []
+
+
+def as_properties(source: str) -> str:
+    """Rewrite field annotations as the read-only properties alef 1.5 and later declare."""
+    return "\n".join(
+        re.sub(r"^    (\w+): (.+)$", r"    @property\n    def \1(self) -> \2: ...", line) for line in source.split("\n")
+    )
+
+
+ITEM_RELEASED = "public struct Item {\n    public init(url: String, error: String? = nil) {}\n}\n"
+ITEM_HEAD = "public struct Item {\n    public init(url: String, result: Int? = nil, error: String? = nil) {}\n}\n"
+ITEM_OVERLOAD = "extension Item {\n    public init(url: String, error: String? = nil) {}\n}\n"
+
+
+def companion_gate(overload: str | None) -> tuple[int, str]:
+    path = CHECK.SWIFT_FACADE
+    source = next(source for source in CHECK.SOURCES if source.path == path)
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output):
+        status = CHECK.run(TAG, [CHECK.Input(source, ITEM_RELEASED, f"head/{path}", ITEM_HEAD, None, overload)])
+    return status, output.getvalue()
+
+
+class CompanionSourceTests(unittest.TestCase):
+    def test_a_hand_written_overload_keeps_the_released_initializer(self) -> None:
+        status, output = companion_gate(ITEM_OVERLOAD)
+        assert status == 0, output
+
+    def test_the_same_change_without_the_overload_fails(self) -> None:
+        status, output = companion_gate(None)
+        assert status == 1, output
+
+    def test_an_internal_or_constrained_overload_does_not_count(self) -> None:
+        for overload in (
+            ITEM_OVERLOAD.replace("public init", "init"),
+            ITEM_OVERLOAD.replace("extension Item {", "extension Item where Self: Sendable {"),
+        ):
+            status, output = companion_gate(overload)
+            assert status == 1, output
+
+
+class PropertyFieldTests(unittest.TestCase):
+    def test_fields_declared_as_properties_keep_the_released_fields(self) -> None:
+        head = as_properties(stub())
+        assert head != stub()
+        assert errors(head) == []
+
+    def test_a_property_with_another_type_fails(self) -> None:
+        head = as_properties(stub()).replace("(self) -> bool: ...", "(self) -> int: ...", 1)
+        assert any("the type changed" in error for error in errors(head))
 
 
 class BrokenConstructorTests(unittest.TestCase):

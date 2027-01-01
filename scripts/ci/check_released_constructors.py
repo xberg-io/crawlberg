@@ -44,6 +44,9 @@ STUB = "packages/python/crawlberg/_crawlberg.pyi"
 SWIFT_FACADE = "packages/swift/Sources/Crawlberg/Crawlberg.swift"
 SWIFT_BRIDGE = "packages/swift/Sources/RustBridge/crawlberg-swift.swift"
 SWIFT_BRIDGE_CORE = "packages/swift/Sources/RustBridge/SwiftBridgeCore.swift"
+# ~keep Hand-written overloads of a generated source: the released initializers that alef does
+# not write (https://github.com/xberg-io/alef/issues/1566).
+COMPANIONS = {SWIFT_FACADE: "packages/swift/Sources/Crawlberg/ReleasedInitializers.swift"}
 RELEASE_TAG = re.compile(r"^v\d+\.\d+\.\d+$")
 SWIFT = Language(tree_sitter_swift.language())
 
@@ -136,6 +139,10 @@ def has_tagged_value_constructor(init: ast.FunctionDef, bound: BoundType) -> boo
     )
 
 
+def is_property(function: ast.FunctionDef) -> bool:
+    return any(ast.unparse(decorator) == "property" for decorator in function.decorator_list)
+
+
 def parse_stub(source: str, where: str = STUB) -> dict[str, BoundType]:
     """Read stub constructors, raising SyntaxError with the path and line for invalid Python."""
     types: dict[str, BoundType] = {}
@@ -149,6 +156,9 @@ def parse_stub(source: str, where: str = STUB) -> dict[str, BoundType]:
                 bound.fields[item.target.id] = ast.unparse(item.annotation)
             elif isinstance(item, ast.FunctionDef) and item.name == "__init__":
                 init = item
+            # ~keep alef 1.5 and later declare a read-only attribute as a property, not an annotation.
+            elif isinstance(item, ast.FunctionDef) and item.returns is not None and is_property(item):
+                bound.fields[item.name] = ast.unparse(item.returns)
         if init is None:
             continue
         bound.signature = parse_signature(init)
@@ -962,6 +972,25 @@ class Input(NamedTuple):
     released_text: str | None
     head_path: str
     head_text: str | None
+    released_companion: str | None = None
+    head_companion: str | None = None
+
+
+def add_companion(found: dict[str, Any], text: str | None, path: str) -> dict[str, Any]:
+    """Add the initializers of a companion file to those of its generated source.
+
+    A caller cannot tell an initializer of an unconstrained extension from one in the type body,
+    so it takes the chain of its type. Every other chain stays and does not match.
+    """
+    if text is None:
+        return found
+    chains = {initializer.owner: initializer.chain for initializer in found.values()}
+    merged = dict(found)
+    for initializer in parse_swift(text, path).values():
+        if initializer.chain == (f"extension {initializer.owner}",) and initializer.owner in chains:
+            initializer = replace(initializer, chain=chains[initializer.owner])
+        merged[initializer.key] = initializer
+    return merged
 
 
 class Result(NamedTuple):
@@ -983,6 +1012,9 @@ def check_source(tag: str, item: Input) -> Result:
     try:
         released = item.source.parse(item.released_text, f"{tag}:{path}")
         head = item.source.parse(item.head_text, item.head_path)
+        if path in COMPANIONS:
+            released = add_companion(released, item.released_companion, f"{tag}:{COMPANIONS[path]}")
+            head = add_companion(head, item.head_companion, COMPANIONS[path])
     except SyntaxError as error:
         found = f"{error.filename}:{error.lineno}: parse error: {error.msg}"
         return Result(f"not compared: {path} has a parse error", [found], None)
@@ -1054,7 +1086,17 @@ def main() -> int:
     inputs = []
     for source in SOURCES:
         head_path = str(Path(options.head) / source.path)
-        inputs.append(Input(source, released_stub(tag, source.path), head_path, read_head(head_path)))
+        companion = COMPANIONS.get(source.path)
+        inputs.append(
+            Input(
+                source,
+                released_stub(tag, source.path),
+                head_path,
+                read_head(head_path),
+                released_stub(tag, companion) if companion else None,
+                read_head(str(Path(options.head) / companion)) if companion else None,
+            )
+        )
     return run(tag, inputs)
 
 
