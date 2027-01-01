@@ -24,7 +24,7 @@ categories = ["web-programming", "network-programming"]
 async-trait = { workspace = true }
 crawlberg = { path = "../crawlberg", version = "2.2.0" }
 reqwest = { workspace = true }
-saphyr = "0.4.1"
+saphyr = "0.5.0"
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }

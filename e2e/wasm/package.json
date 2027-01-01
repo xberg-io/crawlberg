@@ -2,8 +2,8 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@xberg-io/crawlberg-wasm": "link:../../crates/crawlberg-wasm/pkg/nodejs",
-    "rollup": "^4.66.0",
-    "vitest": "^5.0.5"
+    "rollup": "^5.2.1",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">= 22"
